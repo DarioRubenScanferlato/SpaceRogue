@@ -12,7 +12,7 @@ Items marked **(proposed)** are defaults that the owner has not confirmed. Follo
 
 - Build only what the task asks for. The design below describes the destination, not a backlog to implement in one go.
 - Don't add placeholder systems, unused fields or config for features that don't exist yet.
-- If a task depends on something in "Open questions", ask the owner instead of deciding it in code.
+- If a task depends on a design decision this file doesn't settle, ask the owner instead of deciding it in code.
 
 ## Game design
 
@@ -50,7 +50,7 @@ The starting ship determines hull health, the default engine, cargo bay and weap
 | Resource | Meaning |
 | --- | --- |
 | Fuel | Carried as cargo; the reactor burns it to produce energy |
-| Energy | Produced by the reactor at a rate; the player allocates it to modules |
+| Energy | Produced by the reactor at a rate; the player allocates it to modules; unused energy accumulates up to a cap |
 | Ammo | Carried as cargo; consumed by weapons |
 | Cargo space | Provided by cargo bays; shared by fuel, ammo and trade goods |
 | Ship space | Grid cells; limits which modules can be installed |
@@ -58,6 +58,8 @@ The starting ship determines hull health, the default engine, cargo bay and weap
 | Money | Spent in shops |
 
 Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
+
+**(proposed)** The reactor burns fuel only during combat and stops while stored energy is at the cap. Stored energy carries over to the next battle.
 
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 
@@ -94,9 +96,3 @@ None yet. When the project is scaffolded, list the exact install, dev, test, typ
 
 - pstack is installed in the developer's agent, not in this repository. If it is available, start non-trivial work with its `poteto-mode` skill; otherwise follow the rules in this file.
 - Once the game runs in a browser, use pstack's `create-verification-skill` to add a project skill for launching and checking it.
-
-## Open questions
-
-Remove a question once it is answered, and move the answer into the design above.
-
-- Energy: is unused energy lost or stored, and does the reactor burn fuel outside combat?
