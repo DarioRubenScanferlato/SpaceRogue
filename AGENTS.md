@@ -4,7 +4,7 @@ A browser-based roguelike. The player pilots a spaceship across a graph of nodes
 
 ## Status
 
-Implemented: seeded map generation, travel that costs fuel, and the out-of-fuel ending, shown in one map scene. Arriving at a node does nothing yet: battles, events, shops, rest stops, the boss fight, the ship and its modules don't exist. Update this section and "Commands" in the same change that makes them out of date.
+Implemented: picking one of three starting ships, seeded map generation, travel that costs fuel, and the out-of-fuel ending. A ship has a grid with a reactor, a weapon and a cargo bay placed on it. Arriving at a node does nothing yet: the space port, battles, events, shops, rest stops and the boss fight don't exist. Update this section and "Commands" in the same change that makes them out of date.
 
 ## Scope rules
 
@@ -41,7 +41,7 @@ The ship is a grid, and modules have shapes that must fit in it without overlapp
 
 Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health, the default reactor, cargo bay and weapon, and the module shapes. It also determines the shape of the grid.
+The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
 
 ### Resources
 
@@ -77,6 +77,12 @@ Rules that keep the game testable:
 - Run state is plain serializable data, so it can be saved and used in tests.
 - Reject an action the player can't afford. Never clamp a negative resource back to zero.
 
+## Docs
+
+- `docs/design/`: how parts of the game work and why, with open questions. Read the file for the part you are changing.
+- `docs/content/`: catalogues of ships, modules, items, events and enemies. [docs/content/README.md](docs/content/README.md) explains which files are generated and the format for proposals.
+- Exact values for content in the game live only in `src/content/`. Hand-written docs can state the owner's targets and ranges, and link to the generated catalogues for exact values.
+
 ## Commands
 
 Needs Node 22.12 or later.
@@ -87,6 +93,7 @@ Needs Node 22.12 or later.
 - Type check: `npm run typecheck`. It checks `src/game/` and `src/content/` a second time without DOM types, so browser APIs fail there.
 - Build: `npm run build`. It runs the type check first and writes to `dist/`.
 - Serve the build: `npm run preview`
+- Regenerate the content catalogues: `npm run docs`. Run it after changing `src/content/`, or `npm test` fails.
 
 ## Verifying changes
 

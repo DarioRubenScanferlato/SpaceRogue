@@ -1,5 +1,6 @@
 import { AUTO, Game, Scale } from "phaser";
 import { MapScene } from "./scenes/MapScene";
+import { ShipSelectScene } from "./scenes/ShipSelectScene";
 import { colors, viewport } from "./scenes/theme";
 
 new Game({
@@ -9,5 +10,5 @@ new Game({
   height: viewport.height,
   backgroundColor: colors.background,
   scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-  scene: [MapScene],
+  scene: [ShipSelectScene, MapScene],
 });

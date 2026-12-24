@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { defaultRun } from "../content/run";
 import { applyAction, canTravel, createRun, isOutOfFuel, type RunState } from "./run";
+import type { Ship } from "./ship";
+
+const ship: Ship = {
+  design: { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#"] },
+  hull: 20,
+  modules: [{ module: { type: "cargoBay", id: "bay", name: "Bay", shape: ["#"], capacity: 50 }, x: 0, y: 0 }],
+};
 
 /** Start connects to a shop for 2 fuel and a battle for 3. Both lead to the boss for 1. */
 function runWithFuel(fuel: number): RunState {
@@ -8,6 +15,8 @@ function runWithFuel(fuel: number): RunState {
     rngState: 0,
     currentNodeId: "start",
     fuel,
+    credits: 0,
+    stage: { name: "travel", ship },
     map: {
       start: {
         id: "start",
@@ -26,15 +35,60 @@ function runWithFuel(fuel: number): RunState {
 }
 
 describe("createRun", () => {
-  it("starts at the start node with the configured fuel", () => {
+  it("starts at the start node with the configured fuel and credits", () => {
     const run = createRun(defaultRun, 1);
     expect(run.map[run.currentNodeId]?.kind).toBe("start");
     expect(run.fuel).toBe(defaultRun.startingFuel);
+    expect(run.credits).toBe(defaultRun.startingCredits);
+  });
+
+  it("offers one ship per starting design, each at full hull with a reactor, weapon and cargo bay", () => {
+    const run = createRun(defaultRun, 1);
+    if (run.stage.name !== "pickShip") throw new Error("expected the pickShip stage");
+    expect(run.stage.offers.map((offer) => offer.design)).toEqual(defaultRun.startingShips);
+    for (const offer of run.stage.offers) {
+      expect(offer.hull).toBe(offer.design.maxHull);
+      expect(offer.modules.map(({ module }) => module.type)).toEqual(["reactor", "weapon", "cargoBay"]);
+    }
+  });
+
+  it("gives the same run for the same seed", () => {
+    expect(createRun(defaultRun, 7)).toEqual(createRun(defaultRun, 7));
+  });
+
+  it("varies the starting modules between seeds", () => {
+    const loadouts = new Set(
+      [1, 2, 3, 4, 5].map((seed) => {
+        const { stage } = createRun(defaultRun, seed);
+        return JSON.stringify(stage.name === "pickShip" && stage.offers.map((offer) => offer.modules));
+      }),
+    );
+    expect(loadouts.size).toBeGreaterThan(1);
   });
 
   it("is plain serializable data", () => {
     const run = createRun(defaultRun, 1);
     expect(JSON.parse(JSON.stringify(run))).toEqual(run);
+  });
+});
+
+describe("pickShip", () => {
+  it("takes the offered ship and moves on to travel", () => {
+    const run = createRun(defaultRun, 1);
+    if (run.stage.name !== "pickShip") throw new Error("expected the pickShip stage");
+    const offer = run.stage.offers[1];
+    const after = applyAction(run, { type: "pickShip", designId: "pathfinder" });
+    expect(after.stage).toEqual({ name: "travel", ship: offer });
+  });
+
+  it("is rejected for a design that isn't on offer", () => {
+    const run = createRun(defaultRun, 1);
+    expect(() => applyAction(run, { type: "pickShip", designId: "battleship" })).toThrow("No ship battleship");
+  });
+
+  it("is rejected once a ship has been picked", () => {
+    const run = applyAction(createRun(defaultRun, 1), { type: "pickShip", designId: "hauler" });
+    expect(() => applyAction(run, { type: "pickShip", designId: "bulwark" })).toThrow("already been picked");
   });
 });
 
@@ -56,6 +110,14 @@ describe("travel", () => {
     const run = runWithFuel(2);
     expect(canTravel(run, "battle")).toBe(false);
     expect(() => applyAction(run, { type: "travel", to: "battle" })).toThrow("costs 3 fuel");
+  });
+
+  it("is rejected before a ship is picked", () => {
+    const run = createRun(defaultRun, 1);
+    const [first] = Object.values(run.map).find((node) => node.kind === "start")?.connections ?? [];
+    if (!first) throw new Error("expected a connection from the start");
+    expect(canTravel(run, first.to)).toBe(false);
+    expect(() => applyAction(run, { type: "travel", to: first.to })).toThrow("Pick a ship");
   });
 
   it("is rejected to a node that isn't connected", () => {

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc && tsc -p src/game",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docs": "vitest run --update src/content/docs.test.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0"

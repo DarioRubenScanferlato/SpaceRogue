@@ -1,14 +1,7 @@
 import { Scene } from "phaser";
-import { defaultRun } from "../content/run";
 import type { MapNode } from "../game/map";
-import {
-  applyAction,
-  canTravel,
-  createRun,
-  currentNode,
-  isOutOfFuel,
-  type RunState,
-} from "../game/run";
+import { applyAction, canTravel, cargoUsed, currentNode, isOutOfFuel, type RunState } from "../game/run";
+import { cargoCapacity } from "../game/ship";
 import { layOutMap, type Point } from "./mapLayout";
 import { colors, fontFamily, nodeStyles, viewport } from "./theme";
 
@@ -23,22 +16,20 @@ export class MapScene extends Scene {
     super("map");
   }
 
+  init(data: { run: RunState }): void {
+    this.run = data.run;
+  }
+
   create(): void {
-    this.startRun();
-  }
-
-  private startRun(): void {
-    this.run = createRun(defaultRun, Date.now());
     this.draw();
   }
 
+  /** Restarting the scene destroys the old game objects, so nothing stale stays clickable. */
   private travelTo(nodeId: string): void {
-    this.run = applyAction(this.run, { type: "travel", to: nodeId });
-    this.draw();
+    this.scene.restart({ run: applyAction(this.run, { type: "travel", to: nodeId }) });
   }
 
   private draw(): void {
-    this.children.removeAll(true);
     const positions = layOutMap(this.run.map, mapArea);
     const nodes = Object.values(this.run.map);
     for (const node of nodes) this.drawConnections(node, positions);
@@ -85,7 +76,15 @@ export class MapScene extends Scene {
   }
 
   private drawStatus(): void {
-    this.addText(viewport.width / 2, 40, `Fuel: ${this.run.fuel}`, 28);
+    const { stage, fuel, credits } = this.run;
+    if (stage.name !== "travel") throw new Error("The map needs a picked ship");
+    const { ship } = stage;
+    this.addText(
+      viewport.width / 2,
+      40,
+      `${ship.design.name}   Hull ${ship.hull}/${ship.design.maxHull}   Fuel ${fuel}   Credits ${credits}   Cargo ${cargoUsed(this.run)}/${cargoCapacity(ship)}`,
+      24,
+    );
     const footerY = viewport.height - 44;
     const outcome = this.outcome();
     if (!outcome) {
@@ -97,7 +96,7 @@ export class MapScene extends Scene {
       .setBackgroundColor("#3a4668")
       .setPadding(14, 6)
       .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => this.startRun());
+      .on("pointerdown", () => this.scene.start("shipSelect"));
   }
 
   private outcome(): string | undefined {

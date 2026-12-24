@@ -1,4 +1,5 @@
 import type { NodeKind } from "../game/map";
+import type { ModuleType } from "../game/ship";
 
 export const viewport = { width: 1280, height: 720 };
 
@@ -10,6 +11,8 @@ export const colors = {
   route: 0xffffff,
   text: "#e6ebff",
   mutedText: "#9aa6cc",
+  panel: 0x141b33,
+  emptyCell: 0x232c4a,
 };
 
 export const nodeStyles: Record<NodeKind, { label: string; color: number }> = {
@@ -19,4 +22,10 @@ export const nodeStyles: Record<NodeKind, { label: string; color: number }> = {
   shop: { label: "Shop", color: 0xe8b84a },
   rest: { label: "Rest stop", color: 0x4fc28a },
   boss: { label: "Boss", color: 0xff7a2f },
+};
+
+export const moduleStyles: Record<ModuleType, { label: string; color: number }> = {
+  reactor: { label: "Reactor", color: 0xff9f43 },
+  weapon: { label: "Weapon", color: 0xe0566b },
+  cargoBay: { label: "Cargo bay", color: 0x4aa3e8 },
 };
