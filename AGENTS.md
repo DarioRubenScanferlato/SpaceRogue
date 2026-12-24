@@ -41,7 +41,7 @@ The ship is a grid, and modules have shapes that must fit in it without overlapp
 
 Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon, drawn at random from the starting modules, so no ship has a fixed loadout. The player can rearrange modules at a port, as long as they fit the grid. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
+The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon, drawn at random from the starting modules, so no ship has a fixed loadout. At a port the player can move, rotate, remove, sell and upgrade modules, as long as what stays fits the grid. An upgrade improves one or more of a module's stats. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
 
 ### Resources
 

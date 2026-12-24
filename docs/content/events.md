@@ -16,7 +16,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 **Battles from events.** Some outcomes start a battle with an enemy from [enemies](enemies.md). It plays like a battle node and gives that enemy's normal rewards.
 
-**Module rewards.** An outcome that gives a module offers one random later-tier module of the stated type. If it doesn't fit on the grid, the player can turn it down. Whether the player can replace or sell a module is not settled.
+**Module rewards.** An outcome that gives a module offers one random later-tier module of the stated type. If it doesn't fit on the grid, the player can turn it down. The player can remove or sell modules at a port.
 
 **Fuel to hold position.** Some choices cost fuel to keep the ship steady while working. This is an event cost, separate from travel.
 

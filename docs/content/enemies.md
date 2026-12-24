@@ -28,7 +28,7 @@ These targets are first guesses that the owner hasn't confirmed:
 
 How the numbers were checked: a rough simulation of each fight, 200 seeds each, with a starting ship carrying one starting weapon, no shields and no thrusters. It assumes the weapon always has energy, which holds for one starting weapon on a 3-energy reactor. It uses the mechanics in [modules](modules.md#assumed-mechanics). Results are rounded. A 20-second fight with one starting weapon spends about 20 energy, which costs 1 to 2 fuel of reactor burn.
 
-**Upgrades may not fit.** The elite entries name upgrades without checking grid space. Across the 27 starting loadouts, a Slug cannon fits on the Bulwark in 7, and a Slug cannon with a Deflector screen in 1. On the Pathfinder the counts are 15 and 11. On the Hauler both fit every time. Rearranging at a port doesn't change these counts, which already try every position without rotating modules.
+**Upgrades may not fit.** The elite entries name upgrades without checking grid space. Across the 27 starting loadouts, with modules moved and rotated freely, a Slug cannon fits on the Bulwark in 12, and a Slug cannon with a Deflector screen in 2. On the Pathfinder the counts are 23 and 17. On the Hauler both fit every time. Removing or selling a starting module makes more room.
 
 | Enemy | Level | Hull | Defences | Enemy DPS | Fight time, one starting weapon | Hull lost |
 | --- | --- | --- | --- | --- | --- | --- |
