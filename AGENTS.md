@@ -29,19 +29,33 @@ A run is a journey through a graph. The player picks a connected node, travels t
 
 **(proposed)** The graph is generated per run, only moves forward, and ends in a boss. Travel costs fuel. Death ends the run.
 
+Nothing carries over between runs. Don't add permanent unlocks or meta-progression.
+
+### Combat
+
+Combat resolves automatically: the player does not aim, fire or move the ship. The player's control is how energy is allocated across the ship's modules. **(proposed)** Allocation can be changed during a battle.
+
+### Ship and modules
+
+The ship is a grid, and modules have shapes that must fit in it without overlapping. The player acquires modules throughout the run.
+
+Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports.
+
+The starting ship determines hull health, the default engine, cargo bay and weapon, and the module shapes. **(proposed)** It also determines the shape of the grid.
+
 ### Resources
 
 | Resource | Meaning |
 | --- | --- |
-| Fuel | Stored on the ship; the engine converts it into energy |
-| Energy | Produced by the engine from fuel; powers ship systems **(proposed)** |
-| Ammo | Consumed by weapons |
-| Cargo space | Limits what the ship can carry |
-| Ship space | Limits what can be installed; the player allocates it between systems |
+| Fuel | Carried as cargo; the reactor burns it to produce energy |
+| Energy | Produced by the reactor at a rate; the player allocates it to modules |
+| Ammo | Carried as cargo; consumed by weapons |
+| Cargo space | Provided by cargo bays; shared by fuel, ammo and trade goods |
+| Ship space | Grid cells; limits which modules can be installed |
 | Hull health | The run is lost at zero **(proposed)** |
 | Money | Spent in shops |
 
-Cargo space and ship space are separate: cargo is what you carry, ship space is what you install. Fuel and energy are also separate; never merge them or let anything but a conversion step turn one into the other.
+Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 
@@ -80,9 +94,6 @@ None yet. When the project is scaffolded, list the exact install, dev, test, typ
 
 Remove a question once it is answered, and move the answer into the design above.
 
-- Combat: turn-based, real time with pause, or automatic?
-- Ship space: a grid with shaped modules, typed slots, or a single capacity number?
-- Energy: when does fuel become energy, and does unused energy carry over between turns or nodes?
+- Tech: plain DOM and SVG, or a game engine such as Phaser?
 - Running out of fuel: is the run over, or is there a costly way out?
-- Cargo: what goes in it? Do fuel and ammo take up cargo space?
-- Progress between runs: none, or permanent unlocks?
+- Energy: is unused energy lost or stored, and does the reactor burn fuel outside combat?
