@@ -4,7 +4,7 @@ A browser-based roguelike. The player pilots a spaceship across a graph of nodes
 
 ## Status
 
-Nothing is implemented yet: there is no code, package manifest or test setup. Update this section and "Commands" in the same change that makes them out of date.
+Implemented: seeded map generation, travel that costs fuel, and the out-of-fuel ending, shown in one map scene. Arriving at a node does nothing yet: battles, events, shops, rest stops, the boss fight, the ship and its modules don't exist. Update this section and "Commands" in the same change that makes them out of date.
 
 ## Scope rules
 
@@ -79,7 +79,14 @@ Rules that keep the game testable:
 
 ## Commands
 
-None yet. When the project is scaffolded, list the exact install, dev, test, type check and build commands here.
+Needs Node 22.12 or later.
+
+- Install: `npm install`
+- Dev server: `npm run dev`
+- Tests: `npm test`
+- Type check: `npm run typecheck`. It checks `src/game/` and `src/content/` a second time without DOM types, so browser APIs fail there.
+- Build: `npm run build`. It runs the type check first and writes to `dist/`.
+- Serve the build: `npm run preview`
 
 ## Verifying changes
 

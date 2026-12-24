@@ -1,0 +1,9 @@
+{
+  // Checks the rules and content without DOM types, so browser APIs fail the type check here.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"]
+  },
+  "include": [".", "../content"],
+  "exclude": ["**/*.test.ts"]
+}

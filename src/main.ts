@@ -1,0 +1,13 @@
+import { AUTO, Game, Scale } from "phaser";
+import { MapScene } from "./scenes/MapScene";
+import { colors, viewport } from "./scenes/theme";
+
+new Game({
+  type: AUTO,
+  parent: "game",
+  width: viewport.width,
+  height: viewport.height,
+  backgroundColor: colors.background,
+  scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
+  scene: [MapScene],
+});
