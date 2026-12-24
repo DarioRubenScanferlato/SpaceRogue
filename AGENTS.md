@@ -41,9 +41,9 @@ Combat resolves automatically: the player does not aim, fire or move the ship. T
 
 The ship is a grid, and modules have shapes that must fit in it without overlapping. The player acquires modules throughout the run.
 
-Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports.
+Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. **(proposed)** "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health, the default engine, cargo bay and weapon, and the module shapes. **(proposed)** It also determines the shape of the grid.
+The starting ship determines hull health, the default reactor, cargo bay and weapon, and the module shapes. **(proposed)** It also determines the shape of the grid.
 
 ### Resources
 
@@ -59,7 +59,7 @@ The starting ship determines hull health, the default engine, cargo bay and weap
 
 Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
-**(proposed)** The reactor burns fuel only during combat and stops while stored energy is at the cap. Stored energy carries over to the next battle.
+Every battle starts with the same amount of energy, set by the reactor. Energy left over from the previous battle does not carry over. **(proposed)** The reactor burns fuel only during combat and stops while stored energy is at the cap.
 
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 
