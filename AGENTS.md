@@ -27,7 +27,9 @@ A run is a journey through a graph. The player picks a connected node, travels t
 | Shop | Spend money |
 | Rest stop | Recover |
 
-**(proposed)** The graph is generated per run, only moves forward, and ends in a boss. Travel costs fuel. Death ends the run.
+**(proposed)** The graph is generated per run, only moves forward, and ends in a boss. Travel costs fuel.
+
+The run ends when hull health reaches zero or the ship runs out of fuel. There is no rescue. **(proposed)** Out of fuel means that, once the current node is resolved, the player can't afford travel to any connected node.
 
 Nothing carries over between runs. Don't add permanent unlocks or meta-progression.
 
@@ -52,25 +54,28 @@ The starting ship determines hull health, the default engine, cargo bay and weap
 | Ammo | Carried as cargo; consumed by weapons |
 | Cargo space | Provided by cargo bays; shared by fuel, ammo and trade goods |
 | Ship space | Grid cells; limits which modules can be installed |
-| Hull health | The run is lost at zero **(proposed)** |
+| Hull health | The run is lost at zero |
 | Money | Spent in shops |
 
 Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 
-## Architecture (proposed)
+## Architecture
 
-- TypeScript in strict mode, Vite, Vitest, npm. No backend.
-- Plain DOM and SVG for the interface. Add a game engine or UI framework only with the owner's agreement.
-- `src/game/`: rules and state. Pure TypeScript with no DOM, timers, storage, `Math.random` or `Date.now`.
+Phaser is the owner's choice. The rest of this section is **(proposed)**.
+
+- Phaser 4 for rendering, input, scenes and audio. Check the Phaser 4 docs before using an API, because many examples online are for Phaser 3.
+- TypeScript in strict mode, Vite, Vitest, npm. No backend. Add a UI framework only with the owner's agreement.
+- `src/game/`: rules and state. Pure TypeScript with no Phaser imports, DOM, timers, storage, `Math.random` or `Date.now`.
 - `src/content/`: enemies, events, items and upgrades as typed data.
-- `src/ui/`: renders state and sends player actions. It contains no game rules.
+- `src/scenes/`: Phaser scenes that render state and send player actions. They contain no game rules, and Phaser physics never decides a combat result.
 
 Rules that keep the game testable:
 
 - State changes go through functions that take the current state and an action and return the new state.
 - Randomness comes from a seeded generator held in the run state. The same seed and actions must give the same run.
+- Automatic combat advances in fixed steps, independent of frame rate. Scenes animate the result.
 - Run state is plain serializable data, so it can be saved and used in tests.
 - Reject an action the player can't afford. Never clamp a negative resource back to zero.
 
@@ -94,6 +99,4 @@ None yet. When the project is scaffolded, list the exact install, dev, test, typ
 
 Remove a question once it is answered, and move the answer into the design above.
 
-- Tech: plain DOM and SVG, or a game engine such as Phaser?
-- Running out of fuel: is the run over, or is there a costly way out?
 - Energy: is unused energy lost or stored, and does the reactor burn fuel outside combat?
