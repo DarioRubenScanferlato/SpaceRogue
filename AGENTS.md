@@ -6,13 +6,11 @@ A browser-based roguelike. The player pilots a spaceship across a graph of nodes
 
 Nothing is implemented yet: there is no code, package manifest or test setup. Update this section and "Commands" in the same change that makes them out of date.
 
-Items marked **(proposed)** are defaults that the owner has not confirmed. Follow them, but don't treat them as settled. Remove the mark once the owner confirms.
-
 ## Scope rules
 
 - Build only what the task asks for. The design below describes the destination, not a backlog to implement in one go.
 - Don't add placeholder systems, unused fields or config for features that don't exist yet.
-- If a task depends on something in "Open questions", ask the owner instead of deciding it in code.
+- If a task depends on a design decision this file doesn't settle, ask the owner instead of deciding it in code.
 
 ## Game design
 
@@ -27,30 +25,30 @@ A run is a journey through a graph. The player picks a connected node, travels t
 | Shop | Spend money |
 | Rest stop | Recover |
 
-**(proposed)** The graph is generated per run, only moves forward, and ends in a boss. Travel costs fuel.
+The graph is generated per run, only moves forward, and ends in a boss. Travel costs fuel.
 
-The run ends when hull health reaches zero or the ship runs out of fuel. There is no rescue. **(proposed)** Out of fuel means that, once the current node is resolved, the player can't afford travel to any connected node.
+The run ends when hull health reaches zero or the ship runs out of fuel. There is no rescue. Out of fuel means that, once the current node is resolved, the player can't afford travel to any connected node.
 
 Nothing carries over between runs. Don't add permanent unlocks or meta-progression.
 
 ### Combat
 
-Combat resolves automatically: the player does not aim, fire or move the ship. The player's control is how energy is allocated across the ship's modules. **(proposed)** Allocation can be changed during a battle.
+Combat resolves automatically: the player does not aim, fire or move the ship. The player's control is how energy is allocated across the ship's modules. Allocation can be changed during a battle.
 
 ### Ship and modules
 
 The ship is a grid, and modules have shapes that must fit in it without overlapping. The player acquires modules throughout the run.
 
-Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports.
+Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health, the default engine, cargo bay and weapon, and the module shapes. **(proposed)** It also determines the shape of the grid.
+The starting ship determines hull health, the default reactor, cargo bay and weapon, and the module shapes. It also determines the shape of the grid.
 
 ### Resources
 
 | Resource | Meaning |
 | --- | --- |
 | Fuel | Carried as cargo; the reactor burns it to produce energy |
-| Energy | Produced by the reactor at a rate; the player allocates it to modules |
+| Energy | Produced by the reactor at a rate; the player allocates it to modules; unused energy accumulates up to a cap |
 | Ammo | Carried as cargo; consumed by weapons |
 | Cargo space | Provided by cargo bays; shared by fuel, ammo and trade goods |
 | Ship space | Grid cells; limits which modules can be installed |
@@ -59,11 +57,11 @@ The starting ship determines hull health, the default engine, cargo bay and weap
 
 Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
+Every battle starts with the same amount of energy, set by the reactor. Energy left over from the previous battle does not carry over. The reactor burns fuel only during combat and stops while stored energy is at the cap.
+
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 
 ## Architecture
-
-Phaser is the owner's choice. The rest of this section is **(proposed)**.
 
 - Phaser 4 for rendering, input, scenes and audio. Check the Phaser 4 docs before using an API, because many examples online are for Phaser 3.
 - TypeScript in strict mode, Vite, Vitest, npm. No backend. Add a UI framework only with the owner's agreement.
@@ -94,9 +92,3 @@ None yet. When the project is scaffolded, list the exact install, dev, test, typ
 
 - pstack is installed in the developer's agent, not in this repository. If it is available, start non-trivial work with its `poteto-mode` skill; otherwise follow the rules in this file.
 - Once the game runs in a browser, use pstack's `create-verification-skill` to add a project skill for launching and checking it.
-
-## Open questions
-
-Remove a question once it is answered, and move the answer into the design above.
-
-- Energy: is unused energy lost or stored, and does the reactor burn fuel outside combat?
