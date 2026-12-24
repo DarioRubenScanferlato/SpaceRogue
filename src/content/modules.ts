@@ -5,6 +5,7 @@ export const startingModules: StartingModules = {
   reactors: [
     {
       type: "reactor",
+      price: 16,
       id: "fission-core",
       name: "Fission core",
       shape: ["##", "##"],
@@ -15,6 +16,7 @@ export const startingModules: StartingModules = {
     },
     {
       type: "reactor",
+      price: 16,
       id: "lean-burner",
       name: "Lean burner",
       shape: ["###"],
@@ -25,6 +27,7 @@ export const startingModules: StartingModules = {
     },
     {
       type: "reactor",
+      price: 16,
       id: "surge-core",
       name: "Surge core",
       shape: ["###", ".#."],
@@ -37,35 +40,45 @@ export const startingModules: StartingModules = {
   weapons: [
     {
       type: "weapon",
+      price: 16,
       id: "pulse-laser",
       name: "Pulse laser",
       shape: ["##"],
       damage: 3,
       cooldownSeconds: 3,
       energyPerShot: 3,
+      shots: 1,
+      ammoPerShot: 0,
     },
     {
       type: "weapon",
+      price: 16,
       id: "ion-cannon",
       name: "Ion cannon",
       shape: ["###"],
       damage: 5,
       cooldownSeconds: 5,
       energyPerShot: 4,
+      shots: 1,
+      ammoPerShot: 0,
     },
     {
       type: "weapon",
+      price: 16,
       id: "rail-driver",
       name: "Rail driver",
       shape: ["####"],
       damage: 8,
       cooldownSeconds: 8,
       energyPerShot: 5,
+      shots: 1,
+      ammoPerShot: 0,
     },
   ],
   cargoBays: [
     {
       type: "cargoBay",
+      price: 16,
       id: "cargo-pod",
       name: "Cargo pod",
       shape: ["#", "#"],
@@ -73,6 +86,7 @@ export const startingModules: StartingModules = {
     },
     {
       type: "cargoBay",
+      price: 16,
       id: "cargo-hold",
       name: "Cargo hold",
       shape: ["##", "#."],
@@ -80,6 +94,7 @@ export const startingModules: StartingModules = {
     },
     {
       type: "cargoBay",
+      price: 16,
       id: "cargo-rack",
       name: "Cargo rack",
       shape: ["##", "##"],

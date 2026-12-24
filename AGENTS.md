@@ -4,7 +4,9 @@ A browser-based roguelike. The player pilots a spaceship across a graph of nodes
 
 ## Status
 
-Implemented: picking one of three starting ships, seeded map generation, travel that costs fuel, and the out-of-fuel ending. A ship has a grid with a reactor, a weapon and a cargo bay placed on it. Arriving at a node does nothing yet: the space port, battles, events, shops, rest stops and the boss fight don't exist. Update this section and "Commands" in the same change that makes them out of date.
+Implemented: the initial phase and the map. The player picks one of three ships, takes one of three free bonuses at the space port, shops there (buy and sell modules and items, move, turn, remove and upgrade modules, buy fuel and ammo, re-roll), then travels a seeded map until out of fuel or at the boss. Arriving at a node does nothing yet: battles, events, shop nodes, rest stops and the boss fight don't exist. Update this section and "Commands" in the same change that makes them out of date.
+
+**Content is provisional.** Modules, items, events, enemies and their numbers, in `src/content/` and `docs/content/`, are first drafts the owner hasn't approved. The open questions in `docs/design/` are still open. Where the code had to pick an answer to run, that pick is for playtesting, not settled design.
 
 ## Scope rules
 

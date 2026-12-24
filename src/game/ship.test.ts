@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildShip, cargoCapacity, coveredCells, fitModules, type Module, type Shape } from "./ship";
 
 function cargoBay(shape: Shape, capacity = 10): Module {
-  return { type: "cargoBay", id: shape.join("/"), name: `Bay ${shape.join("/")}`, shape, capacity };
+  return { type: "cargoBay", id: shape.join("/"), name: `Bay ${shape.join("/")}`, price: 16, shape, capacity };
 }
 
 const square = cargoBay(["##", "##"]);

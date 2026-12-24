@@ -11,6 +11,8 @@ These files hold the game's content: what is in the game and what is proposed.
 | [events.md](events.md) | Proposed random events | Hand |
 | [enemies.md](enemies.md) | Proposed enemies | Hand |
 
+All content is provisional until the owner accepts it. The space port sells some of the module and item proposals so they can be playtested. Where a number in a proposal and in `src/content/port.ts` differ, the game uses `port.ts`.
+
 Generated files mirror `src/content/`, and `npm test` fails while they are out of date. To change a number in one, edit the content file and run `npm run docs`.
 
 ## Proposal format

@@ -38,7 +38,7 @@ it("keeps docs/content/starting-modules.md in step with src/content/modules.ts",
   const markdown = [
     "# Starting modules",
     generatedNote("src/content/modules.ts"),
-    "Each starting ship gets one reactor, one weapon and one cargo bay from these pools. Starting modules are slightly weaker than the modules found later in a run. Other module types and the later modules aren't in the game yet. [Modules](modules.md) holds the proposals.",
+    "Each starting ship gets one reactor, one weapon and one cargo bay from these pools. Starting modules are slightly weaker than the modules found later in a run. The space port also sells some later modules. [Modules](modules.md) holds the proposals.",
     "In a shape, `#` is a cell and `.` is empty. Rows are separated by `/`.",
     "## Reactors",
     "The reactor burns fuel only in combat, and stops while stored energy is at the cap.",

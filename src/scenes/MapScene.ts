@@ -1,8 +1,9 @@
 import { Scene } from "phaser";
 import type { MapNode } from "../game/map";
-import { applyAction, canTravel, cargoUsed, currentNode, isOutOfFuel, type RunState } from "../game/run";
-import { cargoCapacity } from "../game/ship";
+import { defaultRun } from "../content/run";
+import { applyAction, canTravel, currentNode, isOutOfFuel, travelCost, type RunState } from "../game/run";
 import { layOutMap, type Point } from "./mapLayout";
+import { drawShipStatus } from "./shipStatus";
 import { colors, fontFamily, nodeStyles, viewport } from "./theme";
 
 const nodeRadius = 24;
@@ -26,7 +27,7 @@ export class MapScene extends Scene {
 
   /** Restarting the scene destroys the old game objects, so nothing stale stays clickable. */
   private travelTo(nodeId: string): void {
-    this.scene.restart({ run: applyAction(this.run, { type: "travel", to: nodeId }) });
+    this.scene.restart({ run: applyAction(defaultRun, this.run, { type: "travel", to: nodeId }) });
   }
 
   private draw(): void {
@@ -49,7 +50,7 @@ export class MapScene extends Scene {
         .graphics()
         .lineStyle(isOpen ? 4 : 2, isOpen ? colors.route : colors.connection)
         .lineBetween(from.x, from.y, to.x, to.y);
-      this.addText((from.x + to.x) / 2, (from.y + to.y) / 2, String(fuelCost), 16)
+      this.addText((from.x + to.x) / 2, (from.y + to.y) / 2, String(travelCost(this.run, fuelCost)), 16)
         .setColor(isCurrent ? colors.text : colors.mutedText)
         .setBackgroundColor("#0b1020")
         .setPadding(4, 1);
@@ -76,15 +77,7 @@ export class MapScene extends Scene {
   }
 
   private drawStatus(): void {
-    const { stage, fuel, credits } = this.run;
-    if (stage.name !== "travel") throw new Error("The map needs a picked ship");
-    const { ship } = stage;
-    this.addText(
-      viewport.width / 2,
-      40,
-      `${ship.design.name}   Hull ${ship.hull}/${ship.design.maxHull}   Fuel ${fuel}   Credits ${credits}   Cargo ${cargoUsed(this.run)}/${cargoCapacity(ship)}`,
-      24,
-    );
+    drawShipStatus(this, this.run, 150);
     const footerY = viewport.height - 44;
     const outcome = this.outcome();
     if (!outcome) {

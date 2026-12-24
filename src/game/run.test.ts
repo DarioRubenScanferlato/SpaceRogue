@@ -6,7 +6,20 @@ import type { Ship } from "./ship";
 const ship: Ship = {
   design: { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#"] },
   hull: 20,
-  modules: [{ module: { type: "cargoBay", id: "bay", name: "Bay", shape: ["#"], capacity: 50 }, x: 0, y: 0 }],
+  installed: [
+    {
+      uid: 1,
+      module: { type: "cargoBay", id: "bay", name: "Bay", price: 16, shape: ["#"], capacity: 50 },
+      upgraded: false,
+      x: 0,
+      y: 0,
+      rotation: 0,
+    },
+  ],
+  stowed: [],
+  items: [],
+  buffs: [],
+  nextUid: 2,
 };
 
 /** Start connects to a shop for 2 fuel and a battle for 3. Both lead to the boss for 1. */
@@ -15,6 +28,7 @@ function runWithFuel(fuel: number): RunState {
     rngState: 0,
     currentNodeId: "start",
     fuel,
+    ammo: 0,
     credits: 0,
     stage: { name: "travel", ship },
     map: {
@@ -48,7 +62,7 @@ describe("createRun", () => {
     expect(run.stage.offers.map((offer) => offer.design)).toEqual(defaultRun.startingShips);
     for (const offer of run.stage.offers) {
       expect(offer.hull).toBe(offer.design.maxHull);
-      expect(offer.modules.map(({ module }) => module.type)).toEqual(["reactor", "weapon", "cargoBay"]);
+      expect(offer.installed.map(({ module }) => module.type)).toEqual(["reactor", "weapon", "cargoBay"]);
     }
   });
 
@@ -60,7 +74,7 @@ describe("createRun", () => {
     const loadouts = new Set(
       [1, 2, 3, 4, 5].map((seed) => {
         const { stage } = createRun(defaultRun, seed);
-        return JSON.stringify(stage.name === "pickShip" && stage.offers.map((offer) => offer.modules));
+        return JSON.stringify(stage.name === "pickShip" && stage.offers.map((offer) => offer.installed));
       }),
     );
     expect(loadouts.size).toBeGreaterThan(1);
@@ -73,29 +87,29 @@ describe("createRun", () => {
 });
 
 describe("pickShip", () => {
-  it("takes the offered ship and moves on to travel", () => {
+  it("takes the offered ship and docks at the space port", () => {
     const run = createRun(defaultRun, 1);
     if (run.stage.name !== "pickShip") throw new Error("expected the pickShip stage");
     const offer = run.stage.offers[1];
-    const after = applyAction(run, { type: "pickShip", designId: "pathfinder" });
-    expect(after.stage).toEqual({ name: "travel", ship: offer });
+    const after = applyAction(defaultRun, run, { type: "pickShip", designId: "pathfinder" });
+    expect(after.stage).toMatchObject({ name: "bonus", ship: offer });
   });
 
   it("is rejected for a design that isn't on offer", () => {
     const run = createRun(defaultRun, 1);
-    expect(() => applyAction(run, { type: "pickShip", designId: "battleship" })).toThrow("No ship battleship");
+    expect(() => applyAction(defaultRun, run, { type: "pickShip", designId: "battleship" })).toThrow("No ship battleship");
   });
 
   it("is rejected once a ship has been picked", () => {
-    const run = applyAction(createRun(defaultRun, 1), { type: "pickShip", designId: "hauler" });
-    expect(() => applyAction(run, { type: "pickShip", designId: "bulwark" })).toThrow("already been picked");
+    const run = applyAction(defaultRun, createRun(defaultRun, 1), { type: "pickShip", designId: "hauler" });
+    expect(() => applyAction(defaultRun, run, { type: "pickShip", designId: "bulwark" })).toThrow("already been picked");
   });
 });
 
 describe("travel", () => {
   it("moves the ship and spends fuel without changing the previous state", () => {
     const before = runWithFuel(5);
-    const after = applyAction(before, { type: "travel", to: "battle" });
+    const after = applyAction(defaultRun, before, { type: "travel", to: "battle" });
     expect(after).toMatchObject({ currentNodeId: "battle", fuel: 2 });
     expect(before).toEqual(runWithFuel(5));
   });
@@ -103,27 +117,27 @@ describe("travel", () => {
   it("is allowed with exactly enough fuel", () => {
     const run = runWithFuel(3);
     expect(canTravel(run, "battle")).toBe(true);
-    expect(applyAction(run, { type: "travel", to: "battle" }).fuel).toBe(0);
+    expect(applyAction(defaultRun, run, { type: "travel", to: "battle" }).fuel).toBe(0);
   });
 
   it("is rejected with one fuel too few", () => {
     const run = runWithFuel(2);
     expect(canTravel(run, "battle")).toBe(false);
-    expect(() => applyAction(run, { type: "travel", to: "battle" })).toThrow("costs 3 fuel");
+    expect(() => applyAction(defaultRun, run, { type: "travel", to: "battle" })).toThrow("costs 3 fuel");
   });
 
-  it("is rejected before a ship is picked", () => {
+  it("is rejected before leaving the space port", () => {
     const run = createRun(defaultRun, 1);
     const [first] = Object.values(run.map).find((node) => node.kind === "start")?.connections ?? [];
     if (!first) throw new Error("expected a connection from the start");
     expect(canTravel(run, first.to)).toBe(false);
-    expect(() => applyAction(run, { type: "travel", to: first.to })).toThrow("Pick a ship");
+    expect(() => applyAction(defaultRun, run, { type: "travel", to: first.to })).toThrow("Leave the space port");
   });
 
   it("is rejected to a node that isn't connected", () => {
     const run = runWithFuel(5);
     expect(canTravel(run, "boss")).toBe(false);
-    expect(() => applyAction(run, { type: "travel", to: "boss" })).toThrow("not connected");
+    expect(() => applyAction(defaultRun, run, { type: "travel", to: "boss" })).toThrow("not connected");
   });
 });
 

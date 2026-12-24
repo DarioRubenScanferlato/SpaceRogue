@@ -1,13 +1,21 @@
 import { Scene } from "phaser";
 import { defaultRun } from "../content/run";
 import { applyAction, createRun, type RunState } from "../game/run";
-import { cargoCapacity, cellsOf, coveredCells, type Module, type Ship } from "../game/ship";
-import { colors, fontFamily, moduleStyles, viewport } from "./theme";
+import { cargoCapacity, cellsOf, coveredCells, maxHull, moduleOnShip, type Ship } from "../game/ship";
+import { drawGrid, gridWidth } from "./shipView";
+import { moduleStats, type Stat } from "./stats";
+import { colors, moduleStyles, viewport } from "./theme";
+import { addStatBars, addText } from "./ui";
 
-const card = { width: 380, height: 560, gap: 30, top: 130 };
-const cellSize = 30;
+const card = { width: 390, height: 600, gap: 25, top: 108 };
+const cellSize = 28;
 
-/** Starts a run and offers the starting ships. Picking one moves on to the map. */
+const designs = defaultRun.startingShips;
+const mostHull = Math.max(...designs.map((design) => design.maxHull));
+const mostCells = Math.max(...designs.map((design) => cellsOf(design.grid).length));
+const mostCargo = Math.max(...defaultRun.startingModules.cargoBays.map((bay) => bay.capacity));
+
+/** Starts a run and offers the starting ships. Picking one docks at the space port. */
 export class ShipSelectScene extends Scene {
   private run!: RunState;
 
@@ -20,10 +28,11 @@ export class ShipSelectScene extends Scene {
     const { stage } = this.run;
     if (stage.name !== "pickShip") throw new Error("A new run starts by picking a ship");
 
-    this.addText(viewport.width / 2, 50, "Choose your ship", 34).setOrigin(0.5);
-    this.addText(
+    addText(this, viewport.width / 2, 40, "Choose your ship", 34).setOrigin(0.5);
+    addText(
+      this,
       viewport.width / 2,
-      92,
+      80,
       `You start with ${this.run.fuel} fuel and ${this.run.credits} credits.`,
       18,
       colors.mutedText,
@@ -34,8 +43,8 @@ export class ShipSelectScene extends Scene {
   }
 
   private pick(ship: Ship): void {
-    const run = applyAction(this.run, { type: "pickShip", designId: ship.design.id });
-    this.scene.start("map", { run });
+    const run = applyAction(defaultRun, this.run, { type: "pickShip", designId: ship.design.id });
+    this.scene.start("port", { run });
   }
 
   private drawCard(ship: Ship, x: number): void {
@@ -49,59 +58,38 @@ export class ShipSelectScene extends Scene {
     background.on("pointerout", () => background.setStrokeStyle(2, colors.connection));
     background.on("pointerdown", () => this.pick(ship));
 
-    const inner = { x: x + 24, width: card.width - 48 };
-    this.addText(inner.x, y + 20, ship.design.name, 28);
-    this.addText(inner.x, y + 58, ship.design.description, 16, colors.mutedText);
-    this.drawGrid(ship, x + card.width / 2, y + 90);
+    const inner = { x: x + 20, width: card.width - 40 };
+    addText(this, inner.x, y + 14, ship.design.name, 26);
+    addText(this, inner.x, y + 48, ship.design.description, 15, colors.mutedText);
+    drawGrid(this, ship, x + (card.width - gridWidth(ship) * cellSize) / 2, y + 76, cellSize);
 
-    const usedCells = ship.modules.flatMap(coveredCells).length;
-    const totalCells = cellsOf(ship.design.grid).length;
-    this.addText(inner.x, y + 230, `Hull ${ship.hull}`, 20);
-    this.addText(inner.x + 120, y + 233, `${usedCells} of ${totalCells} cells used`, 16, colors.mutedText);
-
-    ship.modules.forEach(({ module }, index) => {
-      const top = y + 275 + index * 80;
-      this.add.rectangle(inner.x, top + 3, 14, 14, moduleStyles[module.type].color).setOrigin(0);
-      this.addText(inner.x + 24, top, `${moduleStyles[module.type].label}: ${module.name}`, 18);
-      this.addText(inner.x + 24, top + 26, describe(module, ship, this.run.fuel), 15, colors.mutedText).setWordWrapWidth(
-        inner.width - 24,
-      );
+    ship.installed.forEach(({ module }, index) => {
+      const top = y + 200 + index * 22;
+      this.add.rectangle(inner.x, top + 4, 12, 12, moduleStyles[module.type].color).setOrigin(0);
+      addText(this, inner.x + 20, top, `${moduleStyles[module.type].label}: ${module.name}`, 15);
     });
 
-    this.addText(x + card.width / 2, y + card.height - 34, "Pick this ship", 18)
+    let top = addStatBars(this, inner.x, y + 278, inner.width, this.shipStats(ship)) + 10;
+    for (const owned of ship.installed) {
+      if (owned.module.type === "cargoBay") continue;
+      addText(this, inner.x, top, owned.module.name, 14, colors.mutedText);
+      const stats = moduleStats(moduleOnShip(ship, owned)).filter(({ label }) => label !== "Grid cells");
+      top = addStatBars(this, inner.x, top + 20, inner.width, stats) + 6;
+    }
+
+    addText(this, x + card.width / 2, y + card.height - 24, "Pick this ship", 16)
       .setOrigin(0.5)
       .setBackgroundColor("#3a4668")
-      .setPadding(14, 6);
+      .setPadding(14, 5);
   }
 
-  /** Draws the ship's grid centred on x, with each module's cells in its type's colour. */
-  private drawGrid(ship: Ship, centerX: number, top: number): void {
-    const columns = Math.max(...ship.design.grid.map((row) => row.length));
-    const left = centerX - (columns * cellSize) / 2;
-    const graphics = this.add.graphics();
-    const fillCell = (cell: { x: number; y: number }, color: number) =>
-      graphics
-        .fillStyle(color)
-        .fillRect(left + cell.x * cellSize + 1, top + cell.y * cellSize + 1, cellSize - 2, cellSize - 2);
-
-    for (const cell of cellsOf(ship.design.grid)) fillCell(cell, colors.emptyCell);
-    for (const installed of ship.modules) {
-      for (const cell of coveredCells(installed)) fillCell(cell, moduleStyles[installed.module.type].color);
-    }
-  }
-
-  private addText(x: number, y: number, text: string, size: number, color: string = colors.text) {
-    return this.add.text(x, y, text, { fontFamily, fontSize: size, color });
-  }
-}
-
-function describe(module: Module, ship: Ship, fuel: number): string {
-  switch (module.type) {
-    case "reactor":
-      return `${module.energyPerSecond} energy/s, stores ${module.energyCap}, starts battles with ${module.startingEnergy}. Burns 1 fuel every ${module.secondsPerFuel} s.`;
-    case "weapon":
-      return `${module.damage} damage every ${module.cooldownSeconds} s. ${module.energyPerShot} energy a shot.`;
-    case "cargoBay":
-      return `Holds ${cargoCapacity(ship)} cargo. Your ${fuel} fuel fills ${fuel}.`;
+  private shipStats(ship: Ship): Stat[] {
+    const used = ship.installed.flatMap(coveredCells).length;
+    const total = cellsOf(ship.design.grid).length;
+    return [
+      { label: "Hull", value: maxHull(ship), max: mostHull, text: `${maxHull(ship)}` },
+      { label: "Ship space", value: total, max: mostCells, text: `${total - used} free` },
+      { label: "Cargo", value: cargoCapacity(ship), max: mostCargo, text: `${cargoCapacity(ship)}` },
+    ];
   }
 }

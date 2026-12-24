@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cellsOf, fitModules } from "../game/ship";
+import { buildShip, cellsOf, fitModules, hasRoomFor } from "../game/ship";
 import { defaultRun } from "./run";
 
-const { startingShips, startingModules, startingFuel } = defaultRun;
+const { startingShips, startingModules, startingFuel, port } = defaultRun;
 
 describe("starting content", () => {
   it("fits every combination of starting modules in every starting ship", () => {
@@ -31,9 +31,19 @@ describe("starting content", () => {
     expect(capacities).toEqual([...capacities].sort((a, b) => a - b));
   });
 
+  it("sells only modules that fit every ship's empty grid", () => {
+    for (const design of startingShips) {
+      const empty = buildShip(design, []);
+      for (const module of port.modules) {
+        expect(hasRoomFor(empty, module), `${design.name}: ${module.name}`).toBe(true);
+      }
+    }
+  });
+
   it("uses unique ids", () => {
     const { reactors, weapons, cargoBays } = startingModules;
-    const ids = [...startingShips, ...reactors, ...weapons, ...cargoBays].map(({ id }) => id);
+    const everything = [...startingShips, ...reactors, ...weapons, ...cargoBays, ...port.modules, ...port.items];
+    const ids = everything.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
