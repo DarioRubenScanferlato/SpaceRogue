@@ -1,0 +1,73 @@
+# Run start
+
+A run starts with three steps, in this order:
+
+1. Pick a ship.
+2. Take a bonus at the space port.
+3. Shop at the space port.
+
+Only the ship pick is built. After the pick, the game goes straight to the map. Every number here is a first guess for playtesting.
+
+## Pick a ship
+
+The player picks one of three offers. Each offer is one of the [starting ships](../content/ships.md). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Two offers can get the same module.
+
+The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. The design doesn't yet say whether the player can rearrange modules later.
+
+Starting modules are slightly weaker than the modules found later in a run. Every starting reactor makes 3 energy a second. Every starting weapon does 1 damage a second on average, with a cooldown from 3 to 8 seconds. Starting weapons use energy from the reactor, not ammo.
+
+## Starting resources
+
+These are the owner's targets. The exact values live in `src/content/` and the generated catalogues.
+
+| Resource | Target |
+| --- | --- |
+| Fuel | 40 |
+| Credits | 40 |
+| Hull health | 15 to 30, set by the ship |
+| Cargo space | At least the starting fuel, set by the cargo bay |
+
+Fuel takes one unit of cargo space per unit. The smallest starting cargo bay has little room beyond the starting fuel, so it limits how much fuel the player can buy.
+
+Travel was made dearer to match 40 starting fuel (see `src/content/run.ts`). Even so, no route to the boss runs out of fuel yet. The reactor will burn fuel in combat, and combat isn't built.
+
+## Space port bonus
+
+Not built. After the pick, the ship docks at a space port and the player takes one bonus. The owner's list of bonus kinds:
+
+- A new module.
+- An item: a permanent buff.
+- A module upgrade.
+- Extra credits.
+- A stat buff, such as more maximum hull.
+
+Proposed additions:
+
+- **Grid extension.** Adds cells to the ship grid.
+- **Trade goods.** Cargo that a later shop buys for credits. Until then it takes cargo space that fuel could use.
+- **Fuel reserve.** Extra fuel, if the cargo bay has room for it.
+- **Overclock.** The reactor makes 1 more energy a second but burns fuel twice as fast.
+- **Bounty contract.** Credits after the first battle won, instead of now.
+
+AGENTS.md says every new item or event must force a trade-off between at least two resources. Plain extra credits or plain extra hull doesn't, except that taking it means giving up the other offers. The proposal is to offer three bonuses and let the player take one. The strongest ones, such as Overclock, come with a cost.
+
+## Space port shop
+
+Not built. The player spends credits on modules, items and consumables, and buys fuel and ammo. Fuel and ammo take cargo space. Starting weapons don't use ammo, so ammo is worth buying only once the ship has an ammo weapon.
+
+Proposed prices to start playtesting:
+
+| Goods | Price |
+| --- | --- |
+| Fuel | 2 credits a unit |
+| Ammo | 1 credit a unit |
+| Module | 15 to 30 credits |
+| Item | 20 to 35 credits |
+
+## Open questions
+
+- How many bonuses does the space port offer, and can the player skip the bonus?
+- Can the player rearrange modules on the grid, and when?
+- How much does the shop stock, and can the player pay to reroll it?
+- How much cargo space does one unit of ammo take?
+- The pick draws random modules for each ship. Should each ship have a fixed loadout instead?
