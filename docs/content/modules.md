@@ -8,19 +8,19 @@ Later-tier modules aim to be 1.3 to 2 times as effective as starting ones, and t
 
 ## Assumed mechanics
 
-The proposals in this file, and in [items](items.md), [events](events.md) and [enemies](enemies.md), rely on these mechanics. None of them is in the game yet. Each one can be accepted or rejected on its own.
+The proposals in this file, and in [items](items.md), [events](events.md) and [enemies](enemies.md), rely on these mechanics. None of them is in the game yet. Those marked "owner's rule" are decided and recorded in [combat](../design/combat.md), with the questions they leave open. Each of the others can be accepted or rejected on its own.
 
 **Powered modules.** The player decides which modules get energy, and can change that during a battle. A module that needs energy works only while powered. The exact allocation controls are not settled; these proposals only assume on and off.
 
-**Energy per action.** A weapon pays its energy when it fires. A shield pays its energy when it restores a point. Both take it from stored energy. If stored energy is short, the module waits until it can pay. This matches the starting weapons.
+**Energy per action.** A weapon pays its energy when it fires. A shield pays its energy when it restores a point. Both take it from the stored energy of the reactor they are assigned to. If stored energy is short, the module waits until it can pay. This matches the starting weapons.
 
 **Upkeep.** Some modules drain a steady amount of energy per second while powered, such as thrusters and drone ports. If stored energy runs out, upkeep modules stop working until it recovers.
 
 **Energy per fuel.** Not a new rule, but a way to compare reactors. The reactor burns fuel only while it produces energy, and it idles at the cap. So the fuel a battle costs is roughly the energy spent, divided by the reactor's energy per fuel (energy per second times seconds per fuel). Upkeep and fast-firing weapons cost fuel this way.
 
-**Several reactors.** A ship can install more than one reactor. Their output, energy cap and battle-start energy add up. Each burns its own fuel while it runs.
+**Several reactors (owner's rule).** A ship can install more than one reactor, and each module is assigned to only one. The proposals assume each reactor keeps its own stored energy, cap and battle-start energy, so one reactor's spare energy can't power another's modules. Each burns its own fuel while it runs.
 
-**Battle timing.** Every weapon starts a battle with its cooldown at zero, so its first shot comes one full cooldown in. If two shots land at the same moment, the player's shot resolves first.
+**Weapon charge (owner's rule).** A weapon generally starts a battle uncharged, charges over its cooldown and fires at full charge, so its first shot comes one full cooldown in. If two shots land at the same moment, the player's shot resolves first.
 
 **Kinetic weapons and ammo.** A kinetic weapon pays ammo per shot (or per volley) from cargo, and no energy. Without ammo it does not fire. One unit of ammo takes one unit of cargo space, like fuel.
 
@@ -42,7 +42,9 @@ The proposals in this file, and in [items](items.md), [events](events.md) and [e
 
 **Breaker.** A breaker shot deals double damage to shield points. Once the shields are empty, the rest of the shot hits the hull at its normal damage. Example: a 3-damage breaker shot against 2 shield points spends 1 damage to remove both points, and the other 2 damage hits the hull.
 
-**Drones.** A drone port launches its drone when the battle starts, if it is powered then, or else when it is first powered. Launching costs the ammo listed; with too little ammo the drone doesn't launch. A launched drone acts on its own timer while its port is powered and paying upkeep, and stays out for the rest of the battle. Drones can't be targeted. Drone shots can miss and are affected by shields and plating like weapon shots.
+**Drones (owner's rule).** Launching a drone costs a drone unit, which is not ammo. A drone can be targeted and destroyed, and its port can then launch another for an energy cost. Drones can attack, heal or give other bonuses.
+
+**Drone details.** A port launches its drone when the battle starts, if it is powered then, or else when it is first powered. Without a drone unit it doesn't launch. A launched drone acts on its own timer while its port is powered and paying upkeep. Drone shots can miss and are affected by shields and plating like weapon shots.
 
 **Jump discount.** Some modules lower the fuel cost of each jump. A jump always costs at least 1 fuel.
 
@@ -803,17 +805,17 @@ Utilities have no starting module. They change how other resources work rather t
 
 ## Drone ports
 
-Drone ports have no starting module. Each port launches one drone, as described under "Drones" above. Launching uses ammo, and the drone needs energy upkeep while it works.
+Drone ports have no starting module. Each port launches one drone, as described under "Drones" above. Launching uses drone units, and the drone needs energy upkeep while it works.
 
 ### Strike drone port
 
 - Status: Proposed
 - Cost: 22 credits
-- Trade-off: Extra damage on top of the weapons, paid in ammo at launch and energy upkeep.
+- Trade-off: Extra damage on top of the weapons, paid in a drone unit at launch and energy upkeep.
 - Type: Drone port
 - Tier: Later
 - Shape: `##` (2 cells)
-- Stats: Drone deals 2 damage every 3 seconds (0.67 DPS). Launch 2 ammo. Upkeep 0.5 energy a second.
+- Stats: Drone deals 2 damage every 3 seconds (0.67 DPS). Launch 1 drone unit. Upkeep 0.5 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -821,11 +823,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 28 credits
-- Trade-off: Stops one enemy shot every few seconds, best against big hits and burn, for ammo, energy upkeep and 3 cells.
+- Trade-off: Stops one enemy shot every few seconds, best against big hits and burn, for a drone unit, energy upkeep and 3 cells.
 - Type: Drone port
 - Tier: Later
 - Shape: `## / #.` (3 cells)
-- Stats: Every 8 seconds, the drone stops the next enemy shot, with its damage and burn. Against multicast it stops one shot of the volley. Launch 2 ammo. Upkeep 0.6 energy a second.
+- Stats: Every 8 seconds, the drone stops the next enemy shot, with its damage and burn. Against multicast it stops one shot of the volley. Launch 1 drone unit. Upkeep 0.6 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -833,11 +835,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 36 credits
-- Trade-off: Repairs hull in battle, but the upkeep is the highest of any drone and launching takes ammo. Expensive in credits.
+- Trade-off: Repairs hull in battle, but the upkeep is the highest of any drone and launching takes a drone unit. Expensive in credits.
 - Type: Drone port
 - Tier: Later
 - Shape: `### / .#.` (4 cells)
-- Stats: Drone restores 1 hull every 6 seconds, at most 5 a battle. Launch 3 ammo. Upkeep 1 energy a second.
+- Stats: Drone restores 1 hull every 6 seconds, at most 5 a battle. Launch 1 drone unit. Upkeep 1 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -845,11 +847,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 24 credits
-- Trade-off: Steady burn damage that skips plating, but shields block it, and it costs ammo and energy upkeep.
+- Trade-off: Steady burn damage that skips plating, but shields block it, and it costs a drone unit and energy upkeep.
 - Type: Drone port
 - Tier: Later
 - Shape: `#. / ##` (3 cells)
-- Stats: Every 5 seconds, the drone fires a 0-damage shot with burn 1 (about 0.6 DPS). Launch 2 ammo. Upkeep 0.5 energy a second.
+- Stats: Every 5 seconds, the drone fires a 0-damage shot with burn 1 (about 0.6 DPS). Launch 1 drone unit. Upkeep 0.5 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -857,11 +859,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 20 credits
-- Trade-off: Small damage that goes through shields, for ammo at launch and energy upkeep.
+- Trade-off: Small damage that goes through shields, for a drone unit at launch and energy upkeep.
 - Type: Drone port
 - Tier: Later
 - Shape: `# / #` (2 cells)
-- Stats: Drone deals 1 piercing damage every 2.5 seconds (0.4 DPS). Launch 1 ammo. Upkeep 0.4 energy a second.
+- Stats: Drone deals 1 piercing damage every 2.5 seconds (0.4 DPS). Launch 1 drone unit. Upkeep 0.4 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -869,11 +871,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 24 credits
-- Trade-off: No upkeep, but the launch costs the most ammo of any port, the many small hits are weak against plating, and it takes 4 cells.
+- Trade-off: No upkeep, but the launch costs the most drone units of any port, the many small hits are weak against plating, and it takes 4 cells.
 - Type: Drone port
 - Tier: Later
 - Shape: `## / ##` (4 cells)
-- Stats: Launches 3 drones. Each deals 1 damage every 6 seconds (0.5 DPS together). Launch 4 ammo. No upkeep; the port must still be powered.
+- Stats: Launches 3 drones. Each deals 1 damage every 6 seconds (0.5 DPS together). Launch 3 drone units, one a drone. No upkeep; the port must still be powered.
 
 > **Owner comment:** _none yet_
 
@@ -881,11 +883,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 22 credits
-- Trade-off: Restores shield points without the shield's own energy price, but needs a shield module installed, and costs upkeep and ammo.
+- Trade-off: Restores shield points without the shield's own energy price, but needs a shield module installed, and costs upkeep and a drone unit.
 - Type: Drone port
 - Tier: Later
 - Shape: `##` (2 cells)
-- Stats: Drone restores 1 shield point every 6 seconds, on top of the shield's own restoring. Does nothing without a shield. Launch 1 ammo. Upkeep 0.6 energy a second.
+- Stats: Drone restores 1 shield point every 6 seconds, on top of the shield's own restoring. Does nothing without a shield. Launch 1 drone unit. Upkeep 0.6 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -893,11 +895,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 24 credits
-- Trade-off: Pays credits and fuel after a win, but spends energy and ammo in battle without helping win it.
+- Trade-off: Pays credits and fuel after a win, but spends energy and a drone unit in battle without helping win it.
 - Type: Drone port
 - Tier: Later
 - Shape: `# / #` (2 cells)
-- Stats: No effect in battle. After a battle won in which the drone worked for at least 10 seconds, +5 credits and +3 fuel (fuel only if there is cargo space). Launch 1 ammo. Upkeep 0.3 energy a second.
+- Stats: No effect in battle. After a battle won in which the drone worked for at least 10 seconds, +5 credits and +3 fuel (fuel only if there is cargo space). Launch 1 drone unit. Upkeep 0.3 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -905,11 +907,11 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 20 credits
-- Trade-off: Evasion and one sure miss each battle, paid in ammo at launch and energy upkeep.
+- Trade-off: Evasion and one sure miss each battle, paid in a drone unit at launch and energy upkeep.
 - Type: Drone port
 - Tier: Later
 - Shape: `.# / ##` (3 cells)
-- Stats: 15% evasion while the drone works. The first enemy shot of each battle misses. Launch 2 ammo. Upkeep 0.4 energy a second.
+- Stats: 15% evasion while the drone works. The first enemy shot of each battle misses. Launch 1 drone unit. Upkeep 0.4 energy a second.
 
 > **Owner comment:** _none yet_
 
@@ -917,10 +919,10 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Cost: 26 credits
-- Trade-off: Weak early in a fight and strong once the enemy is hurt, for ammo, upkeep and 3 cells.
+- Trade-off: Weak early in a fight and strong once the enemy is hurt, for a drone unit, upkeep and 3 cells.
 - Type: Drone port
 - Tier: Later
 - Shape: `###` (3 cells)
-- Stats: Drone deals 1 damage every 3 seconds, 3 damage while the target's hull is below half (0.33 DPS, 1 DPS below half). Launch 2 ammo. Upkeep 0.5 energy a second.
+- Stats: Drone deals 1 damage every 3 seconds, 3 damage while the target's hull is below half (0.33 DPS, 1 DPS below half). Launch 1 drone unit. Upkeep 0.5 energy a second.
 
 > **Owner comment:** _none yet_

@@ -74,7 +74,7 @@ Shared mechanics, such as shields, burn, plating, evasion, kinetic weapons and m
 - Cost: 24 credits
 - Trade-off: Every weapon fires the moment a battle starts, but with half the battle-start energy, so the opening volley can drain the store.
 - Kind: Item
-- Effect: Every weapon starts each battle with its cooldown complete. Battle-start energy is halved, rounded down.
+- Effect: Every weapon starts each battle fully charged. Battle-start energy is halved, rounded down.
 
 > **Owner comment:** _none yet_
 

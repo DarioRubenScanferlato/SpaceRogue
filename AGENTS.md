@@ -4,7 +4,7 @@ A browser-based roguelike. The player pilots a spaceship across a graph of nodes
 
 ## Status
 
-Implemented: the initial phase and the map. The player picks one of three ships, takes one of three free bonuses at the space port, shops there (buy and sell modules and items, move, turn, remove and upgrade modules, buy fuel and ammo, re-roll), then travels a seeded map until out of fuel or at the boss. Arriving at a node does nothing yet: battles, events, shop nodes, rest stops and the boss fight don't exist. Update this section and "Commands" in the same change that makes them out of date.
+Implemented: the initial phase and the map. The player picks one of three ships, takes one of three free bonuses at the space port, shops there (buy and sell modules and items, move, turn, remove and upgrade modules, buy fuel and ammo, re-roll), then travels a seeded map until out of fuel or at the boss. Arriving at a node does nothing yet: battles, events, shop nodes, rest stops and the boss fight don't exist. The port still limits a ship to one installed reactor, which the reactor rule below doesn't. Update this section and "Commands" in the same change that makes them out of date.
 
 **Content is provisional.** Modules, items, events, enemies and their numbers, in `src/content/` and `docs/content/`, are first drafts the owner hasn't approved. The open questions in `docs/design/` are still open. Where the code had to pick an answer to run, that pick is for playtesting, not settled design.
 
@@ -37,21 +37,24 @@ Nothing carries over between runs. Don't add permanent unlocks or meta-progressi
 
 Combat resolves automatically: the player does not aim, fire or move the ship. The player's control is how energy is allocated across the ship's modules. Allocation can be changed during a battle.
 
+Weapons generally start a battle uncharged, charge over their cooldown and fire at full charge. [docs/design/combat.md](docs/design/combat.md) has the rules for charge, reactors and drones.
+
 ### Ship and modules
 
 The ship is a grid, and modules have shapes that must fit in it without overlapping. The player acquires modules throughout the run.
 
 Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon, drawn at random from the starting modules, so no ship has a fixed loadout. At a port the player can move, rotate, remove, sell and upgrade modules, as long as what stays fits the grid. An upgrade improves one or more of a module's stats. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
+The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon, drawn at random from the starting modules, so no ship has a fixed loadout. A ship can have several reactors, and each module is assigned to only one. At a port the player can move, rotate, remove, sell and upgrade modules, as long as what stays fits the grid. An upgrade improves one or more of a module's stats. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
 
 ### Resources
 
 | Resource | Meaning |
 | --- | --- |
 | Fuel | Carried as cargo; the reactor burns it to produce energy |
-| Energy | Produced by the reactor at a rate; the player allocates it to modules; unused energy accumulates up to a cap |
+| Energy | Produced by a reactor at a rate; the player allocates it to modules; unused energy accumulates up to a cap |
 | Ammo | Carried as cargo; consumed by weapons |
+| Drone units | Consumed when a drone port launches a drone; not the same as ammo |
 | Cargo space | Provided by cargo bays; shared by fuel, ammo and trade goods |
 | Ship space | Grid cells; limits which modules can be installed |
 | Hull health | The run is lost at zero |
@@ -59,7 +62,7 @@ The starting ship determines hull health and the shape of the grid. It comes wit
 
 Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. One unit of fuel or ammo takes one unit of cargo space. A cargo bay's capacity is not its number of grid cells, but a bay with more cells holds more. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
-Every battle starts with the same amount of energy, set by the reactor. Energy left over from the previous battle does not carry over. The reactor burns fuel only during combat and stops while stored energy is at the cap.
+Every battle starts with the same amount of energy, set by each reactor. Energy left over from the previous battle does not carry over. A reactor burns fuel only during combat and stops while its stored energy is at the cap.
 
 The resources should compete with each other. A new item or event should force a trade-off between at least two of them.
 

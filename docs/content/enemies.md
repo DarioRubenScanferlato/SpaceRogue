@@ -10,7 +10,7 @@ Enemies are not sold, so each entry's cost is "Not sold". Every number is a firs
 
 Shared mechanics, such as shields, evasion, plating, burn, piercing and drones, are defined once in [modules](modules.md#assumed-mechanics). These apply to enemies only:
 
-**Enemies run on timers.** Enemy modules need no energy, fuel or ammo and are always on. An enemy has no reactor and makes no allocation choices. Its weapons fire on their cooldowns, starting one cooldown into the battle, like the player's. Weapon kinds (energy, kinetic) only matter for how a shot interacts with defences.
+**Enemies run on timers.** Enemy modules need no energy, fuel, ammo or drone units and are always on. An enemy has no reactor and makes no allocation choices. Its weapons fire on their cooldowns, starting uncharged, like the player's. Weapon kinds (energy, kinetic) only matter for how a shot interacts with defences.
 
 **Behaviour.** Some enemies change when their hull first falls below half, as their entry says.
 

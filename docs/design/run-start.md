@@ -10,7 +10,7 @@ All three steps are built. Every number here is a first guess for playtesting, a
 
 ## Pick a ship
 
-The player picks one of three offers. Each offer is one of the [starting ships](../content/ships.md). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. Each offer is one of the [starting ships](../content/ships.md), with its stats shown as bars. Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
@@ -76,6 +76,8 @@ While docked, the player can also move, rotate, remove and sell modules.
 
 The game needs an answer to run, so it uses the one after each question. None of these answers is settled.
 
+One point is settled but not built: a ship can have several reactors ([combat](combat.md)). The port still allows only one installed, and won't sell it until another takes its place.
+
 | Question | What the game does now |
 | --- | --- |
 | Which stats does an upgrade improve, and can a module be upgraded twice? | Reactor: +1 energy a second and +2 cap. Weapon: +1 damage. Cargo bay: +15 capacity. Thrusters and utilities: a stronger effect. Once per module. |
@@ -83,7 +85,6 @@ The game needs an answer to run, so it uses the one after each question. None of
 | What happens to a removed module? | It must be installed or sold before the ship leaves the port. |
 | Does a re-roll replace everything? | It replaces all three modules and all three items. |
 | How is a discounted price rounded? | Down. |
-| Can a ship have more than one reactor? | No. The installed reactor can't be sold until another takes its place. |
 | Can a change leave cargo or hull without room? | No. It is rejected, so a full cargo bay can be moved but not removed. |
 | How big are the bonuses? | 25 credits, or 4 maximum hull. |
 | Are the shop nodes on the map ports too? | Shop nodes do nothing yet. |
