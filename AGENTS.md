@@ -41,7 +41,7 @@ The ship is a grid, and modules have shapes that must fit in it without overlapp
 
 Module types: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports. "Engine" means the reactor, not the thrusters; use "reactor" in code.
 
-The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
+The starting ship determines hull health and the shape of the grid. It comes with a reactor, a cargo bay and a weapon, drawn at random from the starting modules, so no ship has a fixed loadout. The player can rearrange modules at a port, as long as they fit the grid. [docs/design/run-start.md](docs/design/run-start.md) describes how a run starts: the ship pick, the space port bonus and the space port shop.
 
 ### Resources
 
@@ -55,7 +55,7 @@ The starting ship determines hull health and the shape of the grid. It comes wit
 | Hull health | The run is lost at zero |
 | Money | Spent in shops |
 
-Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. Fuel and energy are also separate: only a reactor turns fuel into energy.
+Cargo space and ship space are separate: modules are installed on the grid, while fuel, ammo and trade goods fill the cargo space that cargo bays provide. One unit of fuel or ammo takes one unit of cargo space. A cargo bay's capacity is not its number of grid cells, but a bay with more cells holds more. Fuel and energy are also separate: only a reactor turns fuel into energy.
 
 Every battle starts with the same amount of energy, set by the reactor. Energy left over from the previous battle does not carry over. The reactor burns fuel only during combat and stops while stored energy is at the cap.
 

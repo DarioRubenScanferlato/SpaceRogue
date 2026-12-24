@@ -28,7 +28,7 @@ Starting weapons use energy from the reactor, not ammo.
 
 ## Cargo bays
 
-Cargo space holds fuel, ammo and trade goods. One unit of fuel takes one unit of cargo space.
+Cargo space holds fuel, ammo and trade goods. One unit of fuel or ammo takes one unit of cargo space. Capacity is not the number of grid cells, but a bay with more cells holds more.
 
 | Cargo bay | Capacity | Cells | Capacity per cell | Shape |
 | --- | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitModules } from "../game/ship";
+import { cellsOf, fitModules } from "../game/ship";
 import { defaultRun } from "./run";
 
 const { startingShips, startingModules, startingFuel } = defaultRun;
@@ -22,6 +22,13 @@ describe("starting content", () => {
     for (const cargoBay of startingModules.cargoBays) {
       expect(cargoBay.capacity, cargoBay.name).toBeGreaterThanOrEqual(startingFuel);
     }
+  });
+
+  it("gives a starting cargo bay with more cells more capacity", () => {
+    const capacities = [...startingModules.cargoBays]
+      .sort((a, b) => cellsOf(a.shape).length - cellsOf(b.shape).length)
+      .map(({ capacity }) => capacity);
+    expect(capacities).toEqual([...capacities].sort((a, b) => a - b));
   });
 
   it("uses unique ids", () => {

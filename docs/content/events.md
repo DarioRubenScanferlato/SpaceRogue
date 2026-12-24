@@ -51,11 +51,11 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Cost: Not sold
-- Trade-off: Cheap fuel for credits or ammo, limited by cargo space.
+- Trade-off: Cheaper fuel than at a port, for credits or ammo, limited by cargo space.
 - Situation: A tanker pilot sells fuel cheap and asks no questions.
 - Choices:
-  - **Buy.** 100%: up to 15 fuel at 1 credit a unit, as much as cargo space allows.
-  - **Haggle.** 50%: up to 15 fuel at 1 credit for every 2 units, rounded up. 50%: the pilot takes offence and leaves.
+  - **Buy.** 100%: up to 15 fuel at 1 credit for every 2 units, rounded up, as much as cargo space allows.
+  - **Haggle.** 50%: up to 15 fuel at 1 credit for every 3 units, rounded up. 50%: the pilot takes offence and leaves.
   - **Swap ammo.** 100%: trade ammo for fuel one for one, up to 15.
   - **Leave.** Nothing happens.
 
@@ -96,7 +96,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 - Situation: A pilot in a crippled shuttle asks for 6 fuel to reach a station.
 - Choices:
   - **Give 6 fuel.** 50%: they wire you 16 credits. 30%: they hand over a later-tier thruster, shield or utility module. 20%: thanks, and nothing else.
-  - **Sell them 6 fuel.** 100%: +15 credits.
+  - **Sell them 6 fuel.** 100%: +10 credits.
   - **Leave.** Nothing happens.
 
 > **Owner comment:** _none yet_

@@ -70,7 +70,7 @@ it("keeps docs/content/starting-modules.md in step with src/content/modules.ts",
       ]),
     ),
     "## Cargo bays",
-    "Cargo space holds fuel, ammo and trade goods. One unit of fuel takes one unit of cargo space.",
+    "Cargo space holds fuel, ammo and trade goods. One unit of fuel or ammo takes one unit of cargo space. Capacity is not the number of grid cells, but a bay with more cells holds more.",
     table(
       ["Cargo bay", "Capacity", "Cells", "Capacity per cell", "Shape"],
       cargoBays.map((bay) => {

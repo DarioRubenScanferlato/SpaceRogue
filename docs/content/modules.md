@@ -22,7 +22,7 @@ The proposals in this file, and in [items](items.md), [events](events.md) and [e
 
 **Battle timing.** Every weapon starts a battle with its cooldown at zero, so its first shot comes one full cooldown in. If two shots land at the same moment, the player's shot resolves first.
 
-**Kinetic weapons and ammo.** A kinetic weapon pays ammo per shot (or per volley) from cargo, and no energy. Without ammo it does not fire. One unit of ammo takes one unit of cargo space, like fuel. Run start lists this as an open question; one-to-one is the simplest answer.
+**Kinetic weapons and ammo.** A kinetic weapon pays ammo per shot (or per volley) from cargo, and no energy. Without ammo it does not fire. One unit of ammo takes one unit of cargo space, like fuel.
 
 **Multicast.** A weapon fires several shots in one volley. The listed energy or ammo cost is per volley. Each shot is resolved on its own: it can miss, and plating and per-shot bonuses apply to each.
 
@@ -267,7 +267,7 @@ Three reactors are starting modules. The other seven are found or bought later. 
 
 - Status: Proposed
 - Cost: 26 credits
-- Trade-off: Burns ammo instead of fuel. Ammo is cheaper than fuel, but both share cargo space, and kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
+- Trade-off: Burns ammo instead of fuel. Both cost the same and share cargo space, but kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
 - Type: Reactor
 - Tier: Later
 - Shape: `## / ##` (4 cells)
@@ -558,7 +558,7 @@ Shields have no starting module. All values assume the rules under "Shields" abo
 
 ## Cargo bays
 
-Three cargo bays are starting modules. The other seven add capacity on top of the starting bay. The starting bays hold 15 to 22.5 cargo units a cell.
+Three cargo bays are starting modules. The other seven add capacity on top of the starting bay. The starting bays hold 15 to 22.5 cargo units a cell. A bay with more cells always holds more than a smaller one.
 
 ### Cargo pod
 
@@ -649,7 +649,7 @@ Three cargo bays are starting modules. The other seven add capacity on top of th
 - Type: Cargo bay
 - Tier: Later
 - Shape: `### / #..` (4 cells)
-- Stats: +30 cargo space. +4 maximum hull.
+- Stats: +65 cargo space. +4 maximum hull.
 
 > **Owner comment:** _none yet_
 
@@ -661,7 +661,7 @@ Three cargo bays are starting modules. The other seven add capacity on top of th
 - Type: Cargo bay
 - Tier: Later
 - Shape: `## / #.` (3 cells)
-- Stats: +30 cargo space. Shops pay 1 more credit a unit for trade goods you sell (3 instead of 2).
+- Stats: +55 cargo space. Shops pay 1 more credit a unit for trade goods you sell (3 instead of 2).
 
 > **Owner comment:** _none yet_
 
@@ -669,11 +669,11 @@ Three cargo bays are starting modules. The other seven add capacity on top of th
 
 - Status: Proposed
 - Cost: 24 credits
-- Trade-off: The densest bay, but the extra mass makes every jump cost more fuel.
+- Trade-off: A dense bay, but the extra mass makes every jump cost more fuel.
 - Type: Cargo bay
 - Tier: Later
 - Shape: `##` (2 cells)
-- Stats: +60 cargo space (30 a cell). Every jump costs 1 more fuel.
+- Stats: +50 cargo space (25 a cell). Every jump costs 1 more fuel.
 
 > **Owner comment:** _none yet_
 

@@ -207,8 +207,8 @@ Shared mechanics, such as shields, burn, plating, evasion, kinetic weapons and m
 ### Jump solver
 
 - Status: Proposed
-- Cost: 8 credits
-- Trade-off: Trades credits for fuel: worth it on a long jump, a loss on a short one.
+- Cost: 5 credits
+- Trade-off: Costs more than the fuel would at a port, but takes 1 cargo space where the fuel takes 2 to 5, and works far from a port.
 - Kind: Consumable
 - Effect: The next jump costs no fuel. Only between nodes.
 - Cargo: 1 unit
