@@ -10,7 +10,7 @@ All three steps are built. Every number here is a first guess for playtesting, a
 
 ## Pick a ship
 
-The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and any extra cells must fit wholly inside the central body. One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. The [old hulls](../content/ships.md) remain available for benchmark comparisons. Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. The [old hulls](../content/ships.md) remain available for benchmark comparisons. Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
@@ -20,7 +20,12 @@ Compare hull strength, firepower and efficiency with a few bars. Once a ship is 
 
 ## Beta reserved cells (T147)
 
-After fitting the starter, some decks reserve one or two empty edge cells. T near the stern takes thrusters and W near the bow takes weapons. Other cells remain flexible. Hover before choosing to see the locations. The rule applies to every cell of a rotated shape. Automatic installation prefers a compatible reserved slot, leaving more room for other modules. Packed cargo has no restrictions. Expanding the deck preserves each marker’s location on the hull.
+T168 uses the generator’s nine hull profiles, with distinct blunt freighters, separated booms and tapered fighters. Some broad fighters divide their original space budget between the main deck and two isolated wing bays. Each wing holds two or three weapon-only cells. Expansion stays on the main deck and preserves a gap. When a purchase fits either bay, use the reserved space first.
+
+![Different hull profiles](pictures/t168-profiles.png)
+![Wing guns installed in port](pictures/t168-bays.png)
+
+After fitting the starter, some other decks reserve one or two empty edge cells. T near the stern takes thrusters and W near the bow takes weapons. Other cells remain flexible. Hover before choosing to see the locations. The rule applies to every cell of a rotated shape. Automatic installation prefers a compatible reserved slot, leaving more room for other modules. Packed cargo has no restrictions. Expanding the deck preserves each marker’s location on the hull.
 
 ![Beta choice with thruster and weapon reservations](pictures/t147-preview.png)
 
@@ -141,3 +146,7 @@ Each act has a seeded sky that moves more slowly than the route. Returning from 
 
 - **D47:** Keep starts balanced and varied. A synergetic item and module pair happens sometimes, not always. A ship without one gets compensating stats or a bonus.
 - **D48:** Rearrange only at rest stops and ports. Cargo and items can be dumped at any time.
+
+## Boss module placement (T133)
+
+The first attachment adds permanent cells to that ship for the run. Moving, packing or selling the reward leaves the cells fixed and available to other modules. See [edge rewards](edge-rewards.md).

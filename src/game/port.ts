@@ -142,6 +142,8 @@ export type PortAction =
   | { type: "sellGood"; id: string; units: number }
   /** Throws cargo away. `what` is "fuel", "ammo" or a trade good's id. */
   | { type: "dump"; what: string; units: number }
+  /** Throws an item away, for nothing. */
+  | { type: "dumpItem"; uid: number }
   | { type: "reroll" }
   /** Adds a free cell from the grid extension bonus. */
   | { type: "extendGrid"; x: number; y: number }
@@ -233,7 +235,11 @@ export function applyPortAction(state: RunState, config: PortConfig, action: Por
   const { stage } = state;
   if (action.type === "takeBonus") return takeBonus(state, action.index);
   if (stage.name === "bonus") throw new Rejected("Take your free bonus first");
-  if (stage.name !== "port" && stage.name !== "rest") throw new Rejected("You aren't docked");
+  // Cargo and items can be thrown away on the way too (D48).
+  const dropping = action.type === "dump" || action.type === "dumpItem" || action.type === "abandonModule";
+  if (stage.name !== "port" && stage.name !== "rest" && !(dropping && (stage.name === "travel" || stage.name === "event"))) {
+    throw new Rejected("You aren't docked");
+  }
   const { ship } = stage;
 
   // Modules can be rearranged and cargo thrown away anywhere you stop.
@@ -264,6 +270,13 @@ export function applyPortAction(state: RunState, config: PortConfig, action: Por
     }
     case "dump":
       return dumpCargo(state, action.what, action.units);
+    case "dumpItem": {
+      if (!ship.items.some((owned) => owned.uid === action.uid)) throw new Rejected("You don't own that item");
+      const after = { ...ship, items: ship.items.filter((owned) => owned.uid !== action.uid) };
+      // Extra hull goes with the item, but not the last of it.
+      if (ship.hull + maxHull(after) - maxHull(ship) <= 0) throw new Rejected("Your hull would not survive without it");
+      return withShip(state, after);
+    }
     case "undock":
       return leave(state, config);
   }
@@ -533,7 +546,9 @@ function withShip(
   stageChanges: { shop?: Shop; freeUpgrades?: number; freeCells?: number } = {},
 ): RunState {
   const { stage } = state;
-  if (stage.name !== "port" && stage.name !== "rest") throw new Rejected("You aren't docked");
+  if (stage.name !== "port" && stage.name !== "rest" && stage.name !== "travel" && stage.name !== "event") {
+    throw new Rejected("You aren't docked");
+  }
   const hull = stage.ship.hull + maxHull(ship) - maxHull(stage.ship);
   return { ...state, stage: { ...stage, ...stageChanges, ship: { ...ship, hull } } };
 }

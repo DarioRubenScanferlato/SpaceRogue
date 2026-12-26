@@ -4,7 +4,7 @@ import { HullRng as Rng, pressureHull, GRID_W, GRID_H, MID, clamp, hashString } 
 import { M, SHADE, PALETTES, materialColor } from "./shipPalettes";
 import { canvas, set, type Pixels } from "./pixels";
 
-type Thruster = { x: number; y: number; len: number };
+export type Thruster = { x: number; y: number; len: number };
 
 class Grid {
   data: Uint8Array;
@@ -22,8 +22,13 @@ class Grid {
 }
 
 
-export function generatedSprite(seed: number): Pixels {
-  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW } = pressureHull(seed);
+export const generatedSprite = (seed: number): Pixels => build(seed).image;
+
+/** Where the hull's exhausts are, in the sprite's pixels. */
+export const generatedNozzles = (seed: number): readonly Thruster[] => build(seed).thrust;
+
+function build(seed: number): { image: Pixels; thrust: Thruster[] } {
+  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay } = pressureHull(seed);
   const density = 0.65;
   const g = new Grid(GRID_W, GRID_H);
   const thrust: Thruster[] = [];
@@ -50,8 +55,15 @@ export function generatedSprite(seed: number): Pixels {
     const hw = hullHW[x]!;
     spanSym(x, 0, hw, M.HULL);
     if (twinHull) {
-      const off = Math.round(baseHW * 1.15);
-      rectSym(x, x, off, off + Math.max(1, Math.round(hw * 0.3)), M.HULL);
+      const off = genes.hull === 4 ? 12 : 14;
+      rectSym(x, x, off, off + (genes.hull === 4 ? 2 : 4), M.HULL);
+    }
+  }
+
+  if (twinHull) {
+    for (const t of [0.26, 0.62]) {
+      const x = tailX + Math.round(bodyLen * t);
+      rectSym(x - 2, x + 2, 7, 14, M.MECH);
     }
   }
 
@@ -170,6 +182,20 @@ export function generatedSprite(seed: number): Pixels {
         rectSym(tipXw, tipXw + 1, tipOuter, tipOuter, M.SIGNATURE);
       }
     }
+  }
+
+  if (bay) {
+    const { centre, cells } = bay;
+    for (let d = 5; d <= 18; d++) {
+      const x = centre - (genes.wing === 7 ? 18 - d : 0);
+      rectSym(x - 3, x + 3, d, d, M.WING);
+      putSym(x - 2, d, M.TRIM);
+    }
+    const half = cells * 2;
+    rectSym(centre - half - 2, centre + half + 2, 15, 20, M.HULL);
+    rectSym(centre - half - 2, centre + half + 2, 20, 20, M.TRIM);
+    rectSym(centre + half + 2, centre + half + 6, 17, 18, M.MECH);
+    putSym(centre + half + 6, 17, M.SIGNATURE);
   }
 
   // ---- drives -------------------------------------------------------
@@ -570,5 +596,5 @@ export function generatedSprite(seed: number): Pixels {
       set(image, jet.x - i, jet.y, colour.slice(1));
     }
   }
-  return image;
+  return { image, thrust };
 }

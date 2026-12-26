@@ -3,9 +3,9 @@ import { betaRun, defaultRun } from "../content/run";
 import { maxAllocation, powerUp } from "./battle";
 import { insideHull, pressureHull } from "./hull";
 import { Rng } from "./rng";
-import { createRun } from "./run";
+import { applyAction, createRun } from "./run";
 import { purchaseDestination } from "./port";
-import { canPlace, canRearrange, firstPlacement, buildShip, cellsOf, extendGrid, extensionSpots, type Ship } from "./ship";
+import { canPlace, canRearrange, firstPlacement, buildShip, cargoCapacity, cellsOf, maxHull, extendGrid, extensionSpots, type Ship } from "./ship";
 import { generateStarter } from "./starters";
 
 function positions(ship: Ship) {
@@ -57,7 +57,7 @@ it("reserves only vacant beta edge cells and preserves their location as the dec
   let guarded = 0;
   for (let seed = 0; seed < 30; seed++) {
     const beta = createRun(betaRun, seed);
-    const alpha = createRun(defaultRun, seed);
+    const alpha = createRun({ ...defaultRun, map: betaRun.map }, seed);
     expect(beta.map).toEqual(alpha.map);
     if (beta.stage.name !== "pickShip" || alpha.stage.name !== "pickShip") throw Error();
     for (const [i, ship] of beta.stage.offers.entries()) {
@@ -97,4 +97,56 @@ it("checks reserved cells under the whole footprint, including packing and cargo
     [{ ...bay, shape: ["#"] }]);
   expect(purchaseDestination(packed, { fuel: 0, ammo: 0, goods: [] }, part("micro-jets")).kind).toBe("cargo");
   expect(purchaseDestination(packed, { fuel: bay.capacity, ammo: 0, goods: [] }, part("micro-jets")).kind).toBe("blocked");
+});
+
+it("gives each beta offer its own item, applied once to the ship that is picked", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const run = createRun(betaRun, seed);
+    if (run.stage.name !== "pickShip") throw new Error("Expected offers");
+    const { offers } = run.stage;
+    expect(new Set(offers.map((ship) => ship.items[0]!.item.id)).size).toBe(3);
+    for (const ship of offers) {
+      expect(ship.items).toHaveLength(1);
+      expect(ship.hull).toBe(maxHull(ship));
+      expect(cargoCapacity(ship)).toBeGreaterThanOrEqual(betaRun.startingFuel);
+    }
+    const picked = applyAction(betaRun, run, { type: "pickShip", designId: offers[1]!.design.id });
+    if (picked.stage.name !== "bonus") throw new Error("Expected the port bonus");
+    expect(picked.stage.ship.items).toEqual(offers[1]!.items);
+  }
+  expect(createRun(betaRun, 9)).toEqual(createRun(betaRun, 9));
+});
+
+it("fits cannons on isolated wings without opening the gap to other modules", () => {
+  const part = (id: string) => betaRun.port.modules.find(m => m.id === id)!;
+  const gun = { ...part("needle-laser"), shape: ["##"] };
+  for (const [seed, width] of [[1, 3], [26, 2]] as const) {
+    const { stage } = createRun(betaRun, seed);
+    if (stage.name !== "pickShip") throw Error();
+    const ship = stage.offers[0]!;
+    const { grid, reserved, deck } = ship.design;
+    expect(reserved).toHaveLength(width * 2);
+    expect(cellsOf(grid)).toHaveLength(22);
+    for (const y of [0, grid.length - 1]) {
+      const x = grid[y]!.indexOf("#");
+      expect(grid[y]!.includes("#".repeat(width))).toBe(true);
+      expect(canPlace(ship, -1, gun, x, y, 0)).toBe(true);
+      expect(canPlace(ship, -1, part("micro-jets"), x, y, 0)).toBe(false);
+      expect(canPlace(ship, -1, gun, x, y === 0 ? 0 : y - 1, 1)).toBe(false);
+      expect(extensionSpots(ship).every(p => Math.abs(p.y - y) > 1)).toBe(true);
+    }
+    expect(cellsOf(grid).every(c => insideHull(deck!, c.x, c.y))).toBe(true);
+    expect(firstPlacement(ship, gun)?.y).toBe(0);
+    const spot = extensionSpots(ship)[0]!;
+    expect(positions(extendGrid(ship, spot.x, spot.y))).toEqual(positions(ship));
+  }
+});
+
+it("prefers an intact second bay when the first wing has only a single slot left", () => {
+  const { stage } = createRun(betaRun, 1);
+  if (stage.name !== "pickShip") throw Error();
+  const ship = stage.offers[0]!;
+  const installed = ship.installed.map(m => m.module.type === "weapon" ? { ...m, x: 1, y: 0 } : m);
+  const beam = installed.find(m => m.module.type === "weapon")!.module;
+  expect(firstPlacement({ ...ship, installed }, beam)).toMatchObject({ y: 9 });
 });

@@ -474,3 +474,103 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 - Effect: When an enemy with at least 3 Overheat hits your hull, remove 1 enemy stack to reduce that hit by 2, down to a minimum of 1. One per ship.
 
 > **Owner comment:** _none yet_
+
+## Review batch 03
+
+Replacements for T156. The original entries and their reviews stay above.
+
+### Clean-hands rebate
+
+- Status: Proposed
+- Batch: 03
+- Cost: 22 credits
+- Trade-off: Nine credits for walking past a shop competes with the module on its shelf.
+- Kind: Item
+- Effect: Every time you leave a shop without buying or selling anything, receive 9 credits. The space port and reward ports don't count. One per ship.
+- Replaces: the first effect of Survey warrant, split out and no longer limited to once an act (T156).
+
+> **Owner comment:** _none yet_
+
+### Manifest reader
+
+- Status: Proposed
+- Batch: 03
+- Cost: 20 credits
+- Trade-off: Information only: the credits could have bought the module you went looking for.
+- Kind: Item
+- Effect: The map shows the full module and item stock of every shop up to two jumps away. One per ship.
+- Replaces: the second effect of Survey warrant, split out and reaching two jumps instead of one (T156).
+
+> **Owner comment:** _none yet_
+
+### Heat rivets
+
+- Status: Proposed
+- Batch: 03
+- Cost: 26 credits
+- Trade-off: Steady protection against heat, and nothing at all against anything else.
+- Kind: Item
+- Effect: Each incoming application adds one fewer Overheat stack, down to zero. One per ship.
+- Replaces: Cold rivets, as your comment asks. It works with Damage control.
+
+> **Owner comment:** _none yet_
+
+### Recycler
+
+- Status: Proposed
+- Batch: 03
+- Cost: 20 credits
+- Trade-off: Damage pays for rebuilding, but you have to take it first.
+- Kind: Item
+- Effect: Gain 1 scrap for every 5 hull damage you take in a run, counted across fights. Scrap that doesn't fit is lost. One per ship.
+- Replaces: Dented recorder, as your comment asks.
+
+> **Owner comment:** _none yet_
+
+### Fuel rebate chit
+
+- Status: Proposed
+- Batch: 03
+- Cost: 18 credits
+- Trade-off: Only long routes pay it back.
+- Kind: Item
+- Effect: Arriving at a shop, receive 2 credits for each jump made since the last shop. One per ship.
+- Replaces: Return ticket (rejected).
+
+> **Owner comment:** _none yet_
+
+### Salvage clamps
+
+- Status: Proposed
+- Batch: 03
+- Cost: 24 credits
+- Trade-off: Better loot from fights, for a hull you must keep risking.
+- Kind: Item
+- Effect: A won battle leaves 2 extra units of its trade goods, or 1 scrap if it has none. One per ship.
+- Replaces: Distress licence (rejected).
+
+> **Owner comment:** _none yet_
+
+### Ballast capacitors
+
+- Status: Proposed
+- Batch: 03
+- Cost: 24 credits
+- Trade-off: Full holds charge the guns, and leave less room for fuel.
+- Kind: Item
+- Effect: Start each battle with 1 extra stored energy for every 10 cargo units used, at most 5, up to the reactor's cap. One per ship.
+- Replaces: Ballast ledger (rejected).
+
+> **Owner comment:** _none yet_
+
+### Slip-drive coil
+
+- Status: Proposed
+- Batch: 03
+- Cost: 9 credits
+- Trade-off: A free jump costs cargo space now and is gone once used.
+- Kind: Consumable
+- Effect: Consumable, 1 cargo unit: the next jump costs no fuel and its fight, if any, starts with your weapons charged.
+- Replaces: Jump solver (rejected).
+
+> **Owner comment:** _none yet_

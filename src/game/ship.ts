@@ -1,4 +1,4 @@
-import { insideHull, pressureHull, type Deck } from "./hull";
+import { insideKeel, pressureHull, type Deck } from "./hull";
 import { Rejected } from "./rejected";
 
 /** Rows of a grid or module shape, top to bottom. `#` is a cell, `.` is empty. */
@@ -357,11 +357,11 @@ function* placements({ grid, reserved }: ShipDesign, module: Module) {
 
 export function firstPlacement(ship: Ship, module: Module): Position | undefined {
   const taken = new Set(ship.installed.flatMap(coveredCells).map(key));
-  const preferred = ship.design.reserved?.find(c => c.type === module.type && !taken.has(key(c)));
+  const preferred = new Set(ship.design.reserved?.filter(c => c.type === module.type && !taken.has(key(c))).map(key));
   let fallback: Position | undefined;
   for (const { spot, cells } of placements(ship.design, module)) {
     if (cells.some(c => taken.has(c))) continue;
-    if (!preferred || cells.includes(key(preferred))) return spot;
+    if (!preferred.size || cells.some(cell => preferred.has(cell))) return spot;
     fallback ??= spot;
   }
   return fallback;
@@ -680,8 +680,10 @@ export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
     for (const spot of [{ x: x - 1, y }, { x: x + 1, y }, { x, y: y - 1 }, { x, y: y + 1 }]) {
       const wide = Math.max(columns, spot.x + 1) + (spot.x < 0 ? 1 : 0);
       const tall = Math.max(rows, spot.y + 1) + (spot.y < 0 ? 1 : 0);
-      if (deck && !insideHull(deck, spot.x, spot.y, widths)) continue;
-      if (!taken.has(key(spot)) && wide <= maxGrid.columns && tall <= maxGrid.rows) spots.set(key(spot), spot);
+      // Reinforced wing bays stay separated even after repeated expansions.
+      if (rows > maxGrid.rows && (spot.y < 2 || spot.y >= rows - 2)) continue;
+      if (deck && !insideKeel(deck, spot.x, spot.y, widths)) continue;
+      if (!taken.has(key(spot)) && wide <= maxGrid.columns && tall <= Math.max(rows, maxGrid.rows)) spots.set(key(spot), spot);
     }
   }
   return [...spots.values()];
@@ -690,7 +692,7 @@ export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
 /** Adds a cell to the hull. Growing left or up moves everything else over. */
 export function extendGrid(ship: Ship, x: number, y: number): Ship {
   if (!extensionSpots(ship).some((spot) => spot.x === x && spot.y === y)) {
-    throw new Rejected("A new cell has to touch the ship, and the ship can't grow past 8 by 5");
+    throw new Rejected("A new cell must touch the ship and fit inside the main hull");
   }
   const shift = { x: x < 0 ? 1 : 0, y: y < 0 ? 1 : 0 };
   const columns = Math.max(...ship.design.grid.map((row) => row.length), x + 1) + shift.x;

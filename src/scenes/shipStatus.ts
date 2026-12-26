@@ -3,6 +3,7 @@ import type { RunState } from "../game/run";
 import { type Hold, type Ship, droneUnitSize, ammoSize, cargoCapacity, cargoUsed, maxHull, openCargo, stowedCargo } from "../game/ship";
 import { instrumentTexture } from "./art/textures";
 import { shipInspection } from "./shipInspection";
+import { openShipPanel, type PanelView } from "./shipPanel";
 import { colors } from "./theme";
 import { addBar, addText } from "./ui";
 
@@ -25,6 +26,9 @@ function cargoManifest(ship: Ship, hold: Hold): string {
   return [`CARGO   ${cargoUsed(ship, hold)} / ${cargoCapacity(ship)}`, ...lines].join("\n");
 }
 
+/** Set while an action from the panel redraws the screen. */
+let reopen: PanelView | undefined;
+
 const top = 8;
 const height = 48;
 const warning = "#ff7b7b";
@@ -34,7 +38,12 @@ const warning = "#ff7b7b";
  * numbers are the battle's own and energy joins them. Before a ship is picked the boxes are
  * empty. Returns how to show a newer state; a preview is of a state the player isn't in yet.
  */
-export function drawShipStatus(scene: Scene, run: RunState): (next: RunState, preview?: boolean) => void {
+export function drawShipStatus(
+  scene: Scene,
+  run: RunState,
+  /** Shows a state the panel has changed. Without it the panel only shows. */
+  change?: (next: RunState) => void,
+): (next: RunState, preview?: boolean) => void {
   const inFight = run.stage.name === "battle";
   const background = scene.add.graphics();
   const outlines = scene.add.graphics();
@@ -68,12 +77,25 @@ export function drawShipStatus(scene: Scene, run: RunState): (next: RunState, pr
   let inspection: ReturnType<typeof shipInspection> | undefined;
   let inspecting = false;
   let currentHull = 0;
+  let current = run;
+  let pinned = false;
+  const open = (view: PanelView) => {
+    pinned = true;
+    inspection?.hide();
+    openShipPanel(scene, current, view, change && ((next, after) => {
+      // The screen draws itself again, and the panel comes back with it.
+      reopen = after;
+      change(next);
+    }), () => (pinned = false));
+  };
   if (run.stage.name !== "pickShip") {
-    const current = run.stage.ship;
+    const docked = run.stage.ship;
     scene.add.zone(ship.x, top, 212, height).setOrigin(0).setInteractive()
+      .on("pointerdown", () => open({}))
       .on("pointerover", () => {
+        if (pinned) return;
         inspecting = true;
-        inspection ??= shipInspection(scene, current, ship.x, top + height + 6);
+        inspection ??= shipInspection(scene, docked, ship.x, top + height + 6);
         inspection.show(currentHull);
       })
       .on("pointerout", () => {
@@ -104,6 +126,7 @@ export function drawShipStatus(scene: Scene, run: RunState): (next: RunState, pr
     addBar(scene, { x: x + 47, y: top + 39, width, height: 5 }, Math.max(1, max), segments, bars);
 
   const show = (state: RunState, preview = false) => {
+    current = state;
     const { stage } = state;
     bars.clear().setAlpha(preview ? 0.5 : 1);
     outlines.clear();
@@ -164,5 +187,11 @@ export function drawShipStatus(scene: Scene, run: RunState): (next: RunState, pr
     energyText?.setText(`${Math.floor(stored)}/${cap}`);
   };
   show(run);
+  if (reopen) {
+    const view = reopen;
+    reopen = undefined;
+    // After the screen has drawn the rest of itself.
+    scene.events.once("postupdate", () => open(view));
+  }
   return show;
 }

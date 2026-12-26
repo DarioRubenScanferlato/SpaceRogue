@@ -34,8 +34,8 @@ export const fittedTexture = (scene: Scene, module: Module, rotation: Rotation, 
 export const hullTexture = (scene: Scene, design: ShipDesign) =>
   design.deck ? texture(scene, `hull:${design.id}`, () => generatedSprite(design.deck!.seed)) :
   texture(scene, `hull:${design.id}:${design.grid.join("/")}`, () => hullSprite(design));
-export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing">) =>
-  texture(scene, `enemy:${enemy.id}`, () => enemySprite(enemy));
+export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build">) =>
+  texture(scene, `enemy:${enemy.id}:${enemy.build}`, () => enemySprite(enemy));
 export const instrumentTexture = (scene: Scene, id: keyof typeof instruments) =>
   texture(scene, `instrument:${id}`, instruments[id]);
 export const itemTexture = (scene: Scene, id: string) => texture(scene, `item:${id}`, () => itemSprite(id));

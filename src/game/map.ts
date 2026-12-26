@@ -1,4 +1,4 @@
-import type { Rng } from "./rng";
+import { Rng } from "./rng";
 
 export type EncounterKind = "battle" | "event" | "shop" | "rest";
 export type NodeKind = "start" | EncounterKind | "boss";
@@ -17,6 +17,7 @@ export interface MapNode {
   encounter?: string;
   /** Visible even without a sensor. */
   elite?: boolean;
+  lane?: Lane;
   connections: Connection[];
 }
 
@@ -28,6 +29,7 @@ export interface Range {
 }
 
 export interface MapConfig {
+  stationRoutes?: boolean;
   /** Layers between the start and the boss. */
   encounterLayers: number;
   nodesPerLayer: Range;
@@ -50,6 +52,13 @@ export function generateMap(config: MapConfig, rng: Rng): RunMap {
     if (to) connectLayers(from, to, config.fuelCost, rng);
   });
 
+  // Keep the original route draw so changing the exits never rerolls starting ships.
+  // Build the fork on a separate stream and keep only the shared approach.
+  if (config.stationRoutes && config.encounterLayers >= 5) {
+    const fork = Math.floor((config.encounterLayers + 1) / 2);
+    layers.splice(fork - 1);
+    stationRoutes(layers, config, new Rng(rng.state ^ 0x157));
+  }
   return Object.fromEntries(layers.flat().map((node) => [node.id, node]));
 }
 
@@ -134,4 +143,29 @@ export function paceEncounters(map: RunMap, config: MapConfig, rng: Rng): void {
     return false;
   };
   if (!place(0)) throw new Error("No valid spacing for these encounters");
+}
+
+export const lanes = ["dealer", "blockade", "smugglers"] as const;
+export type Lane = typeof lanes[number];
+
+/** From the halfway junction, each lane alternates forks and merges.
+ * All paths can reach the junction. The choice of lane is final. */
+function stationRoutes(layers: MapNode[][], layout: MapConfig, rng: Rng): void {
+  const end = layout.encounterLayers + 1;
+  const junction = layers.length;
+  for (let layer = junction; layer <= end; layer++) {
+    const parents = layers[layer - 1]!;
+    const fork = layer > junction && layer < end && (end - layer) % 2 === 1;
+    const count = layer === junction ? 1 : lanes.length * (fork ? 2 : 1);
+    const row = createLayer(layer, Array.from({ length: count }, () =>
+      layer === end ? "boss" : rng.pick(layout.encounterKinds)));
+    row.forEach((node, i) => {
+      if (layer > junction) node.lane = lanes[Math.floor(i / (fork ? 2 : 1))]!;
+    });
+    layers.push(row);
+    for (const parent of parents) {
+      parent.connections = row.filter(n => !parent.lane || n.lane === parent.lane).map(n =>
+        ({ to: n.id, fuelCost: rng.int(layout.fuelCost.min, layout.fuelCost.max) }));
+    }
+  }
 }

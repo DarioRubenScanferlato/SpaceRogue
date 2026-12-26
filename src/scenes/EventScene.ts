@@ -34,7 +34,7 @@ export class EventScene extends Scene {
     const stage = this.stage();
     const event = eventById(runConfig, stage.eventId);
     drawBackground(this, "event", this.run);
-    drawShipStatus(this, this.run);
+    drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
     this.add.image(middle, 184, eventTexture(this, event.id)).setScale(2);
     addText(this, middle, 322, event.name, 28).setOrigin(0.5);
     addText(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);

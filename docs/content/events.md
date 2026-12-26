@@ -334,3 +334,33 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 - Choices and odds: [Storm chaser](events-in-game.md#storm-chaser).
 
 > **Owner comment:** _none yet_
+
+### Passenger
+
+- Status: Proposed
+- Review: Approved
+- Cost: Not sold
+- Trade-off: Reserve six cargo units and follow a marked route for payment, or take an advance and give up the item.
+- Situation and choices: [Approved in T131](../design/encounters.md#passenger).
+
+> **Owner comment:** _none yet_
+
+### Drift trader
+
+- Status: Proposed
+- Review: Approved
+- Cost: Not sold
+- Trade-off: Spend credits on exclusive stock without selling or rerolling.
+- Situation and choices: [Approved in T131](../design/encounters.md#drift-trader).
+
+> **Owner comment:** _none yet_
+
+### Derelict tender
+
+- Status: Proposed
+- Review: Approved
+- Cost: Not sold
+- Trade-off: Risk damage for a module, spend scrap on an upgrade or risk combat for an item.
+- Situation and choices: [Approved in T131](../design/encounters.md#derelict-tender).
+
+> **Owner comment:** _none yet_

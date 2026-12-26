@@ -43,10 +43,23 @@ function laterAct(act: 2 | 3): ActConfig {
     hull: Math.ceil(enemy.hull * scale),
     rewards: { ...enemy.rewards, credits: Math.ceil(enemy.rewards.credits * scale) },
   });
+  const roster = others.map(strengthen);
+  if (act === 2) {
+    const corsair = roster.find(enemy => enemy.id === "corsair-cutter")!;
+    roster.push({
+      id: "corsair-support", name: "Corsair support frigate",
+      challenge: corsair.challenge, hull: corsair.hull, drawing: corsair.drawing, rewards: corsair.rewards,
+      note: "Select a weapon, then the drone or hull. Two drone launches available.",
+      weapons: [
+        { name: "Light gun", damage: 1, shots: 1, cooldownSeconds: 5 },
+        { name: "Strike drone", damage: 2, shots: 1, cooldownSeconds: 3, launch: { units: 2, seconds: 4 } },
+      ],
+    });
+  }
   const pool = betaEvents.filter((_, index) => index % 3 !== act - 2);
   if (!pool[0]) throw new Error("Missing later act events");
   return {
-    enemies: [strengthen(first), ...others.map(strengthen)],
+    enemies: [strengthen(first), ...roster],
     events: [pool[0], ...pool.slice(1)],
     eliteRating: 3,
     fightRatings: Array.from({ length: 11 }, () => 2),
@@ -57,8 +70,10 @@ function laterAct(act: 2 | 3): ActConfig {
 export const betaRun: RunConfig = {
   laterActs: [laterAct(2), laterAct(3)],
   ...defaultRun,
+  map: { ...defaultRun.map, stationRoutes: true },
   events: betaEvents,
   spreadWeaponPower: true,
+  starterItems: true,
   reservedDecks: true,
   port: {
     ...port,

@@ -25,6 +25,10 @@ import { advanceBattle, applyAction, battleReport, currentNode, escapeSecondsLef
 import { cargoCapacity, cargoPerModuleCell, cargoUsed, cellsOf, coveredCells, moduleOnShip, type Ship } from "../game/ship";
 import { drawShipStatus } from "./shipStatus";
 import { hullMargin } from "./art/ships";
+import { generatedNozzles } from "./art/generatedShip";
+import { fly, type Flight } from "./flight";
+import { paintDamage } from "./damage";
+import { chartTexture } from "./art/textures";
 import { lookOf } from "./art/shots";
 import { burnPuff, explode, fire } from "./effects";
 import { deckPosition, drawEnemyShip, drawGrid, gridWidth } from "./shipView";
@@ -51,8 +55,6 @@ const cell = 32;
 const heatColor = "#ff7a2f";
 /** The energy sliders, from the left edge of the player's side. */
 const slider = { x: 424, width: 90 };
-/** The height shots cross at. */
-const shotY = 196;
 
 /** Energy a second, without a tail of rounding errors. */
 const amount = (value: number) => String(Math.round(value * 100) / 100);
@@ -61,6 +63,8 @@ const signed = (value: number) => `${value > 0 ? "+" : ""}${amount(value)}`;
 /** Shows the fight and sends the player's energy settings. The rules decide everything. */
 export class BattleScene extends Scene {
   private run!: RunState;
+  private aiming?: number;
+  private droneIcon?: GameObjects.Graphics;
   private paused = true;
   private speed = 1;
   /** Time not yet turned into steps, in seconds. */
@@ -77,6 +81,10 @@ export class BattleScene extends Scene {
   private showStatus!: (run: RunState) => void;
   /** Where the rows of powered modules are. They move down and close up on a crowded ship. */
   private weaponTop = 398;
+  /** How much taller than its least the flight area is, from room the module rows don't need. */
+  private extra = 0;
+  /** The height shots cross at. */
+  private lane = 196;
   private rowHeight = 62;
   /** The slider being dragged, and the reactor whose balance is being looked at. */
   private dragged?: number;
@@ -95,6 +103,8 @@ export class BattleScene extends Scene {
 
   init(data: { run: RunState }): void {
     this.run = data.run;
+    this.aiming = undefined;
+    this.droneIcon = undefined;
     this.paused = true;
     this.speed = 1;
     this.waiting = 0;
@@ -111,12 +121,17 @@ export class BattleScene extends Scene {
 
   create(): void {
     const { battle, ship } = this.stage();
-    this.weaponTop = Math.max(398, 292 + battle.reactors.length * 46);
+    const top = Math.max(398, 292 + battle.reactors.length * 46);
     const rows = battle.weapons.length + battle.shields.length + battle.devices.length + (battle.workshops?.length ?? 0);
+    // Set once as the fight starts, so the layout holds still through it.
+    this.extra = Math.max(0, Math.min(128, 652 - top - 62 * Math.max(1, rows, battle.enemy.weapons.length)));
+    this.weaponTop = top + this.extra;
+    this.lane = 196 + this.extra / 2;
     this.rowHeight = Math.min(62, (652 - this.weaponTop) / Math.max(1, rows));
     addText(this, 24, 18, "Battle", 26);
     this.showStatus = drawShipStatus(this, this.run);
-    scope(this, 16, 110, 1248, 158);
+    scope(this, 16, 110, 1248, 158 + this.extra);
+    this.drawSky();
     this.drawPlayer(ship, battle);
     this.enableInspection(ship);
     this.drawEnemy(battle);
@@ -167,7 +182,8 @@ export class BattleScene extends Scene {
     this.redraw();
   }
 
-  override update(_time: number, delta: number): void {
+  override update(time: number, delta: number): void {
+    if (this.run.stage.name === "battle") this.flight?.update(time, 1 + evasionOf(this.run.stage.battle));
     if (this.paused || this.finished) return;
     // A long stall, such as a hidden tab, isn't played back all at once.
     this.waiting = Math.min(this.waiting + (delta / 1000) * this.speed, 1);
@@ -179,6 +195,9 @@ export class BattleScene extends Scene {
     for (const event of events) this.animate(event);
     this.redraw();
   }
+
+  private flight?: Flight;
+  private showDamage?: (lost: number) => void;
 
   private stage() {
     if (this.run.stage.name !== "battle") throw new Error("There is no battle");
@@ -244,17 +263,40 @@ export class BattleScene extends Scene {
         panel.setText([module.name, volley, stats, moduleNotes(module)].filter(Boolean).join("\n")).setVisible(true);
       };
       const hide = () => panel.setVisible(false);
+      const select = () => {
+        if (module.type !== "weapon" || !this.droneIcon || this.stage().battle.outcome) return;
+        this.aiming = this.aiming === installed.uid ? undefined : installed.uid;
+        this.redraw();
+      };
       for (const { x, y } of coveredCells(installed)) {
         this.add.zone(grid.x + x * size, grid.y + y * size, size, size)
-          .setOrigin(0).setInteractive().on("pointerover", show).on("pointerout", hide);
+          .setOrigin(0).setInteractive().on("pointerover", show).on("pointerout", hide).on("pointerdown", select);
       }
-      this.labels.get(`title${installed.uid}`)?.setInteractive().on("pointerover", show).on("pointerout", hide);
+      this.labels.get(`title${installed.uid}`)?.setInteractive().on("pointerover", show).on("pointerout", hide).on("pointerdown", select);
     }
     this.labels.set("inspection", panel);
   }
 
+  /** The stretch of the star chart around the ship's place on the route, dimmed behind the fight. */
+  private drawSky(): void {
+    const height = 158 + this.extra;
+    const sky = this.add.image(16, 110, chartTexture(this, this.run)).setOrigin(0).setScale(2).setAlpha(0.55);
+    const layer = this.run.map[this.run.currentNodeId]!.layer;
+    const last = Math.max(...Object.values(this.run.map).map((node) => node.layer));
+    // The route runs up the chart from the bottom.
+    const from = Math.round((sky.height - height / 2) * (1 - layer / Math.max(1, last)));
+    sky.setCrop(0, from, 624, height / 2).setY(110 - from * 2);
+  }
+
+  /** A generated ship is drawn bigger when the flight area has room for it. */
+  private get deckScale(): number {
+    return this.extra >= 56 ? 4 : 3;
+  }
+
   private playerGrid(ship: Ship) {
-    return ship.design.deck ? deckPosition(ship, player.x, 116, 3)
+    const s = this.deckScale;
+    const top = 110 + Math.floor((158 + this.extra - 48 * s) / 2);
+    return ship.design.deck ? deckPosition(ship, player.x, top, s)
       : { x: player.x + cell, y: shipTop, cell: Math.min(cell, Math.floor(128 / ship.design.grid.length)) };
   }
 
@@ -264,12 +306,22 @@ export class BattleScene extends Scene {
     this.label("overheat", player.x + player.width - 220, 64, 16, heatColor).setOrigin(1, 0);
     // An extended grid is drawn smaller, to stay above the reactors.
     const { x, y, cell: own } = this.playerGrid(ship);
-    drawGrid(this, ship, x, y, own);
-    this.guns.player = ship.design.deck ? player.x + 222 : player.x + cell + gridWidth(ship) * own + (hullMargin.right * own) / cell;
+    const drawn = this.children.list.length;
+    const damage = drawGrid(this, ship, x, y, own);
+    this.showDamage = (lost) => paintDamage(damage, ship, x, y, own, lost);
+    this.flight = undefined;
+    const { deck } = ship.design;
+    if (deck) {
+      const zoom = own / deck.pitch;
+      const centre = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
+      const art = { x: x - deck.x * zoom, y: y - deck.y * zoom, zoom };
+      this.flight = fly(this, this.children.list.slice(drawn), centre, art, generatedNozzles(deck.seed));
+    }
+    this.guns.player = ship.design.deck ? player.x + 74 * this.deckScale : player.x + cell + gridWidth(ship) * own + (hullMargin.right * own) / cell;
     this.centres.player = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
 
     battle.reactors.forEach((reactor, index) => {
-      const y = 286 + index * 46;
+      const y = 286 + this.extra + index * 46;
       const several = battle.reactors.length > 1;
       const name = addText(this, player.x, y, several ? `${index + 1}. ${reactor.name}` : reactor.name, 15);
       this.label(`limits${reactor.uid}`, player.x, y - 16, 13, heatColor);
@@ -330,7 +382,7 @@ export class BattleScene extends Scene {
       `Balance ${signed(net)} a second${idle ? ", store full" : ""}`,
       `${amount(outputRate(reactor) - spareRate(battle, reactor))}/s allocated`,
     ];
-    const y = 286 + index * 46 + 38;
+    const y = 286 + this.extra + index * 46 + 38;
     label.setText(lines.join("\n")).setY(y + 10);
     box.fillStyle(colors.panel).fillRect(player.x + 40, y, label.width + 32, label.height + 20);
     box.lineStyle(1, colors.route).strokeRect(player.x + 40, y, label.width + 32, label.height + 20);
@@ -370,31 +422,49 @@ export class BattleScene extends Scene {
     this.label(`allocation${module.uid}`, player.x + slider.x + slider.width + 16, y + 16, 15).setOrigin(0, 0.5);
   }
 
+  private aim(aim: "hull" | "drone"): void {
+    const { battle } = this.stage();
+    if (this.aiming === undefined || battle.outcome) return;
+    if (aim === "drone" && !battle.enemy.weapons.some(w => w.droneHull)) return;
+    this.run = applyAction(runConfig, this.run, { type: "target", uid: this.aiming, aim });
+    this.aiming = undefined;
+    this.redraw();
+  }
+
   private drawEnemy(battle: BattleState): void {
     const { name, challenge, weapons } = battle.enemy;
     addText(this, enemy.x, 62, `${name}, challenge ${challenge}`, 19);
     this.label("enemyHull", enemy.x + enemy.width, 64, 16).setOrigin(1, 0);
     this.label("enemyHeat", enemy.x + enemy.width - 220, 64, 16, heatColor).setOrigin(1, 0);
     const { drawing } = battle.enemy;
-    const enemyCell = Math.min(cell, Math.floor(144 / drawing.length));
-    const top = 189 - drawing.length * enemyCell / 2;
+    const enemyCell = Math.min(this.extra >= 56 ? 44 : cell, Math.floor((144 + this.extra) / drawing.length));
+    const middle = 189 + this.extra / 2;
+    const top = middle - drawing.length * enemyCell / 2;
     this.guns.enemy = enemy.x + enemy.width - Math.max(...drawing.map((row) => row.length)) * enemyCell;
     drawEnemyShip(this, battle.enemy, this.guns.enemy, top, enemyCell);
-    this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: 189 };
+    this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: middle };
+    if (weapons.some(w => w.launch)) {
+      this.droneIcon = this.add.graphics();
+      this.label("droneHull", 764, this.lane + 29, 15, "#ffd76a").setOrigin(0.5);
+      this.add.zone(764, this.lane, 130, 73).setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => this.aim("drone"));
+      this.add.zone(this.guns.enemy, top, enemy.x + enemy.width - this.guns.enemy, drawing.length * enemyCell)
+        .setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", () => this.aim("hull"));
+    }
     const { plating, evasion } = battle.enemy;
     const defences = [
       ...(plating ? [`Plating ${plating}: takes ${plating} off each hit`] : []),
       ...(evasion ? [`Evasion ${Math.round(evasion * 100)}%`] : []),
     ];
-    addText(this, enemy.x, 340, defences.join("    "), 14, colors.mutedText);
+    addText(this, enemy.x, 340 + this.extra, defences.join("    "), 14, colors.mutedText);
     if (battle.enemy.note) {
-      this.label("enemyNote", enemy.x, 362, 14, colors.mutedText).setWordWrapWidth(enemy.width);
+      this.label("enemyNote", enemy.x, 362 + this.extra, 14, colors.mutedText).setWordWrapWidth(enemy.width);
       this.write("enemyNote", battle.enemy.note);
     }
     this.label("enemyShieldEffect", enemy.x, 120, 14, heatColor);
-    this.label("enemyLimits", enemy.x, 244, 14, heatColor);
-    this.label("enemyEnergy", enemy.x, 274, 16, colors.mutedText);
-    this.label("opening", enemy.x, 307, 17, "#8fe0b4");
+    this.label("enemyLimits", enemy.x, 244 + this.extra, 14, heatColor);
+    this.label("enemyEnergy", enemy.x, 274 + this.extra, 16, colors.mutedText);
+    this.label("opening", enemy.x, 307 + this.extra, 17, "#8fe0b4");
     weapons.forEach((_, index) => {
       const y = this.weaponTop + index * this.rowHeight;
       this.label(`enemyWeapon${index}`, enemy.x, y, 16);
@@ -405,6 +475,7 @@ export class BattleScene extends Scene {
 
   private redraw(): void {
     const { battle } = this.stage();
+    this.showDamage?.(1 - battle.hull / battle.maxHull);
     this.write("activeChaff", battle.chaff ? `Chaff · ${battle.chaff} shots left` : "");
     for (const { id, name } of runConfig.port.consumables ?? []) {
       const count = this.run.consumables?.filter(c => c.id === id).length ?? 0;
@@ -451,6 +522,36 @@ export class BattleScene extends Scene {
       const extra = `${weapon.piercing ? ", pierces shields" : ""}${weapon.overheat ? `, overheat ${weapon.overheat}` : ""}`;
       this.write(`enemyStatus${index}`, moduleStatus(weapon));
       const remaining = enemyShotSeconds(battle.enemy, weapon);
+      if (weapon.launch && this.droneIcon) {
+        const drone = this.droneIcon.clear();
+        const aimed = battle.weapons.some(gun => gun.targetDrone);
+        const y = this.lane;
+        if (weapon.droneHull) {
+          drone.fillStyle(0x263244).fillRect(743, y - 7, 33, 14);
+          drone.fillStyle(0xa6c0c6).fillRect(748, y - 5, 20, 10);
+          drone.fillStyle(0x6d3839).fillRect(756, y - 12, 12, 24);
+          for (const side of [-1, 1]) {
+            const edge = y + side * 11;
+            drone.fillStyle(0x632637).fillRect(749, edge - 4, 29, 8);
+            drone.fillStyle(0xe06856).fillRect(749, edge - 3, 25, 4);
+            drone.fillStyle(0xbcd7da).fillRect(742, edge - 1, 9, 2);
+            drone.fillStyle(0xea7849).fillRect(778, edge - 2, 9, 4);
+            drone.fillStyle(0xffefb9).fillRect(778, edge - 1, 5, 2);
+          }
+          drone.fillStyle(0xffd376).fillRect(744, y - 3, 6, 6);
+          drone.fillStyle(0x081f31).fillRect(759, y - 5, 10, 10);
+          drone.fillStyle(0x8febf3).fillRect(760, y - 3, 4, 6);
+          drone.lineStyle(aimed ? 3 : 1, aimed ? colors.cost : colors.route).strokeRect(733, y - 20, 62, 40);
+        }
+        this.write("droneHull", weapon.droneHull ? `Drone · ${weapon.droneHull}/2` : "");
+        this.write("enemyNote", this.aiming !== undefined ? "Click the enemy hull or a live drone. Click the selected weapon to cancel."
+          : "Click a weapon to aim it at the hull or drone. Each weapon remembers its target.");
+        if (!weapon.droneHull) {
+          this.write(`enemyWeapon${index}`, `Strike port   ·   ${weapon.units} unit${weapon.units === 1 ? "" : "s"} left`);
+          this.write(`intent${index}`, !weapon.units ? "Empty" : Number.isFinite(remaining) ? `Launch in ${remaining.toFixed(1)}s` : "No power");
+          return;
+        }
+      }
       this.write(`enemyWeapon${index}`, `${weapon.name}   ${weapon.damage}${shots} damage${extra}`);
       this.labels.get(`intent${index}`)!.setColor(remaining <= 2 ? "#ffac76" : "#bcd2ef");
       this.write(`intent${index}`, !Number.isFinite(remaining) ? "No power" : weapon.stunLeft ? `Stunned · fires in ${remaining.toFixed(1)}s` : `${weapon.following ? "Follow-up" : "Fires"} in ${remaining.toFixed(1)}s`);
@@ -463,7 +564,7 @@ export class BattleScene extends Scene {
     this.write("enemyHull", `${screened}Hull ${Math.max(0, battle.enemy.hull)}/${battle.enemy.maxHull}`);
 
     battle.reactors.forEach((reactor, index) => {
-      bar(player.x, 308 + index * 46, player.width, 12, reactor.energy / reactor.energyCap, colors.fuel);
+      bar(player.x, 308 + this.extra + index * 46, player.width, 12, reactor.energy / reactor.energyCap, colors.fuel);
       this.write(`limits${reactor.uid}`, limits(reactor));
       this.write(`reactor${reactor.uid}`, `${reactor.energy.toFixed(1)} of ${reactor.energyCap} stored`);
       const { net } = energyFlow(battle, reactor);
@@ -471,6 +572,12 @@ export class BattleScene extends Scene {
     });
 
     battle.weapons.forEach((weapon, index) => {
+      if (this.droneIcon) {
+        const selected = this.aiming === weapon.uid;
+        const aim = weapon.targetDrone ? "Drone" : "Hull";
+        this.labels.get(`title${weapon.uid}`)!.setText(`${weapon.name}  →  ${aim}${selected ? "   ·   Select target" : ""}`)
+          .setColor(selected ? "#ffd76a" : weapon.targetDrone ? "#76e5ec" : colors.text);
+      }
       const full = weapon.energyPerShot || weapon.cooldownSteps;
       bar(player.x, this.weaponTop + 26 + index * this.rowHeight, 350, 12, weapon.charge / full, 0xff6a4e);
       const unit = weapon.energyPerShot ? `${weapon.charge.toFixed(1)}/${weapon.energyPerShot}` : "";
@@ -500,7 +607,7 @@ export class BattleScene extends Scene {
         const status = !active ? (battle.droneUnits ? `Launch ${charge.toFixed(1)}/${launchEnergy}` : "No unit") :
           done ? "Repairs complete" : !drive.running ? "Idle" : fraction >= 1 ? "Guard ready" :
           `${action.kind} in ${(action.seconds - elapsed * stepSeconds).toFixed(1)}s`;
-        this.write(`title${drive.uid}`, `${drive.name} · ${status}${battle.reactors.length > 1 ? " (reactor " + (battle.reactors.findIndex(r => r.uid === drive.reactorUid) + 1) + ")" : ""}`);
+        this.write(`title${drive.uid}`, `${drive.name}${active ? " " + drive.drone.hull + "/2" : ""} · ${status}${battle.reactors.length > 1 ? " (reactor " + (battle.reactors.findIndex(r => r.uid === drive.reactorUid) + 1) + ")" : ""}`);
         bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, fraction, moduleStyles.dronePort.color);
         this.write(`charge${drive.uid}`, `${drive.upkeep}/s`);
         this.write(`allocation${drive.uid}`, `${drive.allocation}/s`);
@@ -555,13 +662,13 @@ export class BattleScene extends Scene {
   private animate(event: BattleEvent): void {
     if (event.type === "overheat") {
       const own = event.on === "player";
-      burnPuff(this, own ? this.guns.player - 40 : this.guns.enemy + 40, shotY);
+      burnPuff(this, own ? this.guns.player - 40 : this.guns.enemy + 40, this.lane);
       this.float(own ? this.guns.player + 34 : this.guns.enemy - 34, `-${event.damage} overheat`, heatColor, 0);
     }
     if (event.type !== "shot") return;
     const mine = event.by === "player";
-    const from = mine ? this.guns.player : this.guns.enemy;
-    const to = mine ? this.guns.enemy : this.guns.player;
+    const from = mine ? this.guns.player : this.stage().battle.enemy.weapons.some(w => w.launch && w.name === event.name) ? 764 : this.guns.enemy;
+    const to = mine ? (event.droneHit ? 764 : this.guns.enemy) : this.guns.player;
     const duration = 220 / this.speed;
     const { battle } = this.stage();
     // A shot a mirror veil sends back is named after the shield, and gets the plain look.
@@ -569,11 +676,12 @@ export class BattleScene extends Scene {
     const look = lookOf(weapons.find(({ name }) => name === event.name) ?? { name: event.name, shots: 1 });
     const absorbed = event.absorbed ?? 0;
     // Shots in quick succession don't hide each other.
-    const y = shotY + ((this.shots++ % 3) - 1) * 9;
+    const y = this.lane + ((this.shots++ % 3) - 1) * 9;
+    const sway = this.flight?.offset ?? { x: 0, y: 0 };
     fire(this, look, {
-      from,
-      to,
-      y,
+      from: from + (mine ? sway.x : 0),
+      to: to + (mine ? 0 : sway.x),
+      y: y + sway.y,
       duration,
       missed: event.missed === true,
       shielded: absorbed > 0,
@@ -587,14 +695,14 @@ export class BattleScene extends Scene {
           { amount: event.damage - absorbed, color: mine ? "#ffffff" : "#ff9f43" },
         ]
           .filter(({ amount }) => amount > 0)
-          .map(({ amount, color }) => ({ text: `-${amount}`, color }));
+          .map(({ amount, color }) => ({ text: `${event.droneHit ? "Drone " : ""}-${amount}`, color }));
     numbers.forEach(({ text, color }, index) => this.float(to + (mine ? -34 : 34) + index * 44, text, color, duration));
   }
 
   /** A number that rises and fades. */
   private float(x: number, text: string, color: string, delay: number): void {
-    const label = addText(this, x, shotY, text, 28, color).setOrigin(0.5);
-    this.tweens.add({ targets: label, y: shotY - 40, alpha: 0, delay, duration: 700, onComplete: () => label.destroy() });
+    const label = addText(this, x, this.lane, text, 28, color).setOrigin(0.5);
+    this.tweens.add({ targets: label, y: this.lane - 40, alpha: 0, delay, duration: 700, onComplete: () => label.destroy() });
   }
 
   /** The result, what the fight took and what it paid. */

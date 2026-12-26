@@ -113,3 +113,59 @@ it("carries only unused units back to the map after a win", () => {
   expect(next.droneUnits).toBe(1);
   expect(next.stage.name).toBe("travel");
 });
+
+describe("D40 and D50 targeting", () => {
+  const support = betaRun.laterActs![0]!.enemies.find(e => e.id === "corsair-support")!;
+  const gun = { ...betaRun.startingModules.weapons[0], damage: 6, shots: 2, cooldownSeconds: 100 };
+  const fight = () => createBattle(buildShip(hull, [reactor, gun, gun]), support, 12, { fuel: 50, ammo: 0 });
+
+  it("aims one gun, absorbs a whole volley and launches exactly twice", () => {
+    const start = fight();
+    const uid = start.weapons[0]!.uid;
+    const target = { type: "target", uid, aim: "drone" } as const;
+    expect(() => applyBattleAction(after(start, 39), target)).toThrow(/flight/);
+    const launched = after(start, 40);
+    expect(launched.enemy.weapons[1]).toMatchObject({ droneHull: 2, units: 1 });
+    const aim = applyBattleAction(launched, target);
+    expect(aim.weapons.map(w => !!w.targetDrone)).toEqual([true, false]);
+    expect(applyBattleAction(aim, { ...target, aim: "hull" }).weapons[0]!.targetDrone).toBe(false);
+    const volley = (s: BattleState) => {
+      const w = s.weapons[0]!;
+      w.charge = w.energyPerShot || w.cooldownSteps;
+      return stepBattle(s).state;
+    };
+    const down = volley(aim);
+    expect(down.enemy.hull).toBe(start.enemy.hull);
+    expect(down.weapons[0]!.targetDrone).toBeFalsy();
+    expect(down.enemy.weapons[1]!.droneHull).toBe(0);
+    expect(after(down, 39).enemy.weapons[1]!.droneHull).toBe(0);
+    const again = after(down, 40);
+    expect(again.enemy.weapons[1]).toMatchObject({ droneHull: 2, units: 0 });
+    const empty = after(volley(applyBattleAction(again, target)), 80);
+    expect(empty.enemy.weapons[1]).toMatchObject({ droneHull: 0, units: 0, charge: 0 });
+  });
+
+  it("redirects enemy fire to a stronger drone and spends another unit to replace it", () => {
+    const start = after(battle(2, port("strike")), 42);
+    Object.assign(start.enemy.weapons[0]!, { charge: 1000, damage: 8, shots: 3 });
+    const hit = after(start, 1);
+    expect(hit.hull).toBe(start.hull);
+    expect(hit.devices[0]!.drone).toMatchObject({ hull: 0, active: false, elapsed: 0, charge: 0 });
+    expect(after(hit, 39).droneUnits).toBe(1);
+    const next = after(hit, 40);
+    expect(next.devices[0]!.drone).toMatchObject({ active: true, hull: 2 });
+    expect(next.droneUnits).toBe(0);
+  });
+
+  it("keeps ordinary fire on the hull for non-strikers and breaks anti-drone ties by seed", () => {
+    const start = after(battle(2, port("repair"), port("guard")), 50);
+    const weapon = start.enemy.weapons[0]!;
+    weapon.charge = weapon.cooldownSteps;
+    expect(after(start, 1).hull).toBe(start.hull - 1);
+    weapon.antiDrone = true;
+    const hit = after(start, 1);
+    expect(after(start, 1)).toEqual(hit);
+    expect(hit.hull).toBe(start.hull);
+    expect(hit.devices.map(d => d.drone!.hull).sort()).toEqual([1, 2]);
+  });
+});

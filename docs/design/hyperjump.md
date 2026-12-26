@@ -1,41 +1,24 @@
 # Three ways out of each act
 
-T135 follows P04 and the owner's request for exactly three endpoints. This is a proposal for beta. D46 covers the access rules. T157 implements the approved choice.
+D46 and D49 settle the T135 proposal for T157. Show all three destinations and their requirements from the first map screen. Commit to one route about halfway through the twelve jumps. Keep branches within each route and space the stations apart.
 
-## The last fork
-
-Reveal all three stations, their exact costs and challenge previews from the first map screen. Give a reason to plan a cargo or repair route several jumps before the finish. Keep the existing twelve jumps. Read this example from the bottom upward.
-
-```text
-12     Customs          Blockade          Relay
-          ↑                ↑                ↑
-          └──────┐    ┌────┴────┐    ┌──────┘
-11           Market ──┘         └── Dry dock
-                 ↑                  ↑
-10            Wreck               Patrol
-                  ↑                ↑
-09                    Junction
-```
-
-The example has two choices from the junction, Wreck or Patrol. Each leads to its own service stop. Market connects to Customs and Blockade. Dry dock connects to Blockade and Relay. Every edge goes up one layer. Each final jump costs one fuel in this example.
-
-| Station | Access | What the player can plan |
+| Destination | Terms | Fallback |
 | --- | --- | --- |
-| Customs | Surrender three ore and 20 credits | Buy ore cheaply, keep space for it and resist spending the last credits on an upgrade. |
-| Blockade | Defeat the act boss | Spend funds on weapons, protection and ammunition. Preview the actual boss and challenge level. |
-| Relay | Spend four extra fuel and take four hull damage to restart the station | Keep fuel in reserve and repair on the way. A ship with four hull cannot survive the start-up. |
+| Blockade | Beat the act boss | Fight required |
+| Weapons dealer | Hand over two spare weapons, installed or packed | Fight the dealer |
+| Smugglers’ gate | Pay 40 credits | Fight the elite escort |
 
-## Guardrails
+Show held resources and costs before commitment. A player who cannot pay can always fight. Losing ends the run. Confirm payment and charge it once. Keep the ship and remaining resources after success. Enter the reward port after Acts 1 and 2, or win after Act 3 (D42).
 
-- Every penultimate node connects to Blockade at the same travel fuel cost as its other final edges. Give at least one reachable predecessor to each side station. Check graph reachability from the start for every seed, independently of affordability.
-- Show held and required resources separately. Quote travel plus surcharge before commitment. A five-fuel Relay trip in the example needs all five, and the hull must stay positive. A disabled exit explains the shortfall. No deduction on refusal. Confirm before paying a non-combat cost.
-- Choosing Blockade starts the normal boss encounter. A loss ends the run. Only a victory opens the gate. Preserve normal battle loot for this route alone. Customs consumes cargo and credits. Relay consumes fuel and hull. Neither non-combat exit pays battle loot.
-- After any successful exit in Acts 1 and 2, retire the old map, keep the same ship and remaining resources, and enter the next reward port once (D42). Allow shopping before checking onward travel. After Act 3 show victory once. Double clicks and stale actions cannot apply an exit twice.
+Check that every seed has a path from the start to each station. Replay comparable starts to see which routes players can afford and how often they can skip the boss.
 
-## Balance check
+## Beta implementation (T157)
 
-Replay the same seed with an ore buyer, a repair-heavy ship and a combat build. Track which exits are affordable at the last fork, hull on arrival, credits after the next shop and how often players skip every boss. If Relay is a routine shortcut, test raising its fuel demand first. If Customs is never attainable, check ore availability before lowering its toll.
+At jump six, choose the left, centre or right lane. Each branches again at jumps seven, nine and eleven. The dealer currently flies a Wooden frigate and the smugglers field a Pyre carrier. Station fights grant passage. The dealer requires one installed weapon to remain after payment.
 
-## Owner's access rules (D46)
+![The three destinations](pictures/t157-exits.png)
 
-The owner is unsure about the Customs and Relay requirements: the player must learn what an ending needs before reaching the final node, and what happens if they can't meet it has to be clear. They like a weapons dealer who demands two weapon modules or fights. Final nodes sit further apart, so the player commits to an ending about halfway through the act. Each route still forks within itself. The graph fans out, so the map may need sideways scrolling.
+The next two screenshots use staged positions and two extra packed weapons to demonstrate commitment and payment.
+
+![Choosing a lane](pictures/t157-junction.png)
+![Confirming two packed guns](pictures/t157-dealer.png)

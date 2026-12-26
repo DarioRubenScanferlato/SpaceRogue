@@ -1,5 +1,5 @@
 /** Geometry adapted from tools/pixel-art-spaceship-generator.zip.
- * Only the central pressure hull supports modules. Art adds wings and drives later. */
+ * Deck cells need structural support from the keel or a reinforced wing mount. */
 import { Rng } from "./rng";
 
 export class HullRng extends Rng {
@@ -225,27 +225,24 @@ export function pressureHull(seedNum: number) {
 
   const hullRng = new HullRng((seedNum ^ hashString("hull" + genes.hull)) >>> 0);
   const pts = HULL_PROFILES[genes.hull] ?? HULL_PROFILES[0]!;
-  const noseFull = genes.hull === 2 || genes.hull === 8 ? 0.86 : 0.34;
+  // Straight spars and forward canards can support a pair of gun pods.
+  const bay = genes.wing === 2 || genes.wing === 7
+    ? { centre: tailX + Math.round(bodyLen * (genes.wing === 7 ? 0.53 : 0.38)), cells: genes.wing === 7 ? 2 : 3 }
+    : undefined;
   const hullHW: number[] = new Array(GRID_W).fill(0);
 
   for (let x = tailX; x <= noseX; x++) {
     const t = (x - tailX) / Math.max(1, bodyLen - 1);
-    let w = profileAt(pts, t);
-    if (t > 1 - noseFull) {
-      const k = (t - (1 - noseFull)) / noseFull;
-      w *= 1 - Math.pow(k, 1.4);
-    }
-    const jitter = hullRng.chance(0.12) ? hullRng.int(0, 1) : 0;
-    const profile = Math.max(0, Math.round(w * baseHW) - jitter);
-
-    // A rounded midsection joins the two booms on split hulls. The
-    // shoulder tapers independently of the size and position of the deck.
-    const shoulder = Math.sin(Math.PI * Math.pow(t, 0.84));
-    const belly = Math.round((7 + size * 4 + bulk * 2) * shoulder ** (twinHull ? 1.5 : 0.85));
-
-    hullHW[x] = Math.max(twinHull ? 0 : profile, belly);
+    const w = profileAt(pts, t);
+    const jitter = hullRng.chance(0.12) ? 1 : 0;
+    // Keep the generator's bow and stern profiles. Only widen the load-bearing
+    // midsection of narrow hulls, leaving the space between the booms open.
+    const beam = Math.max(9, baseHW + 2);
+    const keel = t >= 0.22 && t <= 0.71 ? 7 : 0;
+    const profile = twinHull ? (t >= 0.16 && t <= 0.78 ? 8 : 2) : Math.round(w * beam) - jitter;
+    hullHW[x] = Math.max(keel, profile);
   }
-  return { seedNum, size, genes, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW };
+  return { seedNum, size, genes, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay };
 }
 
 export interface Deck {
@@ -256,7 +253,7 @@ export interface Deck {
   pitch: number;
 }
 
-export function insideHull(deck: Deck, x: number, y: number, widths = pressureHull(deck.seed).hullHW): boolean {
+export function insideKeel(deck: Deck, x: number, y: number, widths = pressureHull(deck.seed).hullHW): boolean {
   const left = deck.x + x * deck.pitch;
   const top = deck.y + y * deck.pitch;
   const radius = Math.max(MID - top, top + deck.pitch - MID);
@@ -266,3 +263,12 @@ export function insideHull(deck: Deck, x: number, y: number, widths = pressureHu
   return true;
 }
 
+
+export function insideHull(deck: Deck, x: number, y: number, widths?: number[]): boolean {
+  if (insideKeel(deck, x, y, widths)) return true;
+  const { bay } = pressureHull(deck.seed);
+  const top = deck.y + y * deck.pitch;
+  const left = deck.x + x * deck.pitch;
+  return !!bay && deck.pitch === 4 && (top === 4 || top === 40)
+    && left >= bay.centre - 2 * bay.cells && left + 4 <= bay.centre + 2 * bay.cells;
+}

@@ -93,7 +93,7 @@ Each is a decision in the [tracker](../tracker/README.md).
 ## Beta decisions and playtest priorities
 
 - D37 ranks ordinary enemies against the same seeded fleet entering each act. Sort by increasing enemy win rate, breaking all-player-win ties by hull damage. Use lower, middle and upper thirds on steps 1–4, 5–8 and 9–11. Act 1 uses ratings 1–2 and elite 3. Act 2 uses 4–6, Act 3 uses 7–9 and late elites reach 10. Keep the final boss separate.
-- D40 gives each gun its own target. Select the gun, then the target. Default to hull and return to it when no drones remain. Overkill stays on the destroyed drone. Anti-drone guns prefer live drones and break ties by seed. Enemies also prioritise drones whose damage per second exceeds the other weapons. Relaunching costs charge and a new unit.
+- T82 waits for enemy drones and introduces targeting on both sides together. Start drones at two hull before bonuses. D40 gives each gun its own target. Select the gun, then the target. Default to hull and return to it when no drones remain. Overkill stays on the destroyed drone. Anti-drone guns prefer live drones and break ties by seed. Enemies also prioritise drones whose damage per second exceeds the other weapons. Relaunching costs charge and a new unit.
 - D41 starts overclocking with the approved Surge lattice alone. Display the pending mode, switch at the next charge cycle and preserve the count of overclocked points.
 - P03 calls for inspecting module effects mid-fight and comparing upgrade impact against cost. Single-weapon openings offered few choices.
 - P04 calls for testing a screen that caps individual hits at one, enemy retreats that divert power to thrusters at low hull and bonuses for adjacent modules. These mechanics still need detailed proposals.
@@ -104,3 +104,18 @@ Read the burst icon as damage per hit and the arrows as shots per volley. The cl
 
 ![Weapon comparison](pictures/t151-guns.png)
 ![Two weapon readouts](pictures/t151-battle.png)
+
+## Reviewed beta rules
+
+- D50 approves one Act 2 support frigate variant for testing in one faction. It carries a light gun, no shield and a Strike port with two units. Use two base hull per drone. Simulate against Act 2 fleets before expanding it.
+- T134 allows either side to use screens. An enemy that escapes awards no loot. See [screens and escapes](screens-and-escapes.md) for the proposed timing.
+
+## Drone targeting (T82)
+
+The Act 2 Corsair support frigate uses a Strike port alongside its light gun. The port draws from the same reactor. Launching and firing have separate countdowns. The second launch is the last.
+
+Click a weapon on the deck or its name, then click the drone or enemy hull. Each gun remembers its target. A drone has two hull and no shield. Excess damage from the whole volley stays on that drone. When it dies, guns return to the hull. A replacement needs a fresh charge and another unit.
+
+Enemy anti-drone guns prefer a live drone. Other guns prioritise an active Strike drone whose sustained damage per second exceeds the strongest installed gun at full power. Ties among eligible drones use the battle seed.
+
+![Aiming the Split beam in a staged Act 2 encounter](pictures/t82-aim.png)

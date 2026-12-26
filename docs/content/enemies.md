@@ -49,6 +49,7 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 - Challenge rating: 1 of 10
 - Shields: None
 - Behaviour: None. The baseline enemy.
+- Builds (T162 pilot, not yet reviewed): each encounter draws one from the run seed. Standard as listed; heavy has about 1.125 times the hull and hits half again as hard, half again as slowly; light has 0.875 times the hull and fires two half-strength rivets.
 - Numbers: see [enemies in game](enemies-in-game.md).
 
 > **Owner comment:** _none yet_
@@ -110,6 +111,18 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 - Numbers: see [enemies in game](enemies-in-game.md).
 
 > **Owner comment:** Ok but we need to balance out the challenge ratings since we will have 3 Acts in the beta version
+
+### Corsair support frigate
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold
+- Trade-off: Destroying the Strike drone buys time, but the light gun keeps firing while the port charges its next launch.
+- Act: 2
+- Behaviour: One Strike port with two units and a light gun. No shield. D50 limits this pilot to the Corsair faction pending Act 2 fleet comparisons.
+- Controls: [Drone targeting](../design/combat.md#drone-targeting-t82).
+
+> **Owner comment:** Try that variant in one faction first. Give its drone the same two base hull as ours. Shooting it buys time but leaves the frigate firing. Simulate it against Act 2 fleets before widening its availability.
 
 ### Lancer interceptor
 

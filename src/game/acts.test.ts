@@ -6,6 +6,9 @@ import { advanceBattle, applyAction, createRun, currentNode, type RunConfig } fr
 function journey(seed: number) {
   const config: RunConfig = {
     ...betaRun,
+    // Keep item surcharges and bounties out of the fixed fuel and credit budget.
+    port: { ...betaRun.port, items: betaRun.port.items.filter(item =>
+      item.effects.every(e => e.kind !== "jumpCost" && e.kind !== "licence" && e.kind !== "salvage")) },
     startingModules: {
       ...betaRun.startingModules,
       weapons: [{ ...betaRun.startingModules.weapons[0], damage: 200, cooldownSeconds: 1, energyPerShot: 1 }],
@@ -27,7 +30,7 @@ function journey(seed: number) {
     run = applyAction(config, run, { type: "takeBonus", index });
     for (let step = 1; step <= 12; step++) {
       run = applyAction(config, run, { type: "undock" });
-      run = applyAction(config, run, { type: "travel", to: currentNode(run).connections[0]!.to });
+      run = applyAction(config, run, { type: "travel", to: currentNode(run).connections.find(c => !run.map[c.to]!.lane || run.map[c.to]!.lane === "blockade")!.to });
       expect(currentNode(run).layer).toBe(step);
     }
     expect(currentNode(run).kind).toBe("boss");

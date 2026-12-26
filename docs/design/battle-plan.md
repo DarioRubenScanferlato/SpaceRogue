@@ -23,7 +23,7 @@ When battles were planned, a starting reactor made 3 energy a second and a start
 | 2. Real choices | Split energy between weapons, shields and thrusters on several reactors | D15, D20 | T27 to T31, T34, T35, T37, T45, then P02 |
 | 3. Full act | Meet elites | None | T33, then P03 |
 
-The beta has Strike, Guard and Repair drone ports (T32). Drone targeting is still pending.
+The beta has Strike, Guard and Repair drone ports (T32). T82 adds per-gun targeting and a two-launch Act 2 support frigate. For Acts 2 and 3, tune generated enemies from the T162 pilot by faction and class (D43, T81). Do not fill the roster with new catalogue enemies.
 
 The mechanics you approved in D14 are split into one story each, with a size. T36, T38, T39, T44, T46, T47 and T48 can follow playtest 2.
 

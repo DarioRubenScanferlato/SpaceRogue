@@ -14,6 +14,7 @@ import { addItem, addModule, applyPortAction, changeGoods, dock, dockAfterBoss, 
 import { Rejected } from "./rejected";
 import { applyRestAction, type RestAction, type RestConfig, type RestStage } from "./rest";
 import { generateStarter, reserveCells } from "./starters";
+import { addStarterItems } from "./starterItems";
 import { Rng } from "./rng";
 import {
   ammoSize,
@@ -45,6 +46,8 @@ export type ActConfig = Pick<RunConfig, "enemies" | "events" | "boss" | "fightRa
 export interface RunConfig {
   spreadWeaponPower?: boolean;
   reservedDecks?: boolean;
+  /** Each ship on offer brings one item from the shop's pool. */
+  starterItems?: boolean;
   laterActs?: readonly ActConfig[];
   startingFuel: number;
   startingCredits: number;
@@ -80,6 +83,8 @@ export type Stage =
   | RestStage
   | BattleStage
   | EventStage
+  | { name: "station"; ship: Ship; lane: "dealer" | "smugglers" }
+  | { name: "victory"; ship: Ship }
   | { name: "travel"; ship: Ship };
 
 /** Everything about a run in progress. Plain data, so it can be saved. */
@@ -106,6 +111,8 @@ export interface RunState {
 export type RunAction =
   | { type: "pickShip"; designId: string }
   | { type: "travel"; to: string }
+  | { type: "fightStation" }
+  | { type: "payStation"; weapons?: number[] }
   | PortAction
   | RestAction
   | EventAction
@@ -129,6 +136,8 @@ export function createRun(config: RunConfig, seed: number): RunState {
     offers.push(config.reservedDecks ? reserveCells(ship) : ship);
   }
   populateMap(config, config.map, map, rng);
+  // A generator of their own, so everything else a seed decides is the same with or without them.
+  const ships = config.starterItems ? addStarterItems(offers, config.port.items, config.startingFuel, new Rng(rng.state ^ 0x5eed)) : offers;
   return {
     act: 1,
     rngState: rng.state,
@@ -138,7 +147,7 @@ export function createRun(config: RunConfig, seed: number): RunState {
     ammo: 0,
     goods: [],
     credits: config.startingCredits,
-    stage: { name: "pickShip", offers },
+    stage: { name: "pickShip", offers: ships },
   };
 }
 
@@ -229,11 +238,15 @@ export function applyAction(config: RunConfig, state: RunState, action: RunActio
   switch (action.type) {
     case "pickShip":
       return pickShip(config, state, action.designId);
+    case "fightStation":
+    case "payStation":
+      return resolveStation(config, state, action);
     case "travel":
       return travel(config, state, action.to);
     case "rest":
     case "explore":
       return applyRestAction(state, config, action);
+    case "target":
     case "allocate":
     case "overclock": {
       const stage = battleStage(state);
@@ -476,8 +489,14 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
     goods: mergeGoods(state, goods),
     stage: { name: "travel", ship: after },
   };
-  if (!boss || !next) return result;
-  const rng = new Rng(state.rngState);
+  return boss ? completeAct(config, result, after) : result;
+}
+
+function completeAct(config: RunConfig, result: RunState, after: Ship): RunState {
+  const act = result.act ?? 1;
+  const next = config.laterActs?.[act - 1];
+  if (!next) return { ...result, stage: { name: "victory", ship: after } };
+  const rng = new Rng(result.rngState);
   const map = generateMap(config.map, rng);
   populateMap(next, config.map, map, rng);
   const start = Object.values(map).find(node => node.kind === "start")!;
@@ -506,7 +525,10 @@ function dumpAfterBattle(state: RunState, what: string, units: number): RunState
 
 /** What the node does on arrival. */
 function arrive(config: RunConfig, state: RunState, ship: Ship): RunState {
-  const { kind } = currentNode(state);
+  const { kind, lane } = currentNode(state);
+  if (kind === "boss" && (lane === "dealer" || lane === "smugglers")) {
+    return { ...state, stage: { name: "station", lane, ship } };
+  }
   if (kind === "boss") return startBattle(config, state, ship, config.boss);
   if (kind === "rest") return { ...state, stage: { name: "rest", ship } };
   if (kind === "battle") {
@@ -524,4 +546,56 @@ function arrive(config: RunConfig, state: RunState, ship: Ship): RunState {
   const rng = new Rng(state.rngState);
   const stage = openShop(config.port, ship, rng);
   return { ...state, rngState: rng.state, stage };
+}
+
+export const gatePrice = 40;
+
+export function stationGuard(config: ActConfig, lane: "dealer" | "smugglers"): Enemy {
+  const id = lane === "dealer" ? "wooden-frigate" : "pyre-carrier";
+  const guard = config.enemies.find(enemy => enemy.id === id);
+  if (!guard) throw new Error(`Missing station guard ${id}`);
+  return guard;
+}
+
+export function stationWeapons(ship: Ship) {
+  return [...ship.installed, ...ship.stowed].filter(m => m.module.type === "weapon");
+}
+
+function surrenderWeapons(ship: Ship, weapons: number[]): Ship {
+  const keep = (m: { uid: number }) => !weapons.includes(m.uid);
+  const after = { ...ship, installed: ship.installed.filter(keep), stowed: ship.stowed.filter(keep) };
+  return { ...after, hull: ship.hull + maxHull(after) - maxHull(ship) };
+}
+
+export function stationRefusal(state: RunState, weapons: number[]): string | undefined {
+  const { stage } = state;
+  if (stage.name !== "station") return "This station is no longer available";
+  if (stage.lane === "smugglers") {
+    const missing = gatePrice - state.credits;
+    return missing > 0 ? `You need ${missing} more credit${missing === 1 ? "" : "s"}` : undefined;
+  }
+  const guns = stationWeapons(stage.ship);
+  if (guns.length < 3) return "You need two spare weapons";
+  if (weapons.length !== 2 || new Set(weapons).size !== 2 || !weapons.every(uid => guns.some(g => g.uid === uid))) {
+    return "Select two weapons to hand over";
+  }
+  if (!stage.ship.installed.some(m => m.module.type === "weapon" && !weapons.includes(m.uid))) {
+    return "Keep one weapon installed";
+  }
+  if (surrenderWeapons(stage.ship, weapons).hull <= 0) return "Losing that hull bonus would destroy your ship";
+}
+
+function resolveStation(config: RunConfig, state: RunState, action: Extract<RunAction, { type: "fightStation" | "payStation" }>): RunState {
+  const { stage } = state;
+  if (stage.name !== "station") throw new Rejected("You are not at a station");
+  const { ship, lane } = stage;
+  if (action.type === "fightStation") {
+    const guard = stationGuard(config, lane);
+    return startBattle(config, state, ship, { ...guard, rewards: { credits: 0, fuel: 0 } });
+  }
+  const weapons = action.weapons ?? [];
+  const refusal = stationRefusal(state, weapons);
+  if (refusal) throw new Rejected(refusal);
+  if (lane === "smugglers") return completeAct(config, { ...state, credits: state.credits - gatePrice }, ship);
+  return completeAct(config, state, surrenderWeapons(ship, weapons));
 }

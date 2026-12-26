@@ -1,3 +1,5 @@
+import type { EnemyBuild } from "./variants";
+import type { NonEmpty } from "./run";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import { ammoSize, cargoRoom, droneUnitSize, type Consumable, effectsOf, maxHull, moduleOnShip, type ModuleEffect, type DronePort, type Brownout, type Hold, type Ship, type WeaponTrait } from "./ship";
@@ -26,6 +28,9 @@ export interface ShotTraits {
 }
 
 export interface EnemyWeapon extends ShotTraits {
+  antiDrone?: boolean;
+  /** A Strike port charges a launch before its first volley and after a loss. */
+  launch?: { seconds: number; units: number };
   name: string;
   damage: number;
   shots: number;
@@ -61,6 +66,10 @@ export interface Enemy {
   belowHalf?: { weapon: string; cooldownSeconds?: number; shots?: number };
   /** What the player is told about the two above. */
   note?: string;
+  /** Seeded variations of this enemy. One is drawn for each encounter. */
+  builds?: NonEmpty<EnemyBuild>;
+  /** Which of them this is. */
+  build?: string;
   rewards: {
     credits: number;
     fuel: number;
@@ -138,6 +147,7 @@ export interface Charging extends Powered {
 }
 
 export interface BattleWeapon extends Charging, ShotTraits {
+  targetDrone?: boolean;
   damage: number;
   shots: number;
   ammoPerShot: number;
@@ -180,6 +190,7 @@ export interface BattleDevice extends Powered {
     launchEnergy: number;
     charge: number;
     active: boolean;
+    hull: number;
     elapsed: number;
     repairs: number;
   };
@@ -215,7 +226,7 @@ export interface EnemyState extends Omit<Enemy, "weapons" | "hull"> {
   hull: number;
   maxHull: number;
   reactor: Output & Pick<BattleReactor, "energy" | "energyCap">;
-  weapons: (EnemyWeapon & ModuleStatus & { cooldownSteps: number; charge: number; following?: boolean })[];
+  weapons: (EnemyWeapon & ModuleStatus & { cooldownSteps: number; charge: number; following?: boolean; droneHull?: number; units?: number })[];
   shieldStatus?: ModuleStatus & { name: string };
   opening?: number;
   shieldPoints: number;
@@ -274,12 +285,13 @@ export interface BattleState {
 }
 
 export type BattleAction =
+  | { type: "target"; uid: number; aim: "drone" | "hull" }
   | { type: "allocate"; uid: number; energyPerSecond: number }
   | { type: "overclock"; uid: number; on: boolean };
 
 export type BattleEvent =
   /** `absorbed` is the part of the damage the player's shields took. */
-  | { type: "shot"; by: "player" | "enemy"; name: string; damage: number; absorbed?: number; missed?: true }
+  | { type: "shot"; by: "player" | "enemy"; name: string; damage: number; droneHit?: true; absorbed?: number; missed?: true }
   | { type: "overheat"; on: "player" | "enemy"; damage: number }
   | { type: "ended"; outcome: Outcome };
 
@@ -483,7 +495,7 @@ export function powerUp(
     } else if (module.type === "dronePort") {
       devices.push({
         ...plug, upkeep: module.upkeep, evasion: 0, running: false,
-        drone: { action: module.action, launchEnergy: module.launchEnergy, charge: 0, active: false, elapsed: 0, repairs: 0 },
+        drone: { action: module.action, launchEnergy: module.launchEnergy, charge: 0, active: false, hull: 0, elapsed: 0, repairs: 0 },
       });
     } else if (module.type === "utility" && module.job) {
       const { job } = module;
@@ -630,7 +642,10 @@ export function createBattle(
       shieldPoints: enemy.shields?.capacity ?? 0,
       shieldCharge: 0,
       heat: 0, heatWait: 0,
-      weapons: enemy.weapons.map((weapon) => ({ ...weapon, cooldownSteps: steps(weapon.cooldownSeconds), charge: 0 })),
+      weapons: enemy.weapons.map(weapon => ({
+        ...weapon, cooldownSteps: steps(weapon.launch?.seconds ?? weapon.cooldownSeconds), charge: 0,
+        ...(weapon.launch && { droneHull: 0, units: weapon.launch.units }),
+      })),
     },
   };
 }
@@ -694,6 +709,12 @@ function startCycle(state: BattleState, shield: BattleShield): void {
 
 export function applyBattleAction(state: BattleState, action: BattleAction): BattleState {
   if (state.outcome) throw new Rejected("The battle is over");
+  if (action.type === "target") {
+    if (!state.weapons.some(w => w.uid === action.uid)) throw new Rejected("Select a weapon");
+    if (action.aim === "drone" && !state.enemy.weapons.some(w => w.droneHull)) throw new Rejected("No drone in flight");
+    return { ...state, weapons: state.weapons.map(w =>
+      w.uid === action.uid ? { ...w, targetDrone: action.aim === "drone" } : w) };
+  }
   if (action.type === "overclock") return setOverclock(state, action.uid, action.on);
   const { uid, energyPerSecond } = action;
   const user = powered(state).find((candidate) => candidate.uid === uid);
@@ -791,7 +812,7 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     if (weak[i] && side.weakLeft && --side.weakLeft === 0) delete side.weakLeft;
   }
   for (const module of stunned) if (--module.stunLeft! === 0) delete module.stunLeft;
-  const stuck = next.enemy.heat === 0 && (!next.enemy.weapons.length ||
+  const stuck = next.enemy.heat === 0 && (!next.enemy.weapons.some(armed) ||
     (next.enemy.reactor.energyPerSecond === 0 && !next.enemy.weapons.some(w => Number.isFinite(enemyShotSeconds(next.enemy, w)))));
   if (!next.outcome && stuck && !next.weapons.some((weapon) => canEverFire(next, weapon)) && !canStrike(next)) {
     next.outcome = "draw";
@@ -848,6 +869,7 @@ function power(state: BattleState, reactor: BattleReactor): void {
       drone.charge += need * chargeRate(drive);
       if (drone.charge + epsilon >= drone.launchEnergy) {
         drone.active = true;
+        drone.hull = 2;
         state.droneUnits = state.droneUnits! - 1;
         freeCargo(state, droneUnitSize);
       }
@@ -957,16 +979,21 @@ function boost(state: BattleState): void {
   }
 }
 
+function armed(gun: EnemyState["weapons"][number]) {
+  return !gun.launch || !!gun.units || !!gun.droneHull;
+}
+
 /** At the current output, all guns draw equal power even after one fires. */
 export function enemyShotSeconds(enemy: EnemyState, weapon: EnemyState["weapons"][number]): number {
+  if (!armed(weapon)) return Infinity;
   let remaining = weapon.cooldownSteps - weapon.charge;
-  const count = enemy.weapons.length;
+  const count = enemy.weapons.filter(armed).length;
   const stunned = Math.max(0, ...enemy.weapons.map((gun) => gun.stunLeft ?? 0));
   const reactor = { ...enemy.reactor };
   let elapsed = 0;
   // Only the interval with changing rates needs prediction step by step.
   while (remaining > epsilon && (elapsed < (weapon.slowLeft ?? 0) || elapsed < stunned || reactor.brownouts?.length)) {
-    const power = enemyPower(reactor, enemy.weapons.filter((gun) => (gun.stunLeft ?? 0) <= elapsed).length);
+    const power = enemyPower(reactor, enemy.weapons.filter((gun) => armed(gun) && (gun.stunLeft ?? 0) <= elapsed).length);
     if (elapsed >= (weapon.stunLeft ?? 0)) remaining -= elapsed < (weapon.slowLeft ?? 0) ? power / 2 : power;
     tickOutput(reactor);
     elapsed++;
@@ -1012,8 +1039,17 @@ function enemyPower(reactor: EnemyState["reactor"], count: number): number {
 }
 
 function chargeEnemy({ weapons, reactor }: EnemyState): void {
-  const power = enemyPower(reactor, weapons.filter((weapon) => !weapon.stunLeft).length);
-  for (const weapon of weapons) weapon.charge += power * chargeRate(weapon);
+  const users = weapons.filter(w => armed(w) && !w.stunLeft);
+  const power = enemyPower(reactor, users.length);
+  for (const weapon of users) {
+    weapon.charge += power * chargeRate(weapon);
+    if (weapon.launch && !weapon.droneHull && weapon.units && weapon.charge + epsilon >= weapon.cooldownSteps) {
+      weapon.units--;
+      weapon.droneHull = 2;
+      weapon.charge = 0;
+      weapon.cooldownSteps = steps(weapon.cooldownSeconds);
+    }
+  }
 }
 
 function turnBelowHalf(enemy: EnemyState): void {
@@ -1140,6 +1176,8 @@ function playerFires(state: BattleState, events: BattleEvent[]): void {
     // An upgrade can put the first hit above where the ramp stops.
     const ramped =
       trait?.kind === "ramp" ? Math.max(weapon.damage, Math.min(trait.max, weapon.damage + weapon.ramp)) : weapon.damage;
+    // A volley commits to one target. Remaining projectiles cannot spill onto the hull.
+    const target = weapon.targetDrone && state.enemy.weapons.find(gun => gun.droneHull);
     for (let shot = 0; shot < shots && !state.outcome; shot++) {
       const hurt = state.enemy.hull < state.enemy.maxHull / 2;
       const open = enemyScreen(state.enemy) === 0;
@@ -1156,6 +1194,19 @@ function playerFires(state: BattleState, events: BattleEvent[]): void {
       if (hampered(state.enemy)) damage += state.opportunity ?? 0;
       delete state.feint;
       const event = { type: "shot", by: "player", name: weapon.name } as const;
+      if (target) {
+        const dealt = Math.min(target.droneHull!, Math.round(damage * (state.weakLeft ? 0.75 : 1)));
+        target.droneHull! -= dealt;
+        events.push({ ...event, damage: dealt, droneHit: true });
+        if (!target.droneHull) {
+          target.charge = 0;
+          target.cooldownSteps = steps(target.launch!.seconds);
+          if (!state.enemy.weapons.some(gun => gun.droneHull)) {
+            for (const gun of state.weapons) delete gun.targetDrone;
+          }
+        }
+        continue;
+      }
       if (roll(state, state.enemy.evasion ?? 0)) {
         events.push({ ...event, damage, missed: true });
         continue;
@@ -1180,6 +1231,20 @@ function playerFires(state: BattleState, events: BattleEvent[]): void {
   }
 }
 
+/** Compare sustained, fully powered damage. Seeded ties only consume randomness
+ * when more than one live drone qualifies. */
+function droneTarget(state: BattleState, weapon: EnemyWeapon) {
+  const strongest = Math.max(0, ...state.weapons.map(w => w.damage * w.shots / (w.cooldownSteps * stepSeconds)));
+  const drones = state.devices.flatMap(d => {
+    const drone = d.drone;
+    if (!drone?.active) return [];
+    const attack = drone.action;
+    return weapon.antiDrone || (d.running && attack.kind === "strike" && attack.damage / attack.seconds > strongest)
+      ? [drone] : [];
+  });
+  return drones.length > 1 ? shuffled(state, drones)[0] : drones[0];
+}
+
 function enemyFires(state: BattleState, events: BattleEvent[]): void {
   for (const weapon of state.enemy.weapons) {
     if (weapon.stunLeft || weapon.charge + epsilon < weapon.cooldownSteps) continue;
@@ -1197,8 +1262,20 @@ function enemyFires(state: BattleState, events: BattleEvent[]): void {
         state.enemy.shieldCharge = 0;
       }
     }
+    const target = droneTarget(state, weapon);
     for (let shot = 0; shot < weapon.shots; shot++) {
       const event = { type: "shot", by: "enemy", name: weapon.name } as const;
+      if (target) {
+        const damage = Math.min(target.hull, Math.round(weapon.damage * (state.enemy.weakLeft ? 0.75 : 1)));
+        target.hull -= damage;
+        events.push({ ...event, damage, droneHit: true });
+        if (!target.hull) {
+          target.active = false;
+          target.charge = 0;
+          target.elapsed = 0;
+        }
+        continue;
+      }
       if (state.chaff || roll(state, evasionOf(state))) {
         if (state.chaff) state.chaff--;
         events.push({ ...event, damage: weapon.damage, missed: true });

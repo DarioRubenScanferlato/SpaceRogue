@@ -1,3 +1,4 @@
+import { betaRun } from "../content/run";
 import { describe, expect, it } from "vitest";
 import { defaultRun } from "../content/run";
 import { dataCore, ore, scrap } from "../content/tradeGoods";
@@ -632,4 +633,17 @@ describe("what a module changes outside a fight", () => {
     expect(first.credits - bought.credits).toBe(2 * 4);
     expect(act(first, { type: "sellGood", id: "ore", units: 3 }).credits - first.credits).toBe(3 * 3);
   });
+});
+
+it("lets cargo and items be thrown away on the way, but not modules moved", () => {
+  const run = createRun(betaRun, 3);
+  if (run.stage.name !== "pickShip") throw new Error("Expected offers");
+  const ship = run.stage.offers[0]!;
+  const travelling: RunState = { ...run, fuel: 5, stage: { name: "travel", ship } };
+  expect(applyAction(betaRun, travelling, { type: "dump", what: "fuel", units: 2 }).fuel).toBe(3);
+  const dropped = applyAction(betaRun, travelling, { type: "dumpItem", uid: ship.items[0]!.uid });
+  if (dropped.stage.name !== "travel") throw new Error("Expected to be travelling");
+  expect(dropped.stage.ship.items).toEqual([]);
+  expect(dropped.stage.ship.hull).toBeLessThanOrEqual(maxHull(dropped.stage.ship));
+  expect(() => applyAction(betaRun, travelling, { type: "stowModule", uid: ship.installed[0]!.uid })).toThrow("aren't docked");
 });

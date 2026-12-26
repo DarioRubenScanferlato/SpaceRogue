@@ -1,3 +1,4 @@
+import { encounterEnemy } from "./variants";
 import { createBattle } from "./battle";
 import { changeGoods, draw } from "./port";
 import { Rejected } from "./rejected";
@@ -201,8 +202,9 @@ function leaveEvent(state: RunState, stage: EventStage, config: RunConfig): RunS
 
 /** Opens a battle, using up a charge an event left. */
 export function startBattle(config: RunConfig, state: RunState, ship: Ship, enemy: RunConfig["enemies"][number]): RunState {
+  const foe = encounterEnemy(enemy, `${JSON.stringify(state.map)} ${state.currentNodeId}`);
   const rng = new Rng(state.rngState);
-  let battle = createBattle(ship, enemy, rng.int(0, 2 ** 31 - 1), state, config.spreadWeaponPower);
+  let battle = createBattle(ship, foe, rng.int(0, 2 ** 31 - 1), state, config.spreadWeaponPower);
   const { charged, ...rest } = state;
   if (charged) {
     battle = { ...battle, reactors: battle.reactors.map((reactor) => ({ ...reactor, energy: reactor.energyCap })) };

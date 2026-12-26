@@ -1,6 +1,7 @@
 import type { Scene } from "phaser";
 import type { Enemy } from "../game/battle";
-import { cellsOf, coveredCells, type InstalledModule, type Ship } from "../game/ship";
+import { cellsOf, coveredCells, type InstalledModule, maxHull, type Ship } from "../game/ship";
+import { paintDamage } from "./damage";
 import { panelSize } from "./art/installedModule";
 import { cellPixels } from "./art/modules";
 import { hullMargin } from "./art/ships";
@@ -37,6 +38,8 @@ export function drawGrid(
       slots.lineStyle(1, 0x64879a).strokeRect(x + 1, y + 1, cell - 2, cell - 2);
     }
   } else picture(left - hullMargin.left * scale, top - hullMargin.top * scale, hullTexture(scene, ship.design));
+  const damage = scene.add.graphics();
+  paintDamage(damage, ship, left, top, cell, 1 - ship.hull / maxHull(ship));
 
   for (const installed of ship.installed) {
     const covered = coveredCells(installed);
@@ -63,6 +66,7 @@ export function drawGrid(
     }
   }
   for (const installed of ship.installed) tag(scene, installed, left, top, cell, tags?.get(installed.uid));
+  return damage;
 }
 
 /** Marks on a module's first cell: its upgrades, and the reactor it draws from. */
@@ -77,7 +81,7 @@ function tag(scene: Scene, installed: InstalledModule, left: number, top: number
 }
 
 /** Draws an enemy's ship, facing the player. */
-export function drawEnemyShip(scene: Scene, enemy: Pick<Enemy, "id" | "drawing">, left: number, top: number, cell: number) {
+export function drawEnemyShip(scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build">, left: number, top: number, cell: number) {
   scene.add.image(left, top, enemyTexture(scene, enemy)).setOrigin(0).setScale(cell / cellPixels);
 }
 
@@ -86,5 +90,6 @@ export function gridWidth(ship: Ship): number {
 }
 
 export function reservationLabel(ship: Ship) {
-  return (ship.design.reserved ?? []).map(r => r.type === "weapon" ? "W · Weapon" : "T · Thrusters").join("    ");
+  const types = new Set(ship.design.reserved?.map(r => r.type));
+  return [...types].map(type => type === "weapon" ? "W · Weapon" : "T · Thrusters").join("    ");
 }

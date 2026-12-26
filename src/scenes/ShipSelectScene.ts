@@ -1,3 +1,4 @@
+import { describeEffect } from "./stats";
 import { Scene, type GameObjects } from "phaser";
 import { runConfig } from "./runConfig";
 import { applyAction, createRun, type RunState } from "../game/run";
@@ -110,7 +111,13 @@ export class ShipSelectScene extends Scene {
     const exterior = this.add.image(left, top, hullTexture(this, ship.design)).setOrigin(0).setScale(4);
     addText(this, x + card.width - 18, y + 49, "Hover for deck", 13, "#8cc9da").setOrigin(1, 0);
     if (ship.design.reserved) {
-      addText(this, x + card.width / 2, y + 505, "Reserved   " + reservationLabel(ship), 14, "#ffd76a").setOrigin(0.5);
+      addText(this, x + card.width / 2, y + 389, "Reserved   " + reservationLabel(ship), 14, "#ffd76a").setOrigin(0.5);
+    }
+    const owned = ship.items[0];
+    if (owned) {
+      addText(this, x + 20, y + 488, `Item: ${owned.item.name}`, 14, "#8fe0b4");
+      addText(this, x + 20, y + 506, owned.item.effects.map(describeEffect).join(". "), 11, colors.mutedText)
+        .setWordWrapWidth(card.width - 40);
     }
     addText(this, x + card.width / 2, y + card.height - 24, "PICK THIS SHIP   ▶", 14)
       .setFontFamily(mono).setColor("#21120a")

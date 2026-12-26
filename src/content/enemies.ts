@@ -2,6 +2,8 @@ import type { Enemy } from "../game/battle";
 import type { NonEmpty } from "../game/run";
 import { ore } from "./tradeGoods";
 
+const skiffDrawing = [".....#", "...###", "WWW###", "...###", ".....#"];
+
 /**
  * The enemies in the game. Where a fight is on the map says which rating its enemy has. Proposals and the owner's
  * reviews are in docs/content/enemies.md. Numbers are for playtesting.
@@ -12,14 +14,25 @@ export const enemies: NonEmpty<Enemy> = [
     name: "Scrap skiff",
     challenge: 1,
     hull: 16,
-    drawing: [
-      ".....#",
-      "...###",
-      "WWW###",
-      "...###",
-      ".....#",
-    ],
+    drawing: skiffDrawing,
     weapons: [{ name: "Rivet gun", damage: 2, shots: 1, cooldownSeconds: 8 }],
+    // The Scrappers' small ship, in the sizes of D43. Each build has about the same damage per second.
+    builds: [
+      {
+        id: "standard", note: "Standard build: one rivet gun.", drawing: skiffDrawing,
+        hull: 1, damage: 1, shots: 1, cooldown: 1,
+      },
+      {
+        id: "heavy", note: "Heavy build: thick hull, slow heavy rivets.",
+        drawing: ["......#", "....###", "..#####", "WWW####", "..#####", "....###", "......#"],
+        hull: 1.125, damage: 1.5, shots: 1, cooldown: 1.5,
+      },
+      {
+        id: "light", note: "Light build: thin hull, two small rivets at once.",
+        drawing: ["...##", "WW###", "...##"],
+        hull: 0.875, damage: 0.5, shots: 2, cooldown: 1,
+      },
+    ],
     rewards: { credits: 8, fuel: 3 },
   },
   {

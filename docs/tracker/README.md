@@ -68,3 +68,9 @@ Use Quality on each wiki card. A 1 suggests replacement, 2 needs rework, 3 is us
 For each pass, compare alternatives serving a similar role. Note why the weakest choice loses, propose a replacement and compare both before rejecting one. Keep unusual builds represented. Revisit scores after playtesting. A low score alone never removes content.
 
 Use the **Review batches** links in the wiki to score one round across catalogues. Add the same numeric field, for example `- Batch: 02`, to every new proposal in the next round. Keep its original batch when editing an entry so its history stays together. Generate no art until the owner confirms the proposal.
+
+## Review cards
+
+Start each task awaiting owner review with a `## Review brief` before the goal. Summarize the proposal or shipped behavior, specific trade-offs, what remains unverified, and every open question with a recommendation. State what accepting the task means. Link to the full design or rating batch as optional detail. Never ask again for a settled decision.
+
+For visible implementations, embed current in-game screenshots in the brief using the Pictures format. Show the states needed for comparison, label any staged setup and say how to check motion or interaction. Inspect the rendered card and confirm images load in My queue. Keep unapproved content proposals text-only.

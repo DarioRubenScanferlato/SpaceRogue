@@ -163,6 +163,12 @@ export async function play({ seed = 1, out }, script) {
         await pointer("mouseReleased", to, false);
       },
       /** Presses the space bar, which starts and pauses a battle. */
+      async escape() {
+        const key = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 };
+        await send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+        await sleep(300);
+      },
       async space() {
         const key = { key: " ", code: "Space", windowsVirtualKeyCode: 32 };
         await send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
@@ -193,8 +199,11 @@ export async function play({ seed = 1, out }, script) {
       },
       /** Leaves a port, shop or rest stop. Throws if the rules don't allow it. */
       async leave() {
+        const { stage } = await game.run();
         await mirror({ type: "undock" });
         await click(at.leave);
+        // A port shows the ship flying off before the map.
+        if (stage.name === "port") await sleep(4000);
       },
       /** Starts a paused battle and waits for the result. Set energy first: later clicks aren't mirrored. */
       async fight({ speed = 1 } = {}) {

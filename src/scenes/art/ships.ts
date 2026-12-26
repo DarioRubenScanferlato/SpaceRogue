@@ -113,8 +113,41 @@ function fromDrawing(drawing: readonly string[], skin: Ramp, lamp: Ramp, detail:
   return c;
 }
 
+function skiff(drawing: readonly string[]): Pixels {
+  // Every build shares the standard shape, stretched to its size. Its guns tell them apart.
+  const width = Math.max(...drawing.map((row) => row.length)) * 32;
+  const height = drawing.length * 32;
+  if (width === 192 && height === 160) return standardSkiff();
+  const c = canvas(width, height);
+  const at = ([x, y]: [number, number]): [number, number] => [Math.round(x * width / 192), Math.round(y * height / 160)];
+  const mid = height / 2;
+  const heavy = height > 160;
+  const shape = (ramp: Ramp, points: [number, number][], depth = 1) => part(c, ramp, poly(...points.map(at)), { depth });
+  const both = (ramp: Ramp, points: [number, number][], depth = 1) => {
+    shape(ramp, points, depth);
+    shape(ramp, points.map(([x, y]): [number, number] => [x, 160 - y]), depth);
+  };
+  both("steel", [[104, 62], [160, 4], [186, 4], [176, 24], [156, 62]], 2);
+  both("red", [[150, 14], [162, 4], [186, 4], [182, 12]]);
+  // One thick barrel on the heavy build, two thin ones on the light.
+  for (const y of heavy ? [mid - 8] : [mid - 20, mid + 14]) {
+    const thick = heavy ? 16 : 6;
+    part(c, "hull", box(2, y, width / 2, thick));
+    part(c, "red", box(2, y - 1, heavy ? 18 : 10, thick + 2));
+  }
+  shape("steel", [[34, 80], [90, 62], [110, 52], [168, 54], [182, 68], [182, 92], [168, 106], [110, 108], [90, 98]], 4);
+  shape("hull", [[116, 68], [168, 68], [168, 92], [116, 92]]);
+  shape("cyan", [[50, 80], [72, 71], [98, 74], [104, 80], [98, 86], [72, 89]]);
+  for (const y of heavy ? [50, 80, 110] : [80]) {
+    const [x, at_] = at([174, y]);
+    part(c, "hull", box(x - 8, at_ - 7, 18, 14, 2), { depth: 1 });
+    glow(c, x + 11, at_, 6, "orange");
+  }
+  return c;
+}
+
 /** The two the owner saw in the samples (D24) are drawn by hand. */
-function skiff(): Pixels {
+function standardSkiff(): Pixels {
   const c = canvas(192, 160);
   const both = (ramp: Ramp, points: [number, number][], depth = 1) => {
     part(c, ramp, poly(...points), { depth });
@@ -207,6 +240,9 @@ const enemies: Record<string, (drawing: readonly string[]) => Pixels> = {
     }
     return c;
   },
+  "corsair-support": drawing => fighter(drawing, "red",
+    [[52, 12], [81, 77], [168, 94], [210, 89], [190, 33], [111, 8]],
+    [[60, 16], [89, 68], [167, 84], [195, 79], [155, 32], [110, 22]], 47, 21),
   "corsair-cutter": drawing => fighter(drawing, "red",
     [[47, 10], [127, 48], [206, 106], [230, 99], [196, 35], [157, 8]],
     [[69, 17], [134, 42], [208, 99], [220, 96], [178, 39], [130, 23]], 39, 24),

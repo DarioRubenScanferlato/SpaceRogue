@@ -24,3 +24,11 @@ Read the current AGENTS.md and docs/tracker/README.md. Use the owner's first wor
 - Immediately record the correct final status, progress, checks, remaining work and any needs from the owner. Close the cost row, run the cost command and rerun tests per AGENTS.md. Verify the saved status. If time alone interrupts work, return it to `todo` with precise resume notes and test results. Reserve `blocked` for actual blockers.
 - In timed mode, repeat the full review and selection process after every task, including blocked tasks. If none are eligible, wait up to one minute or the remaining time, then rescan for owner updates. In single-task mode report an empty queue immediately. Stop on cancellation. At the deadline finish bookkeeping without starting new work.
 - Report task IDs, statuses, propagated requirements, checks, elapsed time and outstanding decisions. Never claim time spent or work completed without verifying it.
+
+## Usage-based runs and shared checkouts
+
+For a percentage stop, check the active provider's current usage for the requested window before claiming each task and during long work. Use the percentage **used**. At the threshold finish the current task and bookkeeping, then stop. Never estimate from elapsed time, cost, context size or another provider's quota. If the meter is unavailable or stale, report that before claiming further work.
+
+Claude Code and Codex share this skill and the owner's tracker. Check the live task, progress log, working tree and open cost intervals even after a clean scan. Never close another active agent's interval or reimplement work already present. Preserve concurrent edits. At handoff include the task ID, status, checks and any remaining step in the tracker.
+
+Before setting `in_review`, follow the Review cards section of docs/tracker/README.md. Put the summary, questions and evidence in the task itself. Check rendered screenshots in My queue.

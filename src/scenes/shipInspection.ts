@@ -30,7 +30,7 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
   label(18, 44, design.description.split("•")[0]!.trim().toUpperCase(), 12, colors.mutedText);
   label(344, 44, `DECK    ${free} FREE  /  ${cells.length} CELLS`, 12, colors.mutedText);
   panel.add(scene.add.image(170, 155, hullTexture(scene, design)).setScale(4));
-  const cell = 32;
+  const cell = Math.min(32, Math.floor(166 / design.grid.length));
   const left = 486 - Math.max(...design.grid.map(row => row.length)) * cell / 2;
   const top = 155 - design.grid.length * cell / 2;
   for (const at of cells) {
@@ -51,7 +51,7 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
     const x = left + r.x * cell, y = top + r.y * cell;
     panel.add(scene.add.rectangle(x, y, cell - 2, cell - 2, 0, 0).setOrigin(0).setStrokeStyle(2, colors.cost));
     if (!installed.some(m => coveredCells(m).some(c => c.x === r.x && c.y === r.y))) {
-      label(x + 10, y + 5, r.type === "weapon" ? "W" : "T", 16, "#ffd76a");
+      label(x + cell / 2, y + cell / 2, r.type === "weapon" ? "W" : "T", Math.min(16, cell - 3), "#ffd76a").setOrigin(0.5);
     }
   }
   label(18, 256, `INSTALLED    ${installed.length}`, 12, colors.mutedText);

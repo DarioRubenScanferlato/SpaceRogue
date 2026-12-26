@@ -26,6 +26,8 @@ import {
 import { drawShipStatus } from "./shipStatus";
 import { drawBackground, goodTexture, instrumentTexture, moduleTexture, itemTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
+import { generatedNozzles } from "./art/generatedShip";
+import { fly, type Flight } from "./flight";
 import { describeEffect, moduleNotes, moduleStats } from "./stats";
 import { colors, moduleStyles } from "./theme";
 import { addButton, addShape, addStatBars, addText } from "./ui";
@@ -78,6 +80,7 @@ export class PortScene extends Scene {
   }
 
   create(): void {
+    this.input.enabled = true;
     const { stage } = this.view.run;
     if (stage.name !== "bonus" && stage.name !== "port" && stage.name !== "rest") throw new Error("The ship isn't docked");
     const kind = currentNode(this.view.run).kind;
@@ -85,7 +88,7 @@ export class PortScene extends Scene {
 
     if (stage.name !== "rest") drawBackground(this, kind === "shop" ? "shop" : "port", this.view.run);
     addText(this, 24, 18, title, 26);
-    drawShipStatus(this, this.view.run);
+    drawShipStatus(this, this.view.run, (run) => this.show({ run }));
     this.fitGrid(stage.ship, stage.name === "port" ? stage.freeCells : 0);
     this.drawShip(stage.ship);
     if (stage.name === "bonus") {
@@ -336,7 +339,7 @@ export class PortScene extends Scene {
 
   private drawBonuses(bonuses: Bonus[]): void {
     const act = this.view.run.act ?? 1;
-    addText(this, shopLeft, 80, act > 1 ? `Act ${act} • Choose one boss reward` : "Choose one free bonus", 22);
+    addText(this, shopLeft, 80, act > 1 ? `Act ${act} • Choose one act reward` : "Choose one free bonus", 22);
     bonuses.forEach((bonus, index) => {
       const x = columns[index] ?? shopLeft;
       const take: RunAction = { type: "takeBonus", index };
@@ -345,8 +348,8 @@ export class PortScene extends Scene {
         this.drawModule(x, 130, bonus.module);
       } else {
         const { title, detail } = describeBonus(bonus);
-        addText(this, x + 12, 130, title, 19);
-        addText(this, x + 12, 166, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
+        const heading = addText(this, x + 12, 130, title, 19).setWordWrapWidth(columnWidth - 24);
+        addText(this, x + 12, heading.y + heading.height + 10, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
       }
       addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 }, "Take this", () => this.act(take), true, true);
     });
@@ -626,7 +629,41 @@ export class PortScene extends Scene {
       this.show({ warned: true, message: "No weapon installed: you can't win a battle. Click again to leave anyway." });
       return;
     }
-    this.act(action);
+    if (stage.name === "port" && this.allowed(action)) this.depart(stage.ship, () => this.act(action));
+    else this.act(action);
+  }
+
+  /** The shop closes and the whole station shows while the ship backs off its berth and flies away. */
+  private depart(ship: Ship, done: () => void): void {
+    this.input.enabled = false;
+    this.children.removeAll(true);
+    drawBackground(this, currentNode(this.view.run).kind === "shop" ? "shop" : "port", this.view.run);
+    const { deck } = ship.design;
+    let flight: Flight | undefined;
+    if (deck) {
+      const zoom = 4;
+      const at = { x: 180 + deck.x * zoom, y: 240 + deck.y * zoom, cell: deck.pitch * zoom };
+      drawGrid(this, ship, at.x, at.y, at.cell);
+      const art = { x: at.x - deck.x * zoom, y: at.y - deck.y * zoom, zoom };
+      // The middle of the 76 by 48 hull picture.
+      const centre = { x: art.x + 38 * zoom, y: art.y + 24 * zoom };
+      flight = fly(this, [...this.children.list.slice(1)], centre, art, generatedNozzles(deck.seed));
+    }
+    const started = this.time.now;
+    const seconds = 3.5;
+    const step = () => {
+      const part = Math.min(1, (this.time.now - started) / (seconds * 1000));
+      if (flight) {
+        // It lifts off the berth first, then accelerates off the right of the screen.
+        flight.travel.y = -60 * Math.min(1, part * 3);
+        flight.travel.x = 1500 * Math.max(0, part - 0.25) ** 2 / 0.75 ** 2;
+        flight.update(this.time.now, 1 + 2 * Math.max(0, part - 0.2));
+      }
+      if (part < 1) return;
+      this.events.off("update", step);
+      done();
+    };
+    this.events.on("update", step);
   }
 
   private drawModule(x: number, y: number, module: Module): void {
