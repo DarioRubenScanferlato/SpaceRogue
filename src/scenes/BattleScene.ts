@@ -1,6 +1,7 @@
+import { moduleInspection, onDeck } from "./moduleInspection";
 import { GRID_H, GRID_W } from "../game/hull";
 import { Scene, type GameObjects, type Input } from "phaser";
-import { weaponMetrics, weaponStrip } from "./weaponReadout";
+import { weaponStrip } from "./weaponReadout";
 import { runConfig } from "./runConfig";
 import {
   allocationLimit,
@@ -134,7 +135,6 @@ export class BattleScene extends Scene {
     scope(this, 16, 110, 1248, 158 + this.extra);
     this.drawSky();
     this.drawPlayer(ship, battle);
-    this.enableInspection(ship);
     this.drawEnemy(battle);
     addButton(this, { x: 24, y: 660, width: 150, height: 40 }, "", () => this.toggle());
     this.label("pause", 99, 680, 16).setOrigin(0.5);
@@ -247,35 +247,26 @@ export class BattleScene extends Scene {
     this.redraw();
   }
 
-  private enableInspection(ship: Ship): void {
-    const panel = addText(this, viewport.width / 2, 112, "", 15)
-      .setOrigin(0.5, 0).setDepth(8).setBackgroundColor("#0b2531")
-      .setPadding(16, 12).setWordWrapWidth(420).setLineSpacing(4).setVisible(false);
+  private inspection!: ReturnType<typeof moduleInspection>;
+
+  private enableInspection(ship: Ship, moving: GameObjects.GameObject[]): void {
     const grid = this.playerGrid(ship);
-    const size = grid.cell;
     for (const installed of ship.installed) {
-      const module = moduleOnShip(ship, installed);
-      const show = () => {
-        if (this.stage().battle.outcome) return;
-        const stats = moduleStats(module).filter(stat => stat.label !== "Grid cells")
-          .map(stat => `${stat.label} ${stat.text}`).join("   •   ");
-        const volley = runConfig.laterActs && module.type === "weapon"
-          ? "Per volley   " + weaponMetrics(module).map(m => m.label).join(" · ") : "";
-        panel.setText([module.name, volley, stats, moduleNotes(module)].filter(Boolean).join("\n")).setVisible(true);
-      };
-      const hide = () => panel.setVisible(false);
+      const subject = onDeck(ship, installed, grid);
       const select = () => {
-        if (module.type !== "weapon" || !this.droneIcon || this.stage().battle.outcome) return;
+        if (subject.module.type !== "weapon" || !this.droneIcon || this.stage().battle.outcome) return;
         this.aiming = this.aiming === installed.uid ? undefined : installed.uid;
         this.redraw();
       };
       for (const { x, y } of coveredCells(installed)) {
-        this.add.zone(grid.x + x * size, grid.y + y * size, size, size)
-          .setOrigin(0).setInteractive().on("pointerover", show).on("pointerout", hide).on("pointerdown", select);
+        const zone = this.add.zone(grid.x + x * grid.cell, grid.y + y * grid.cell, grid.cell, grid.cell)
+          .setOrigin(0).setInteractive().on("pointerdown", select);
+        moving.push(zone);
+        this.inspection.bind(zone, subject);
       }
-      this.labels.get(`title${installed.uid}`)?.setInteractive().on("pointerover", show).on("pointerout", hide).on("pointerdown", select);
+      const title = this.labels.get(`title${installed.uid}`);
+      if (title) this.inspection.bind(title.setInteractive().on("pointerdown", select), subject);
     }
-    this.labels.set("inspection", panel);
   }
 
   /** The stretch of the star chart around the ship's place on the route, dimmed behind the fight. */
@@ -307,17 +298,13 @@ export class BattleScene extends Scene {
     this.label("overheat", player.x + player.width - 220, 64, 16, heatColor).setOrigin(1, 0);
     // An extended grid is drawn smaller, to stay above the reactors.
     const { x, y, cell: own } = this.playerGrid(ship);
+    this.inspection = moduleInspection(this, 346, 119, 328);
     const drawn = this.children.list.length;
     const damage = drawGrid(this, ship, x, y, own);
     this.showDamage = (lost) => paintDamage(damage, ship, x, y, own, lost);
     this.flight = undefined;
     const { deck } = ship.design;
-    if (deck) {
-      const zoom = own / deck.pitch;
-      const centre = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
-      const art = { x: x - deck.x * zoom, y: y - deck.y * zoom, zoom };
-      this.flight = fly(this, this.children.list.slice(drawn), centre, art, generatedNozzles(deck.seed));
-    }
+    const moving = [...this.children.list.slice(drawn), this.inspection.edge];
     this.guns.player = ship.design.deck ? player.x + 74 * this.deckScale : player.x + cell + gridWidth(ship) * own + (hullMargin.right * own) / cell;
     this.centres.player = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
 
@@ -357,6 +344,13 @@ export class BattleScene extends Scene {
       const does = shop.job === "repair" ? "restores hull" : "makes ammo";
       this.drawPowered(shop, above + index, `${shop.name}, ${does}`);
     });
+    this.enableInspection(ship, moving);
+    if (deck) {
+      const zoom = own / deck.pitch;
+      const centre = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
+      const art = { x: x - deck.x * zoom, y: y - deck.y * zoom, zoom };
+      this.flight = fly(this, moving, centre, art, generatedNozzles(deck.seed));
+    }
   }
 
   private look(reactorUid: number | undefined): void {
@@ -717,7 +711,8 @@ export class BattleScene extends Scene {
     this.finished = true;
     const outcome = battle.outcome!;
     const lost = outcome === "lost";
-    this.labels.get("inspection")?.setVisible(false);
+    this.inspection.hide();
+    this.inspection.card.setActive(false);
     if (outcome === "draw") return this.showResult(outcome);
     const wreck = lost ? this.centres.player : this.centres.enemy;
     explode(this, wreck.x, wreck.y);

@@ -1,5 +1,6 @@
+import { moduleInspection, onDeck, outline } from "./moduleInspection";
 import { Scene, type GameObjects } from "phaser";
-import { weaponMetrics, weaponStrip } from "./weaponReadout";
+import { weaponStrip } from "./weaponReadout";
 import { runConfig } from "./runConfig";
 import { powerUp } from "../game/battle";
 import { blueprintCost, purchaseDestination, salePrice, sellPrice, type Bonus, type Offer } from "../game/port";
@@ -26,6 +27,7 @@ import {
 import { drawShipStatus } from "./shipStatus";
 import { drawBackground, goodTexture, instrumentTexture, moduleTexture, itemTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
+import { cellPixels } from "./art/modules";
 import { generatedNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
 import { describeEffect, moduleNotes, moduleStats } from "./stats";
@@ -43,6 +45,7 @@ interface PortData {
   /** The turn the selected module will be placed with. */
   rotation?: Rotation;
   message?: string;
+  pinnedOffer?: number;
   packedPage?: number;
   inventoryPage?: number;
   tab?: "outfit" | "cargo";
@@ -57,6 +60,7 @@ export class PortScene extends Scene {
   private view!: PortData;
   private ghost!: GameObjects.Graphics;
   /** Where the grid is drawn. It shrinks and makes a margin while cells are being added. */
+  private modules!: ReturnType<typeof moduleInspection>;
   private inspector?: GameObjects.Text;
   private grid = { ...gridArea };
 
@@ -72,6 +76,7 @@ export class PortScene extends Scene {
       rotation: data.rotation,
       message: data.message,
       tab: data.tab,
+      pinnedOffer: data.pinnedOffer,
       packedPage: data.packedPage,
       inventoryPage: data.inventoryPage,
       warned: data.warned,
@@ -90,6 +95,7 @@ export class PortScene extends Scene {
     addText(this, 24, 18, title, 26);
     drawShipStatus(this, this.view.run, (run) => this.show({ run }));
     this.fitGrid(stage.ship, stage.name === "port" ? stage.freeCells : 0);
+    this.modules = moduleInspection(this, 16, 354, 418, 22, this.view.selected !== undefined);
     this.drawShip(stage.ship);
     if (stage.name === "bonus") {
       this.drawBonuses(stage.bonuses);
@@ -131,7 +137,7 @@ export class PortScene extends Scene {
   }
 
   private show(changes: Partial<PortData>): void {
-    this.scene.restart({ ...this.view, message: undefined, abandoning: undefined, ...changes });
+    this.scene.restart({ ...this.view, pinnedOffer: undefined, message: undefined, abandoning: undefined, ...changes });
   }
 
   private select(owned: OwnedModule): void {
@@ -162,7 +168,7 @@ export class PortScene extends Scene {
     const { run, selected } = this.view;
     const editable = run.stage.name === "port" || run.stage.name === "rest";
     const { x, y, cell } = this.grid;
-    drawGrid(this, ship, x, y, cell, selected, reactorTags(ship));
+    drawGrid(this, ship, x, y, cell, reactorTags(ship));
     const adding = run.stage.name === "port" && run.stage.freeCells > 0;
     if (adding) this.drawSpots(ship);
     if (ship.design.reserved) {
@@ -175,12 +181,13 @@ export class PortScene extends Scene {
         .zone(x + at.x * cell, y + at.y * cell, cell, cell)
         .setOrigin(0)
         .setInteractive({ useHandCursor: editable });
-      if (!editable) continue;
       const occupant = ship.installed.find((installed) =>
         cellsAt(installed.module, installed.x, installed.y, installed.rotation).some(
           (covered) => covered.x === at.x && covered.y === at.y,
         ),
       );
+      if (occupant) this.modules.bind(zone, onDeck(ship, occupant, this.grid));
+      if (!editable) continue;
       // Clicking a cell picks up its module. Any other cell places the selected one there.
       if (occupant && occupant.uid !== selected) {
         zone.on("pointerdown", () => this.select(occupant));
@@ -198,6 +205,15 @@ export class PortScene extends Scene {
 
     this.drawStowed(ship, editable);
     this.drawSelected(ship, chosen, editable);
+    if (chosen) {
+      // The selection panel already shows effective stats and the next upgrade.
+      const here = ship.installed.find(i => i.uid === chosen.uid);
+      if (here) outline(this.add.graphics().setDepth(2), onDeck(ship, here, this.grid));
+      this.input.on("pointerdown", (pointer: { x: number; y: number }, over: GameObjects.GameObject[]) => {
+        if (over.length || (pointer.x >= 16 && pointer.x <= 434 && pointer.y >= 354 && pointer.y <= 706)) return;
+        this.show({ selected: undefined, rotation: undefined });
+      });
+    }
   }
 
   /** Sizes the grid to the room there is, above the removed modules. */
@@ -245,7 +261,8 @@ export class PortScene extends Scene {
     ship.stowed.slice(page * 9, page * 9 + 9).forEach((owned, index) => {
       const area = { x: x + 4, y: 406 + index * 29, width: 124, height: 26 };
       const label = owned.uid === this.view.selected ? `> ${owned.module.name}` : owned.module.name;
-      addButton(this, area, label, () => editable && this.select(owned), editable);
+      const button = addButton(this, area, label, () => editable && this.select(owned), editable);
+      this.modules.bind(button, { module: moduleOnShip(ship, owned), cells: [] });
     });
     if (pages > 1) {
       addButton(this, { x: x + 4, y: 672, width: 124, height: 26 }, `Next  ${page + 1}/${pages}`,
@@ -259,7 +276,7 @@ export class PortScene extends Scene {
     this.add.rectangle(16, top - 8, 418, 352, colors.panel).setOrigin(0).setDepth(-1);
     if (!chosen) {
       const can = run.stage.name === "rest" ? "move it or turn it" : "move it, turn it, sell it or upgrade it";
-      const hint = editable ? `Click a module to see its numbers, ${can}.` : "Take your free bonus to start shopping.";
+      const hint = editable ? `Hover for stats. Click to pin a module and ${can}.` : "Take your free bonus to start shopping.";
       addText(this, 28, top, hint, 15, colors.mutedText).setWordWrapWidth(390);
       return;
     }
@@ -268,7 +285,7 @@ export class PortScene extends Scene {
     const times = ["", " (upgraded)", " (upgraded twice)"][chosen.upgrades] ?? ` (upgraded ${chosen.upgrades} times)`;
     const name = `${chosen.module.name}${times}`;
     addText(this, 28, top, name, 19);
-    addText(this, 28, top + 26, style.label, 14, colors.mutedText);
+    addText(this, 28, top + 26, style.label.toUpperCase() + "   •   PINNED", 14, "#" + style.color.toString(16));
     addShape(this, 422, top, chosen.module, 32, this.view.rotation);
 
     const current = moduleOnShip(ship, chosen);
@@ -380,6 +397,7 @@ export class PortScene extends Scene {
   /** The selected module panel doubles as the offer inspector while hovering. */
   private inspect(target: GameObjects.Rectangle, title: string, lines: string[]): void {
     target.on("pointerover", () => {
+      if (this.modules.pinned || this.view.selected !== undefined) return;
       this.inspector?.destroy();
       this.inspector = addText(this, 16, 354, [title, "", ...lines].join("\n"), 16)
         .setBackgroundColor("#0b2531").setPadding(18, 14).setLineSpacing(5)
@@ -418,12 +436,15 @@ export class PortScene extends Scene {
       } else if (destination?.kind === "cargo") {
         addText(this, x + columnWidth / 2, 308, `Uses ${destination.space} cargo`, 14, colors.mutedText).setOrigin(0.5);
       }
-      const details = moduleStats(module).map(stat => `${stat.label}   ${stat.text}`);
-      if (readout) details.unshift("Per volley   " + weaponMetrics(module).map(m => m.label).join(" · "));
-      const notes = moduleNotes(module);
-      if (notes) details.push(notes);
-      if (destination?.kind === "grid") details.push("Installs on an open grid space.");
-      for (const target of [frame, button]) this.inspect(target, module.name, details);
+      const subject = {
+        module, cells: cellsOf(module.shape),
+        grid: { x: art.x - art.displayWidth / 2, y: art.y - art.displayHeight / 2, cell: cellPixels * art.scaleX },
+        note: destination?.kind === "grid" ? "Installs on an open grid space." : undefined,
+      };
+      for (const target of [frame, button]) this.modules.bind(target, subject);
+      if (this.view.pinnedOffer === index) this.modules.show(subject, true);
+      if (this.view.selected !== undefined) frame.on("pointerdown", () =>
+        this.show({ selected: undefined, rotation: undefined, pinnedOffer: index }));
     });
 
     addText(this, shopLeft, 392, "Items", 17);

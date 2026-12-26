@@ -35,10 +35,10 @@ export const nodeStyles: Record<NodeKind, { label: string; color: number }> = {
 
 export const moduleStyles: Record<ModuleType, { label: string; color: number }> = {
   reactor: { label: "Reactor", color: 0xffb03a },
-  weapon: { label: "Weapon", color: 0xff6a4e },
-  shield: { label: "Shield", color: 0x6fe3f0 },
+  weapon: { label: "Weapon", color: 0xff414d },
+  shield: { label: "Shield", color: 0x27edff },
   cargoBay: { label: "Cargo bay", color: 0x4aa3e8 },
   thrusters: { label: "Thrusters", color: 0x4fe3b4 },
-  dronePort: { label: "Drone port", color: 0x54dbc7 },
+  dronePort: { label: "Drone port", color: 0xff90ce },
   utility: { label: "Utility", color: 0xad98ef },
 };

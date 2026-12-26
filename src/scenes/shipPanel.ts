@@ -1,3 +1,4 @@
+import { moduleInspection, onDeck } from "./moduleInspection";
 import type { GameObjects, Scene } from "phaser";
 import { Rejected } from "../game/rejected";
 import { applyAction, type RunAction, type RunState } from "../game/run";
@@ -81,19 +82,20 @@ export function openShipPanel(
   const scale = 7;
   const at = deckPosition(ship, 130, 190, scale);
   const origin = deck ? at : { x: 180, y: 220, cell: 40 };
-  drawGrid(scene, ship, origin.x, origin.y, origin.cell, view.selected);
-  if (docked) {
-    for (const cell of cellsOf(ship.design.grid)) {
-      const here = ship.installed.find((owned) => coveredCells(owned).some((c) => c.x === cell.x && c.y === cell.y));
-      scene.add.zone(origin.x + cell.x * origin.cell, origin.y + cell.y * origin.cell, origin.cell, origin.cell)
-        .setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-          if (here && here.uid !== view.selected) redraw({ selected: here.uid, rotation: here.rotation });
-          else if (chosen) {
-            const action = { type: "placeModule", uid: chosen.uid, x: cell.x, y: cell.y, rotation: view.rotation ?? 0 } as const;
-            act(action);
-          }
-        });
-    }
+  drawGrid(scene, ship, origin.x, origin.y, origin.cell);
+  const inspect = moduleInspection(scene, 690, 147, 460, 42);
+  for (const cell of cellsOf(ship.design.grid)) {
+    const here = ship.installed.find((owned) => coveredCells(owned).some((c) => c.x === cell.x && c.y === cell.y));
+    const zone = scene.add.zone(origin.x + cell.x * origin.cell, origin.y + cell.y * origin.cell, origin.cell, origin.cell)
+      .setOrigin(0).setInteractive({ useHandCursor: !!here || docked });
+    if (here) inspect.bind(zone, onDeck(ship, here, origin));
+    if (docked) zone.on("pointerdown", () => {
+      if (here && here.uid !== view.selected) redraw({ selected: here.uid, rotation: here.rotation });
+      else if (chosen) {
+        const action = { type: "placeModule", uid: chosen.uid, x: cell.x, y: cell.y, rotation: view.rotation ?? 0 } as const;
+        act(action);
+      }
+    });
   }
   if (chosen) {
     addText(scene, 124, 520, `${chosen.module.name} selected. The clicked cell is its top left.`, 15);
@@ -148,5 +150,9 @@ export function openShipPanel(
 
   parts = scene.children.list.slice(before);
   for (const part of parts) (part as unknown as { setDepth(depth: number): void }).setDepth(40);
+  inspect.card.setDepth(42);
+  inspect.edge.setDepth(41);
+  const selected = ship.installed.find(item => item.uid === view.selected);
+  if (selected) inspect.show(onDeck(ship, selected, origin), true);
   return shut;
 }

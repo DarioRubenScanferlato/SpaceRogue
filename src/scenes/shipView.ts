@@ -21,7 +21,6 @@ export function drawGrid(
   left: number,
   top: number,
   cell: number,
-  selected?: number,
   /** Text to put on a module, by uid. */
   tags?: ReadonlyMap<number, string>,
 ) {
@@ -56,13 +55,6 @@ export function drawGrid(
     if (!ship.installed.some(m => coveredCells(m).some(c => c.x === r.x && c.y === r.y))) {
       addText(scene, x + cell / 2, y + cell / 2, r.type === "weapon" ? "W" : "T",
         Math.min(16, cell - 3), "#ffd76a").setOrigin(0.5);
-    }
-  }
-  const outlines = scene.add.graphics();
-  for (const installed of ship.installed) {
-    if (installed.uid !== selected) continue;
-    for (const at of coveredCells(installed)) {
-      outlines.lineStyle(3, colors.route).strokeRect(left + at.x * cell + 2, top + at.y * cell + 2, cell - 4, cell - 4);
     }
   }
   for (const installed of ship.installed) tag(scene, installed, left, top, cell, tags?.get(installed.uid));

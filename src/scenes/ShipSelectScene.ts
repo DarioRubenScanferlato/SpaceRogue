@@ -1,3 +1,4 @@
+import { moduleInspection, onDeck } from "./moduleInspection";
 import { describeEffect } from "./stats";
 import { Scene, type GameObjects } from "phaser";
 import { runConfig } from "./runConfig";
@@ -86,18 +87,20 @@ export class ShipSelectScene extends Scene {
       .setOrigin(0)
       .setStrokeStyle(2, colors.connection)
       .setInteractive({ useHandCursor: true });
-    background.on("pointerover", () => {
+    const preview = () => {
       exterior.setVisible(false);
       compare(true);
       background.setStrokeStyle(3, colors.route);
       this.showStatus(this.picked(ship), true);
-    });
-    background.on("pointerout", () => {
-      exterior.setVisible(true);
+    };
+    background.on("pointerover", preview);
+    const leave = () => {
+      if (!inspect.pinned) exterior.setVisible(true);
       compare(false);
       background.setStrokeStyle(2, colors.connection);
       this.showStatus(this.run);
-    });
+    };
+    background.on("pointerout", leave);
     background.on("pointerdown", () => this.pick(ship));
 
     scope(this, x + 12, y + 71, card.width - 24, 188);
@@ -109,6 +112,18 @@ export class ShipSelectScene extends Scene {
     const deck = deckPosition(ship, left, top, 4);
     drawGrid(this, ship, deck.x, deck.y, deck.cell);
     const exterior = this.add.image(left, top, hullTexture(this, ship.design)).setOrigin(0).setScale(4);
+    const inspect = moduleInspection(this, x + 12, 405, card.width - 24);
+    for (const item of ship.installed) {
+      const subject = onDeck(ship, item, deck);
+      for (const cell of subject.cells) {
+        const zone = this.add.zone(deck.x + cell.x * deck.cell, deck.y + cell.y * deck.cell, deck.cell, deck.cell)
+          .setOrigin(0).setInteractive().on("pointerover", preview).on("pointerout", leave);
+        inspect.bind(zone, subject);
+      }
+    }
+    this.input.on("pointerdown", (pointer: { x: number; y: number }) => {
+      if (!inspect.pinned && (pointer.x < x || pointer.x > x + card.width || pointer.y < y || pointer.y > y + card.height)) exterior.setVisible(true);
+    });
     addText(this, x + card.width - 18, y + 49, "Hover for deck", 13, "#8cc9da").setOrigin(1, 0);
     if (ship.design.reserved) {
       addText(this, x + card.width / 2, y + 389, "Reserved   " + reservationLabel(ship), 14, "#ffd76a").setOrigin(0.5);

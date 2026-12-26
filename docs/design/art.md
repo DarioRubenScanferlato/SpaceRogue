@@ -45,6 +45,12 @@ From T72. The [T114 comparison](../tracker/tasks/T114-redraw-sprites.md) shows t
 - The brown, red and purple enemies don't look like ships: the shapes are bad and the guns too big.
 - The last picture on the task is bad. Don't draw like that.
 
+## Module inspection (T173)
+
+Hover a module to see its current statistics and the perimeter of its occupied cells. Weapons use red and shields use cyan. Reactors use amber, cargo bays blue, thrusters green, drone ports pink and utilities violet. Keep the module type in text too.
+
+Clicking a hover target pins its details until an outside click. Moving across another target must leave pinned details intact. Clicking another target can switch the pin. Apply this interaction to blueprint, mechanic, item and consumable hover details as those views are added (T174–T177). Keep purchases on their own controls.
+
 ## The art in the game
 
 Player hulls bridge gaps between rows. Dark sockets mark the playable cells. The armour follows the outer edges of the grid, so extending the grid also changes the hull.
@@ -154,5 +160,6 @@ Match the tool’s cream text on petrol blue, mint meters, amber primary actions
 ## Enemies, damage and stations
 
 - **D43:** Enemies are themed by faction, with shared colour and shapes and different classes and strengths. Generation picks a faction, then builds a ship from that faction's rules.
+- **T171** Enemy ships should match the player ships’ pixel scale, colours, shading and mechanical detail when seen together in battle. The generators may differ.
 - **D44:** Visible damage on generated hulls is approved.
 - **D45:** Stations get the proposed scenery. On leaving a port, hide the shop interface and show the full station for 3 to 5 seconds while the ship undocks and flies off screen.

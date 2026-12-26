@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add Task"
+  short_description: "Create SpaceRogue tasks in the project tracker"
+  default_prompt: "Use $add-task to add a beta task with clear acceptance criteria."
