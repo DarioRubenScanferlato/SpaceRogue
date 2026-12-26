@@ -1,3 +1,6 @@
+import { GRID_H, GRID_W } from "../../game/hull";
+import { PALETTES } from "./shipPalettes";
+import { generateEnemy } from "../../game/variants";
 import { describe, expect, it } from "vitest";
 import { dreadnought, enemies } from "../../content/enemies";
 import { events } from "../../content/events";
@@ -134,4 +137,26 @@ describe("shots", () => {
       new Set(["beam", "slug", "needles", "lance", "flare", "ring"]),
     );
   });
+});
+
+it("replays fleet pixels and varies the silhouette within each family", () => {
+  for (const base of betaRun.laterActs![0]!.enemies) {
+    if (!generateEnemy(base, 1).frame) continue;
+    const masks = new Set<string>();
+    for (const seed of [1, 2, 3, 4]) {
+      const sprite = enemySprite(generateEnemy(base, seed));
+      expect([sprite.width, sprite.height]).toEqual([GRID_W, GRID_H]);
+      const colors = new Set(sprite.data.filter(pixel => pixel !== null));
+      expect(colors.size).toBeGreaterThan(6);
+      expect(PALETTES.some(p => {
+        const paints = new Set(Object.values(p.c).map(color => color.slice(1)));
+        return [...colors].every(color => paints.has(color));
+      })).toBe(true);
+      // The weapon muzzle faces left, toward the player.
+      expect([0, 3].some(d => get(sprite, 1, GRID_H / 2 + d))).toBe(true);
+      expect(picture(enemySprite(generateEnemy(base, seed))) === picture(sprite)).toBe(true);
+      masks.add(sprite.data.map(pixel => pixel ? "#" : ".").join(""));
+    }
+    expect(masks.size, base.name).toBeGreaterThan(2);
+  }
 });

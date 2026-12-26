@@ -1,4 +1,4 @@
-import type { EnemyBuild } from "./variants";
+import type { EnemyBuild, FleetFrame } from "./variants";
 import type { NonEmpty } from "./run";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
@@ -70,6 +70,7 @@ export interface Enemy {
   builds?: NonEmpty<EnemyBuild>;
   /** Which of them this is. */
   build?: string;
+  frame?: FleetFrame;
   rewards: {
     credits: number;
     fuel: number;
@@ -636,8 +637,8 @@ export function createBattle(
     enemy: {
       ...enemy,
       maxHull: enemy.hull,
-      // One energy per second per gun, with one second in reserve.
-      reactor: { energy: enemy.weapons.length, energyCap: enemy.weapons.length, energyPerSecond: enemy.weapons.length },
+      // Every gun starts with one second in reserve.
+      reactor: { energy: enemy.weapons.length, energyCap: enemy.weapons.length, energyPerSecond: enemy.frame?.output ?? enemy.weapons.length },
       ...(enemy.shields && { shieldStatus: { name: "Shields" } }),
       shieldPoints: enemy.shields?.capacity ?? 0,
       shieldCharge: 0,

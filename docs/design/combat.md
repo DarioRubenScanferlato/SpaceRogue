@@ -38,7 +38,11 @@ The rule that combat resolves automatically, with the player only allocating ene
 
 **Versions.** The alpha has energy allocation only. The beta Escape burner charges only while powered. Once full, it lets the ship leave without rewards, keeping damage and supply costs. It cannot bypass the final boss (T46). The beta Goods tab sells the four [approved consumables](../content/items.md#consumables) from D38. Use them during a fight, including while paused. They free cargo space immediately. A refill that would have no effect leaves the item in cargo. Targeting is still planned for beta.
 
-**Enemies have energy.** An enemy has a reactor and energy, like the player. Weapons share output and stored energy equally. An intact reactor sustains the previous firing schedule. For playtesting it stores one second of full demand and runs without player fuel (D27, T93).
+**Procedural enemies (T171, beta playtest).** A battle node draws its existing type at the scheduled rating. A separate seed fixes its class, silhouette and battery. The sensor shows class and type. Scrappers pair the skiff and crawler, Arc pairs the wisp and picket, Pyre pairs the moth and carrier, Corsairs pair the cutter and Act 2 support frigate, and Lancers use the interceptor. Family names and paint are provisional.
+
+Light hulls trade durability for faster attacks. Line ships sit in the middle. Heavy ships have more hull and give up some sustained reactor output. Shield recovery or evasion can also vary. Some weapons split one hit across two barrels. Signature effects, half-hull behavior, loot, elite markers and drone stock stay with the original type. The Wooden frigate, scripted guards, ambushes and bosses keep their earlier behavior.
+
+**Enemies have energy.** An enemy has a reactor and energy, like the player. Weapons share output and stored energy equally. A standard reactor sustains the previous firing schedule. For playtesting it stores one second of full demand and runs without player fuel (D27, T93).
 
 ## Attack warnings
 

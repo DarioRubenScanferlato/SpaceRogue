@@ -1,3 +1,4 @@
+import { fleetSprite } from "./fleet";
 /** The player's hulls and the enemy ships. */
 import type { Enemy } from "../../game/battle";
 import type { ShipDesign } from "../../game/ship";
@@ -297,7 +298,8 @@ const enemies: Record<string, (drawing: readonly string[]) => Pixels> = {
     }),
 };
 
-export function enemySprite(enemy: Pick<Enemy, "id" | "drawing">): Pixels {
+export function enemySprite(enemy: Pick<Enemy, "id" | "drawing" | "frame">): Pixels {
+  if (enemy.frame) return fleetSprite(enemy.frame);
   const draw = enemies[enemy.id];
   if (!draw) throw new Error(`No drawing for ${enemy.id}`);
   return draw(enemy.drawing);

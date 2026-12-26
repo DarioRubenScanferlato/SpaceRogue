@@ -207,9 +207,8 @@ export function shipName(rng: Rng): string {
   return `${a} ${n}-${rng.int(2, 9)}${rng.pick(["A", "B", "X", "R", "K"])}`;
 }
 
-export function pressureHull(seedNum: number) {
+export function pressureHull(seedNum: number, genes = genesFromSeed(seedNum)) {
   const size = new HullRng(seedNum).range(0.68, 0.96);
-  const genes = genesFromSeed(seedNum);
   const dims = new HullRng((seedNum ^ 0x1f2e3d) + Math.round(size * 997) >>> 0);
   const L = Math.round(20 + size * 45 + dims.int(-2, 2));
   const noseX = GRID_W - 3 - dims.int(0, 2);

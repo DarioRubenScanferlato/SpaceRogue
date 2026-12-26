@@ -47,3 +47,56 @@ export function encounterEnemy(enemy: Enemy, encounter: string): Enemy {
   const rng = new Rng(seedOf(`${enemy.id} ${encounter}`));
   return buildEnemy(enemy, rng.pick(enemy.builds));
 }
+
+const factions = {
+  "scrap-skiff": "Scrappers", "ore-crawler": "Scrappers",
+  "static-wisp": "Arc", "bastion-picket": "Arc",
+  "cinder-moth": "Pyre", "pyre-carrier": "Pyre",
+  "corsair-cutter": "Corsairs", "corsair-support": "Corsairs",
+  "lancer-interceptor": "Lancers",
+} as const;
+
+export interface FleetFrame {
+  faction: typeof factions[keyof typeof factions];
+  size: "Light" | "Line" | "Heavy";
+  seed: number;
+  output: number;
+  barrels: number;
+}
+
+/** Roll the chassis and battery separately. A bigger frame buys armour at the cost of sustained power. */
+export function generateEnemy(base: Enemy, seed: number): Enemy {
+  if (!Object.hasOwn(factions, base.id) || base.overdrive) return base;
+  const faction = factions[base.id as keyof typeof factions];
+  const rng = new Rng(seed);
+  const mass = rng.int(-1, 1);
+  const size = mass < 0 ? "Light" : mass > 0 ? "Heavy" : "Line";
+  const output = base.weapons.length - (mass === 1 ? 0.1 : 0);
+  const weapons = base.weapons.map(gun => {
+    if (gun.launch) return gun;
+    // Split only plain even hits. Never multiply a status effect or change the half-hull trigger.
+    const split = gun.damage % 2 === 0 && !gun.overheat && !gun.drain && rng.next() < 0.5;
+    const tempo = rng.int(-1, 1);
+    return {
+      ...gun, damage: split ? gun.damage / 2 : gun.damage, shots: split ? gun.shots * 2 : gun.shots,
+      cooldownSeconds: gun.cooldownSeconds + tempo * 0.5 + (mass === -1 ? -0.5 : 0),
+      ...(gun.followUpSeconds && { followUpSeconds: gun.followUpSeconds - tempo * 0.5 }),
+    };
+  });
+  const barrels = weapons[0]!.shots;
+  const width = Math.min(9, Math.max(5, base.drawing[0]!.length + mass + rng.int(-1, 1)));
+  const height = Math.min(7, Math.max(4, base.drawing.length + mass + rng.int(-1, 1)));
+  const drawing = Array.from({ length: height }, (_, i) => {
+    const distance = Math.abs(i - (height - 1) / 2);
+    const gun = barrels > 1 ? distance >= 1 && distance < 2 : i === Math.floor(height / 2);
+    const inset = Math.min(width - 2, Math.floor(distance * (faction === "Lancers" ? 2 : 1)));
+    return gun ? "WW" + "#".repeat(width - 2) : ".".repeat(inset) + "#".repeat(width - inset);
+  });
+  return {
+    ...base, drawing, weapons, build: `fleet-${seed}`,
+    frame: { faction, size, seed, output, barrels },
+    hull: Math.round(base.hull * (1 + mass * 0.1)),
+    ...(base.shields && { shields: { ...base.shields, restoreSeconds: base.shields.restoreSeconds - mass } }),
+    ...(base.evasion && { evasion: (Math.round(base.evasion * 100) - mass * 5) / 100 }),
+  };
+}

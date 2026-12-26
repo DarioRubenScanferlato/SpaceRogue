@@ -1,7 +1,7 @@
 /** Adapted from the supplied pixel-art-spaceship-generator. Geometry
  * comes from the same pressure hull used for deck placement. */
-import { HullRng as Rng, pressureHull, GRID_W, GRID_H, MID, clamp, hashString } from "../../game/hull";
-import { M, SHADE, PALETTES, materialColor } from "./shipPalettes";
+import { type Genes, HullRng as Rng, pressureHull, GRID_W, GRID_H, MID, clamp, hashString } from "../../game/hull";
+import { type Palette, M, SHADE, PALETTES, materialColor } from "./shipPalettes";
 import { canvas, set, type Pixels } from "./pixels";
 
 export type Thruster = { x: number; y: number; len: number };
@@ -27,8 +27,29 @@ export const generatedSprite = (seed: number): Pixels => build(seed).image;
 /** Where the hull's exhausts are, in the sprite's pixels. */
 export const generatedNozzles = (seed: number): readonly Thruster[] => build(seed).thrust;
 
-function build(seed: number): { image: Pixels; thrust: Thruster[] } {
-  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay } = pressureHull(seed);
+interface FleetArt {
+  genes: Genes;
+  palette: Palette;
+  barrels: number;
+}
+
+export function opponentSprite(seed: number, art: FleetArt): Pixels {
+  const { image } = build(seed, art);
+  // Flip horizontally so overhead lighting stays consistent on both ships.
+  for (let y = 0; y < image.height; y++) {
+    const row = y * image.width;
+    for (let x = 0; x < image.width / 2; x++) {
+      const other = row + image.width - 1 - x;
+      const colour = image.data[other]!;
+      image.data[other] = image.data[row + x]!;
+      image.data[row + x] = colour;
+    }
+  }
+  return image;
+}
+
+function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruster[] } {
+  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay } = pressureHull(seed, fleet?.genes);
   const density = 0.65;
   const g = new Grid(GRID_W, GRID_H);
   const thrust: Thruster[] = [];
@@ -335,7 +356,7 @@ function build(seed: number): { image: Pixels; thrust: Thruster[] } {
 
   // ---- nose probe / antenna mast ------------------------------------
   const junkRng = new Rng((seedNum ^ hashString("greebles" + density.toFixed(2))) >>> 0);
-  if (junkRng.chance(0.55)) {
+  if (!fleet && junkRng.chance(0.55)) {
     const pl = junkRng.int(2, 6);
     for (let i = 1; i <= pl; i++) putSym(noseX + i, 0, M.METAL);
     putSym(noseX + pl + 1, 0, junkRng.chance(0.5) ? M.SIGNATURE : M.GLOW);
@@ -568,6 +589,43 @@ function build(seed: number): { image: Pixels; thrust: Thruster[] } {
     }
   }
 
+  // Recessed machinery uses the same eight-pixel pitch as fitted player
+  // modules. Clip to the actual keel, especially on narrow interceptors.
+  if (fleet) {
+    const start = tailX + Math.floor((bodyLen - 24) / 2);
+    for (let i = 0; i < 24; i++) {
+      const x = start + i;
+      const col = i % 8;
+      const depth = Math.min(3, hullHW[x]! - 2);
+      for (let d = 0; d <= depth; d++) {
+        const rim = col === 0 || col === 7 || d === depth;
+        if (rim) {
+          putSym(x, d, SHADE.DEEP);
+          if (col !== 7) g.set(x, MID - 1 - d, SHADE.LIGHT);
+        } else {
+          putSym(x, d, M.MECH);
+          if (i < 8 && col % 2 && d < 2) putSym(x, d, M.METAL);
+          if (i >= 8 && i < 16) {
+            if (col >= 2 && col <= 5 && d < 2) putSym(x, d, M.TRIM);
+            if ((col === 3 || col === 4) && !d) putSym(x, d, M.GLOW);
+          }
+          if (i >= 16 && d === (fleet.barrels > 1 ? 1 : 0)) putSym(x, d, M.METAL);
+        }
+      }
+    }
+  }
+
+  // Mount the battery into the bow before outlining it. Paired barrels
+  // share an armoured yoke so narrow noses can carry them too.
+  if (fleet) {
+    const d = fleet.barrels > 1 ? 3 : 0;
+    rectSym(noseX - 7, noseX - 4, 0, d + 1, M.MECH);
+    rectSym(noseX - 6, noseX - 5, 0, d + 1, M.ACCENT);
+    rectSym(noseX - 7, GRID_W - 2, d, d, M.METAL);
+    putSym(noseX - 3, d, M.TRIM);
+    putSym(GRID_W - 2, d, M.GLOW);
+  }
+
   // ---- silhouette outline -------------------------------------------
   {
     const marks: number[] = [];
@@ -582,7 +640,7 @@ function build(seed: number): { image: Pixels; thrust: Thruster[] } {
     for (const i of marks) g.data[i] = M.OUTLINE;
   }
 
-  const palette = PALETTES[seedNum % PALETTES.length]!;
+  const palette = fleet?.palette ?? PALETTES[seedNum % PALETTES.length]!;
   const image = canvas(GRID_W, GRID_H);
   const colors = new Map<number, string>();
   g.data.forEach((mat, i) => {

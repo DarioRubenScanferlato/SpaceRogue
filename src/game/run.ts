@@ -207,7 +207,11 @@ function populateMap(config: ActConfig, layout: MapConfig, map: RunMap, rng: Rng
   let layer = -1;
   let parallel: string[] = [];
   for (const node of Object.values(map)) {
-    if (node.kind === "battle") node.encounter = drawEnemy(config, node, rng).id;
+    if (node.kind === "battle") {
+      node.encounter = drawEnemy(config, node, rng).id;
+      // Fork without advancing the map stream or changing subsequent encounters.
+      if (layout.proceduralEnemies) node.enemySeed = new Rng(rng.state ^ 0x171).int(0, 0xffffffff);
+    }
     if (node.kind !== "event") continue;
     if (node.layer !== layer) {
       layer = node.layer;

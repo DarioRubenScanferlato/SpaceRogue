@@ -25,7 +25,7 @@ export class ShipSelectScene extends Scene {
   create(): void {
     // A fresh run replaces every generated hull in the shared texture cache.
     for (const key of this.textures.getTextureKeys()) {
-      if (key.startsWith("hull:ship-") || key.startsWith("fitted:")) this.textures.remove(key);
+      if (key.startsWith("hull:ship-") || key.startsWith("fitted:") || key.startsWith("enemy:")) this.textures.remove(key);
     }
     this.run = createRun(runConfig, Date.now());
     const { stage } = this.run;

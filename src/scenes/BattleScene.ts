@@ -1,3 +1,4 @@
+import { GRID_H, GRID_W } from "../game/hull";
 import { Scene, type GameObjects, type Input } from "phaser";
 import { weaponMetrics, weaponStrip } from "./weaponReadout";
 import { runConfig } from "./runConfig";
@@ -436,23 +437,29 @@ export class BattleScene extends Scene {
     addText(this, enemy.x, 62, `${name}, challenge ${challenge}`, 19);
     this.label("enemyHull", enemy.x + enemy.width, 64, 16).setOrigin(1, 0);
     this.label("enemyHeat", enemy.x + enemy.width - 220, 64, 16, heatColor).setOrigin(1, 0);
-    const { drawing } = battle.enemy;
-    const enemyCell = Math.min(this.extra >= 56 ? 44 : cell, Math.floor((144 + this.extra) / drawing.length));
+    const { drawing, frame } = battle.enemy;
+    const room = 144 + this.extra;
+    const zoom = frame
+      ? Math.min({ Light: 3, Line: 4, Heavy: 5 }[frame.size], Math.floor(room / GRID_H))
+      : Math.min(this.extra >= 56 ? 44 : cell, Math.floor(room / drawing.length)) / cell;
+    const height = (frame ? GRID_H : drawing.length * cell) * zoom;
+    const width = (frame ? GRID_W : Math.max(...drawing.map(row => row.length)) * cell) * zoom;
     const middle = 189 + this.extra / 2;
-    const top = middle - drawing.length * enemyCell / 2;
-    this.guns.enemy = enemy.x + enemy.width - Math.max(...drawing.map((row) => row.length)) * enemyCell;
-    drawEnemyShip(this, battle.enemy, this.guns.enemy, top, enemyCell);
+    const top = middle - height / 2;
+    this.guns.enemy = enemy.x + enemy.width - width;
+    drawEnemyShip(this, battle.enemy, this.guns.enemy, top, zoom);
     this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: middle };
     if (weapons.some(w => w.launch)) {
       this.droneIcon = this.add.graphics();
       this.label("droneHull", 764, this.lane + 29, 15, "#ffd76a").setOrigin(0.5);
       this.add.zone(764, this.lane, 130, 73).setInteractive({ useHandCursor: true })
         .on("pointerdown", () => this.aim("drone"));
-      this.add.zone(this.guns.enemy, top, enemy.x + enemy.width - this.guns.enemy, drawing.length * enemyCell)
+      this.add.zone(this.guns.enemy, top, enemy.x + enemy.width - this.guns.enemy, height)
         .setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", () => this.aim("hull"));
     }
     const { plating, evasion } = battle.enemy;
     const defences = [
+      ...(frame ? [`${frame.faction} • ${frame.size}`] : []),
       ...(plating ? [`Plating ${plating}: takes ${plating} off each hit`] : []),
       ...(evasion ? [`Evasion ${Math.round(evasion * 100)}%`] : []),
     ];

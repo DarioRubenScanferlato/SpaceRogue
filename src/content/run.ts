@@ -70,7 +70,7 @@ function laterAct(act: 2 | 3): ActConfig {
 export const betaRun: RunConfig = {
   laterActs: [laterAct(2), laterAct(3)],
   ...defaultRun,
-  map: { ...defaultRun.map, stationRoutes: true },
+  map: { ...defaultRun.map, stationRoutes: true, proceduralEnemies: true },
   events: betaEvents,
   spreadWeaponPower: true,
   starterItems: true,

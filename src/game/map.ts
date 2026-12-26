@@ -15,6 +15,7 @@ export interface MapNode {
   layer: number;
   /** What waits here: an enemy's id at a battle, an event's id at an event. Chosen when the run starts. */
   encounter?: string;
+  enemySeed?: number;
   /** Visible even without a sensor. */
   elite?: boolean;
   lane?: Lane;
@@ -30,6 +31,7 @@ export interface Range {
 
 export interface MapConfig {
   stationRoutes?: boolean;
+  proceduralEnemies?: boolean;
   /** Layers between the start and the boss. */
   encounterLayers: number;
   nodesPerLayer: Range;

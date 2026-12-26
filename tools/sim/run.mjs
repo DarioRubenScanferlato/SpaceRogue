@@ -5,7 +5,10 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 try {
   const { report } = await server.ssrLoadModule("/tools/sim/report.ts");
   const { runReport, routeReport } = await server.ssrLoadModule("/tools/sim/runs.ts");
-  if (process.argv.includes("--openings")) {
+  if (process.argv.includes("--fleets")) {
+    const { fleetReport } = await server.ssrLoadModule("/tools/sim/fleets.ts");
+    console.log(fleetReport());
+  } else if (process.argv.includes("--openings")) {
     const { openingReport } = await server.ssrLoadModule("/tools/sim/openings.ts");
     console.log(openingReport());
   } else if (process.argv.includes("--modules")) {

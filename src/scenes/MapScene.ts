@@ -1,3 +1,4 @@
+import { generateEnemy } from "../game/variants";
 import { chartTexture, markerTexture } from "./art/textures";
 import { Scene, type GameObjects, type Input } from "phaser";
 import { lanes, type MapNode } from "../game/map";
@@ -215,9 +216,11 @@ export class MapScene extends Scene {
   private drawScans(positions: Map<string, Point>): void {
     for (const id of scannedNodes(this.run)) {
       const { x, y } = positions.get(id)!;
-      const { encounter, kind } = this.run.map[id]!;
+      const { encounter, kind, enemySeed } = this.run.map[id]!;
+      const foe = kind === "battle" ? this.actConfig().enemies.find(enemy => enemy.id === encounter) : undefined;
+      const frame = foe && enemySeed !== undefined ? generateEnemy(foe, enemySeed).frame : undefined;
       const found = kind === "battle"
-        ? this.actConfig().enemies.find((enemy) => enemy.id === encounter)!.name
+        ? [frame?.size, foe!.name].filter(Boolean).join(" ")
         : this.actConfig().events.find((event) => event.id === encounter)!.name;
       // Columns are close together, so a long name takes two lines.
       this.addText(x, y + nodeRadius + 24, found, 13)
