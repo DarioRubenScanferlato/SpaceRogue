@@ -1,0 +1,817 @@
+import { Scene, type GameObjects, type Input } from "phaser";
+import { weaponMetrics, weaponStrip } from "./weaponReadout";
+import { runConfig } from "./runConfig";
+import {
+  allocationLimit,
+  allocationStep,
+  energyFlow,
+  evasionOf,
+  maxAllocation,
+  maxShield,
+  shieldPoints,
+  spareRate,
+  enemyShotSeconds,
+  outputRate,
+  stepSeconds,
+  type BattleEvent,
+  type BattleReactor,
+  type BattleState,
+  type BattleDevice,
+  type Charging,
+} from "../game/battle";
+import { Rejected } from "../game/rejected";
+import type { Prize } from "../game/event";
+import { advanceBattle, applyAction, battleReport, currentNode, escapeSecondsLeft, type RunState } from "../game/run";
+import { cargoCapacity, cargoPerModuleCell, cargoUsed, cellsOf, coveredCells, moduleOnShip, type Ship } from "../game/ship";
+import { drawShipStatus } from "./shipStatus";
+import { hullMargin } from "./art/ships";
+import { lookOf } from "./art/shots";
+import { burnPuff, explode, fire } from "./effects";
+import { deckPosition, drawEnemyShip, drawGrid, gridWidth } from "./shipView";
+import { describeEffect, moduleNotes, moduleStats } from "./stats";
+import { colors, moduleStyles, viewport } from "./theme";
+import { addButton, addShape, addText, scope } from "./ui";
+
+function moduleStatus(module?: { slowLeft?: number; stunLeft?: number }): string {
+  return ([["Stun", module?.stunLeft], ["Slow", module?.slowLeft]] as const)
+    .flatMap(([name, left]) => (left ? [`${name} ${(left * stepSeconds).toFixed(1)}s`] : []))
+    .join(" · ");
+}
+
+function limits(reactor: Pick<BattleReactor, "brownouts">): string {
+  return reactor.brownouts ? "Brownout " + reactor.brownouts.map(effect =>
+    `−${effect.reduction}/s ${(effect.left * stepSeconds).toFixed(1)}s`).join("  ") : "";
+}
+
+const player = { x: 24, width: 560 };
+const enemy = { x: 696, width: 560 };
+const shipTop = 136;
+const cell = 32;
+/** Overheat damage and the stacks still on a hull. */
+const heatColor = "#ff7a2f";
+/** The energy sliders, from the left edge of the player's side. */
+const slider = { x: 424, width: 90 };
+/** The height shots cross at. */
+const shotY = 196;
+
+/** Energy a second, without a tail of rounding errors. */
+const amount = (value: number) => String(Math.round(value * 100) / 100);
+const signed = (value: number) => `${value > 0 ? "+" : ""}${amount(value)}`;
+
+/** Shows the fight and sends the player's energy settings. The rules decide everything. */
+export class BattleScene extends Scene {
+  private run!: RunState;
+  private paused = true;
+  private speed = 1;
+  /** Time not yet turned into steps, in seconds. */
+  private waiting = 0;
+  private bars!: GameObjects.Graphics;
+  private labels = new Map<string, GameObjects.Text>();
+  private finished = false;
+  private resultParts: GameObjects.GameObject[] = [];
+  /** The supplies of a reward the player has chosen to leave. */
+  private leaving = new Set<string>();
+  private sorting = false;
+  private discard?: string;
+  private dragCargo?: (x: number) => void;
+  private showStatus!: (run: RunState) => void;
+  /** Where the rows of powered modules are. They move down and close up on a crowded ship. */
+  private weaponTop = 398;
+  private rowHeight = 62;
+  /** The slider being dragged, and the reactor whose balance is being looked at. */
+  private dragged?: number;
+  private hovered?: number;
+  private tooltip!: GameObjects.Graphics;
+  /** The facing edges of the two ships, which shots travel between. */
+  private guns = { player: 0, enemy: 0 };
+  /** The middle of each ship, where it blows up. */
+  private centres = { player: { x: 0, y: 0 }, enemy: { x: 0, y: 0 } };
+  /** Shots drawn so far. */
+  private shots = 0;
+
+  constructor() {
+    super("battle");
+  }
+
+  init(data: { run: RunState }): void {
+    this.run = data.run;
+    this.paused = true;
+    this.speed = 1;
+    this.waiting = 0;
+    this.finished = false;
+    this.labels = new Map();
+    this.resultParts = [];
+    this.leaving = new Set();
+    this.sorting = false;
+    this.discard = undefined;
+    this.dragCargo = undefined;
+    this.dragged = undefined;
+    this.hovered = undefined;
+  }
+
+  create(): void {
+    const { battle, ship } = this.stage();
+    this.weaponTop = Math.max(398, 292 + battle.reactors.length * 46);
+    const rows = battle.weapons.length + battle.shields.length + battle.devices.length + (battle.workshops?.length ?? 0);
+    this.rowHeight = Math.min(62, (652 - this.weaponTop) / Math.max(1, rows));
+    addText(this, 24, 18, "Battle", 26);
+    this.showStatus = drawShipStatus(this, this.run);
+    scope(this, 16, 110, 1248, 158);
+    this.drawPlayer(ship, battle);
+    this.enableInspection(ship);
+    this.drawEnemy(battle);
+    addButton(this, { x: 24, y: 660, width: 150, height: 40 }, "", () => this.toggle());
+    this.label("pause", 99, 680, 16).setOrigin(0.5);
+    addButton(this, { x: 186, y: 660, width: 110, height: 40 }, "", () => this.changeSpeed());
+    this.label("speed", 241, 680, 16).setOrigin(0.5);
+    if (escapeSecondsLeft(this.run) !== undefined) {
+      addButton(this, { x: 310, y: 660, width: 265, height: 40 }, "", () => {
+        if (escapeSecondsLeft(this.run) !== 0) return;
+        this.finished = true;
+        this.scene.start("map", { run: applyAction(runConfig, this.run, { type: "escape" }) });
+      });
+      this.label("escape", 442, 680, 15).setOrigin(0.5);
+    }
+    const supplies = runConfig.port.consumables ?? [];
+    this.label("message", 598, supplies.length ? 635 : 670, 15, "#ffb4b4");
+    this.label("activeChaff", player.x + player.width, 120, 14, "#8fe0b4").setOrigin(1, 0);
+    supplies.forEach(({ id }, index) => {
+      if (!this.run.consumables?.some(c => c.id === id)) return;
+      const x = 598 + index * 166;
+      addButton(this, { x, y: 660, width: 160, height: 40 }, "", () => {
+        if (this.finished) return;
+        try {
+          this.run = applyAction(runConfig, this.run, { type: "useConsumable", id });
+          this.write("message", "");
+          this.redraw();
+        } catch (error) {
+          if (!(error instanceof Rejected)) throw error;
+          this.write("message", error.message);
+        }
+      });
+      this.label(id, x + 80, 680, 14).setOrigin(0.5);
+    });
+    this.bars = this.add.graphics();
+    // Over the rows of modules, which it covers while it shows.
+    this.tooltip = this.add.graphics().setDepth(5);
+    this.label("tooltip", player.x + 56, 0, 14).setDepth(6).setLineSpacing(6);
+    this.input.keyboard?.on("keydown-SPACE", () => this.toggle());
+    this.input.on("pointermove", (pointer: Input.Pointer) => {
+      if (pointer.isDown) this.dragCargo?.(pointer.worldX);
+      if (this.dragged !== undefined && pointer.isDown) this.slide(this.dragged, pointer.worldX);
+    });
+    this.input.on("pointerup", () => {
+      this.dragged = undefined;
+      this.dragCargo = undefined;
+    });
+    this.redraw();
+  }
+
+  override update(_time: number, delta: number): void {
+    if (this.paused || this.finished) return;
+    // A long stall, such as a hidden tab, isn't played back all at once.
+    this.waiting = Math.min(this.waiting + (delta / 1000) * this.speed, 1);
+    const due = Math.floor(this.waiting / stepSeconds);
+    if (due === 0) return;
+    this.waiting -= due * stepSeconds;
+    const { state, events } = advanceBattle(this.run, due);
+    this.run = state;
+    for (const event of events) this.animate(event);
+    this.redraw();
+  }
+
+  private stage() {
+    if (this.run.stage.name !== "battle") throw new Error("There is no battle");
+    return this.run.stage;
+  }
+
+  private label(key: string, x: number, y: number, size: number, color?: string): GameObjects.Text {
+    const text = addText(this, x, y, "", size, color);
+    this.labels.set(key, text);
+    return text;
+  }
+
+  private write(key: string, text: string): void {
+    this.labels.get(key)?.setText(text);
+  }
+
+  private toggle(): void {
+    this.paused = !this.paused;
+    this.redraw();
+  }
+
+  private changeSpeed(): void {
+    this.speed = this.speed === 1 ? 2 : 1;
+    this.redraw();
+  }
+
+  /** Gives a module the energy its slider points at, or as much of it as its reactor has to spare. */
+  private slide(uid: number, pointerX: number): void {
+    const { battle } = this.stage();
+    if (battle.outcome) return;
+    const module = [...battle.weapons, ...battle.shields, ...battle.devices, ...(battle.workshops ?? [])].find((candidate) => candidate.uid === uid)!;
+    const reactor = battle.reactors.find((candidate) => candidate.uid === module.reactorUid)!;
+    const part = Math.max(0, Math.min(1, (pointerX - player.x - slider.x) / slider.width));
+    const asked = Math.round((part * maxAllocation(module)) / allocationStep) * allocationStep;
+    const most = allocationLimit(battle, reactor, module);
+    const given = Math.min(asked, most);
+    const short = `${reactor.name} makes ${outputRate(reactor)} a second. Take energy from another module first`;
+    this.write("message", given < asked ? short : "");
+    if (given === module.allocation) return;
+    try {
+      this.run = applyAction(runConfig, this.run, { type: "allocate", uid, energyPerSecond: given });
+    } catch (error) {
+      if (!(error instanceof Rejected)) throw error;
+      this.write("message", error.message);
+    }
+    this.redraw();
+  }
+
+  private enableInspection(ship: Ship): void {
+    const panel = addText(this, viewport.width / 2, 112, "", 15)
+      .setOrigin(0.5, 0).setDepth(8).setBackgroundColor("#0b2531")
+      .setPadding(16, 12).setWordWrapWidth(420).setLineSpacing(4).setVisible(false);
+    const grid = this.playerGrid(ship);
+    const size = grid.cell;
+    for (const installed of ship.installed) {
+      const module = moduleOnShip(ship, installed);
+      const show = () => {
+        if (this.stage().battle.outcome) return;
+        const stats = moduleStats(module).filter(stat => stat.label !== "Grid cells")
+          .map(stat => `${stat.label} ${stat.text}`).join("   •   ");
+        const volley = runConfig.laterActs && module.type === "weapon"
+          ? "Per volley   " + weaponMetrics(module).map(m => m.label).join(" · ") : "";
+        panel.setText([module.name, volley, stats, moduleNotes(module)].filter(Boolean).join("\n")).setVisible(true);
+      };
+      const hide = () => panel.setVisible(false);
+      for (const { x, y } of coveredCells(installed)) {
+        this.add.zone(grid.x + x * size, grid.y + y * size, size, size)
+          .setOrigin(0).setInteractive().on("pointerover", show).on("pointerout", hide);
+      }
+      this.labels.get(`title${installed.uid}`)?.setInteractive().on("pointerover", show).on("pointerout", hide);
+    }
+    this.labels.set("inspection", panel);
+  }
+
+  private playerGrid(ship: Ship) {
+    return ship.design.deck ? deckPosition(ship, player.x, 116, 3)
+      : { x: player.x + cell, y: shipTop, cell: Math.min(cell, Math.floor(128 / ship.design.grid.length)) };
+  }
+
+  private drawPlayer(ship: Ship, battle: BattleState): void {
+    addText(this, player.x, 62, ship.design.name, 19);
+    this.label("hull", player.x + player.width, 64, 16).setOrigin(1, 0);
+    this.label("overheat", player.x + player.width - 220, 64, 16, heatColor).setOrigin(1, 0);
+    // An extended grid is drawn smaller, to stay above the reactors.
+    const { x, y, cell: own } = this.playerGrid(ship);
+    drawGrid(this, ship, x, y, own);
+    this.guns.player = ship.design.deck ? player.x + 222 : player.x + cell + gridWidth(ship) * own + (hullMargin.right * own) / cell;
+    this.centres.player = { x: x + (gridWidth(ship) * own) / 2, y: y + (ship.design.grid.length * own) / 2 };
+
+    battle.reactors.forEach((reactor, index) => {
+      const y = 286 + index * 46;
+      const several = battle.reactors.length > 1;
+      const name = addText(this, player.x, y, several ? `${index + 1}. ${reactor.name}` : reactor.name, 15);
+      this.label(`limits${reactor.uid}`, player.x, y - 16, 13, heatColor);
+      this.label(`balance${reactor.uid}`, player.x + name.width + 14, y, 15);
+      this.label(`reactor${reactor.uid}`, player.x + player.width, y, 14, colors.mutedText).setOrigin(1, 0);
+      const area = this.add.zone(player.x, y - 4, player.width, 40).setOrigin(0).setInteractive();
+      area.on("pointerover", () => this.look(reactor.uid));
+      area.on("pointerout", () => this.look(undefined));
+    });
+
+    if (!battle.weapons.length && !battle.devices.length && !battle.shields.length && !battle.workshops?.length) addText(this, player.x, this.weaponTop, "No weapon installed", 16, "#ffb4b4");
+    battle.weapons.forEach((weapon, index) => {
+      const shots = weapon.shots > 1 ? ` x ${weapon.shots}` : "";
+      const details = runConfig.laterActs && this.rowHeight >= 60;
+      this.drawPowered(weapon, index, details ? weapon.name : `${weapon.name}, ${weapon.damage}${shots} damage`);
+      if (details) {
+        const part = moduleOnShip(ship, ship.installed.find(m => m.uid === weapon.uid)!);
+        if (part.type === "weapon") weaponStrip(this, player.x, this.weaponTop + 40 + index * this.rowHeight, part);
+      }
+    });
+    battle.shields.forEach((shield, index) => {
+      this.drawPowered(shield, battle.weapons.length + index, shield.name);
+    });
+    battle.devices.forEach((drive, index) => {
+      const row = battle.weapons.length + battle.shields.length + index;
+      const gives = drive.job || drive.drone ? "" : `, ${Math.round(drive.evasion * 100)}% evasion`;
+      const title = `${drive.name}${gives} for ${drive.upkeep} energy a second`;
+      this.drawPowered(drive, row, title);
+    });
+    const above = battle.weapons.length + battle.shields.length + battle.devices.length;
+    (battle.workshops ?? []).forEach((shop, index) => {
+      const does = shop.job === "repair" ? "restores hull" : "makes ammo";
+      this.drawPowered(shop, above + index, `${shop.name}, ${does}`);
+    });
+  }
+
+  private look(reactorUid: number | undefined): void {
+    this.hovered = reactorUid;
+    this.redraw();
+  }
+
+  /** What the reactor under the pointer makes, and what each module draws from it. */
+  private drawTooltip(battle: BattleState): void {
+    const box = this.tooltip.clear();
+    const label = this.labels.get("tooltip")!;
+    const index = battle.reactors.findIndex((reactor) => reactor.uid === this.hovered);
+    const reactor: BattleReactor | undefined = battle.reactors[index];
+    if (!reactor) {
+      label.setText("");
+      return;
+    }
+    const { produced, users, net } = energyFlow(battle, reactor);
+    const idle = net > 0 && reactor.energy >= reactor.energyCap - 1e-9;
+    const lines = [
+      produced > 0 || reactor.brownouts ? `${reactor.name} makes ${produced} a second` : `${reactor.name} has no fuel`,
+      ...users.map((user) => `${user.name} requests ${amount(user.rate)}`),
+      ...(users.length === 0 ? ["Nothing draws on it"] : []),
+      `Balance ${signed(net)} a second${idle ? ", store full" : ""}`,
+      `${amount(outputRate(reactor) - spareRate(battle, reactor))}/s allocated`,
+    ];
+    const y = 286 + index * 46 + 38;
+    label.setText(lines.join("\n")).setY(y + 10);
+    box.fillStyle(colors.panel).fillRect(player.x + 40, y, label.width + 32, label.height + 20);
+    box.lineStyle(1, colors.route).strokeRect(player.x + 40, y, label.width + 32, label.height + 20);
+  }
+
+  private switchOverclock(uid: number): void {
+    const { battle } = this.stage();
+    const mode = battle.shields.find((shield) => shield.uid === uid)?.overclock;
+    if (battle.outcome || !mode) return;
+    this.run = applyAction(runConfig, this.run, { type: "overclock", uid, on: !(mode.pending ?? mode.on) });
+    this.redraw();
+  }
+
+  /** A module's name, its charge, and the slider that gives it energy. */
+  private drawPowered(module: Charging | BattleDevice, row: number, title: string): void {
+    const y = this.weaponTop + row * this.rowHeight;
+    const { reactors } = this.stage().battle;
+    const number = reactors.findIndex((reactor) => reactor.uid === module.reactorUid) + 1;
+    const plug = reactors.length > 1 && (!("energyPerShot" in module) || module.energyPerShot > 0);
+    this.label(`title${module.uid}`, player.x, y, 16).setText(plug ? `${title} (reactor ${number})` : title);
+    this.label(`effect${module.uid}`, player.x + 332, y, 13, heatColor);
+    this.label(`charge${module.uid}`, player.x + 360, y + 24, 13, colors.mutedText);
+    if ("overclock" in module && module.overclock) {
+      addButton(this, { x: player.x, y: y + 41, width: 190, height: 19 }, "", () => this.switchOverclock(module.uid));
+      this.label(`overclock${module.uid}`, player.x + 95, y + 50, 12).setOrigin(0.5);
+    }
+    if ("energyPerShot" in module && module.energyPerShot === 0) {
+      addText(this, player.x + 420, y + 6, "Needs no energy", 14, colors.mutedText);
+      return;
+    }
+    // A little wider than the track, so both ends are easy to hit.
+    const area = this.add.zone(player.x + slider.x - 10, y, slider.width + 20, 32).setOrigin(0);
+    area.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Input.Pointer) => {
+      this.dragged = module.uid;
+      this.slide(module.uid, pointer.worldX);
+    });
+    this.label(`allocation${module.uid}`, player.x + slider.x + slider.width + 16, y + 16, 15).setOrigin(0, 0.5);
+  }
+
+  private drawEnemy(battle: BattleState): void {
+    const { name, challenge, weapons } = battle.enemy;
+    addText(this, enemy.x, 62, `${name}, challenge ${challenge}`, 19);
+    this.label("enemyHull", enemy.x + enemy.width, 64, 16).setOrigin(1, 0);
+    this.label("enemyHeat", enemy.x + enemy.width - 220, 64, 16, heatColor).setOrigin(1, 0);
+    const { drawing } = battle.enemy;
+    const enemyCell = Math.min(cell, Math.floor(144 / drawing.length));
+    const top = 189 - drawing.length * enemyCell / 2;
+    this.guns.enemy = enemy.x + enemy.width - Math.max(...drawing.map((row) => row.length)) * enemyCell;
+    drawEnemyShip(this, battle.enemy, this.guns.enemy, top, enemyCell);
+    this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: 189 };
+    const { plating, evasion } = battle.enemy;
+    const defences = [
+      ...(plating ? [`Plating ${plating}: takes ${plating} off each hit`] : []),
+      ...(evasion ? [`Evasion ${Math.round(evasion * 100)}%`] : []),
+    ];
+    addText(this, enemy.x, 340, defences.join("    "), 14, colors.mutedText);
+    if (battle.enemy.note) {
+      this.label("enemyNote", enemy.x, 362, 14, colors.mutedText).setWordWrapWidth(enemy.width);
+      this.write("enemyNote", battle.enemy.note);
+    }
+    this.label("enemyShieldEffect", enemy.x, 120, 14, heatColor);
+    this.label("enemyLimits", enemy.x, 244, 14, heatColor);
+    this.label("enemyEnergy", enemy.x, 274, 16, colors.mutedText);
+    this.label("opening", enemy.x, 307, 17, "#8fe0b4");
+    weapons.forEach((_, index) => {
+      const y = this.weaponTop + index * this.rowHeight;
+      this.label(`enemyWeapon${index}`, enemy.x, y, 16);
+      this.label(`enemyStatus${index}`, enemy.x + 366, y + 22, 14, heatColor);
+      this.label(`intent${index}`, enemy.x + enemy.width, y, 16).setOrigin(1, 0);
+    });
+  }
+
+  private redraw(): void {
+    const { battle } = this.stage();
+    this.write("activeChaff", battle.chaff ? `Chaff · ${battle.chaff} shots left` : "");
+    for (const { id, name } of runConfig.port.consumables ?? []) {
+      const count = this.run.consumables?.filter(c => c.id === id).length ?? 0;
+      this.labels.get(id)?.setText(`${name} ×${count}`).setColor(count ? colors.text : colors.mutedText);
+    }
+    const left = escapeSecondsLeft(this.run);
+    if (left !== undefined) {
+      this.write("escape", left === 0 ? "Escape · forfeit rewards" : `Escape · ${left.toFixed(1)}s of power left`);
+      this.labels.get("escape")!.setColor(left === 0 ? "#8fe0b4" : colors.mutedText);
+    }
+    const bars = this.bars.clear();
+    const bar = (x: number, y: number, width: number, height: number, part: number, color: number) => {
+      bars.fillStyle(colors.track).fillRect(x, y, width, height);
+      bars.fillStyle(color).fillRect(x, y, width * Math.max(0, Math.min(1, part)), height);
+    };
+
+    bar(player.x, 88, player.width, 18, battle.hull / battle.maxHull, colors.hull);
+    const shieldMax = maxShield(battle);
+    const points = shieldPoints(battle);
+    if (shieldMax > 0) bar(player.x, 108, player.width, 7, points / shieldMax, moduleStyles.shield.color);
+    const dodge = battle.passiveEvasion || battle.boosters ? `Evasion ${Math.round(evasionOf(battle) * 100)}%    ` : "";
+    const shields = shieldMax > 0 || points > 0 ? `Shield ${points}/${shieldMax}    ` : "";
+    this.write("hull", `${dodge}${shields}Hull ${Math.max(0, battle.hull)}/${battle.maxHull}`);
+    const effects = (side: { heat: number; vulnerableLeft?: number; weakLeft?: number }) => [
+      side.weakLeft ? `Weak ${(side.weakLeft * stepSeconds).toFixed(1)}s` : "",
+      side.heat ? `Overheat ×${side.heat}` : "",
+      side.vulnerableLeft ? `Vulnerable ${(side.vulnerableLeft * stepSeconds).toFixed(1)}s` : "",
+    ].filter(Boolean).join(" • ");
+    this.write("overheat", effects(battle));
+    this.write("enemyHeat", effects(battle.enemy));
+    bar(enemy.x, 88, enemy.width, 18, battle.enemy.hull / battle.enemy.maxHull, 0xff6a4e);
+    // What it does changes below half hull, so it is written again as the fight goes.
+    if (battle.enemy.turned && battle.enemy.note) {
+      this.write("enemyNote", battle.enemy.note);
+      this.labels.get("enemyNote")?.setColor("#e8a04a");
+    }
+    const reactor = battle.enemy.reactor;
+    this.write("enemyLimits", limits(reactor));
+    this.write("enemyEnergy", `Energy ${reactor.energy.toFixed(1)}/${reactor.energyCap}  +${outputRate(reactor)}/s`);
+    const opening = battle.enemy.opening ?? 0;
+    this.write("opening", opening > 1 ? `CORE OPEN   +50% shot damage   ${((opening - 1) * stepSeconds).toFixed(1)}s` : "");
+    battle.enemy.weapons.forEach((weapon, index) => {
+      const shots = weapon.shots > 1 ? ` x ${weapon.shots}` : "";
+      const extra = `${weapon.piercing ? ", pierces shields" : ""}${weapon.overheat ? `, overheat ${weapon.overheat}` : ""}`;
+      this.write(`enemyStatus${index}`, moduleStatus(weapon));
+      const remaining = enemyShotSeconds(battle.enemy, weapon);
+      this.write(`enemyWeapon${index}`, `${weapon.name}   ${weapon.damage}${shots} damage${extra}`);
+      this.labels.get(`intent${index}`)!.setColor(remaining <= 2 ? "#ffac76" : "#bcd2ef");
+      this.write(`intent${index}`, !Number.isFinite(remaining) ? "No power" : weapon.stunLeft ? `Stunned · fires in ${remaining.toFixed(1)}s` : `${weapon.following ? "Follow-up" : "Fires"} in ${remaining.toFixed(1)}s`);
+    });
+    const status = moduleStatus(battle.enemy.shieldStatus);
+    this.write("enemyShieldEffect", status ? `Shields · ${status}` : "");
+    const screen = battle.enemy.shields?.capacity ?? 0;
+    if (screen > 0) bar(enemy.x, 108, enemy.width, 7, battle.enemy.shieldPoints / screen, moduleStyles.shield.color);
+    const screened = screen > 0 ? `Shield ${battle.enemy.shieldPoints}/${screen}    ` : "";
+    this.write("enemyHull", `${screened}Hull ${Math.max(0, battle.enemy.hull)}/${battle.enemy.maxHull}`);
+
+    battle.reactors.forEach((reactor, index) => {
+      bar(player.x, 308 + index * 46, player.width, 12, reactor.energy / reactor.energyCap, colors.fuel);
+      this.write(`limits${reactor.uid}`, limits(reactor));
+      this.write(`reactor${reactor.uid}`, `${reactor.energy.toFixed(1)} of ${reactor.energyCap} stored`);
+      const { net } = energyFlow(battle, reactor);
+      this.labels.get(`balance${reactor.uid}`)?.setText(net < 0 && reactor.energy < 1e-9 ? "Power limited" : `${signed(net)}/s`).setColor(net < 0 ? "#ffb4b4" : "#8fe0b4");
+    });
+
+    battle.weapons.forEach((weapon, index) => {
+      const full = weapon.energyPerShot || weapon.cooldownSteps;
+      bar(player.x, this.weaponTop + 26 + index * this.rowHeight, 350, 12, weapon.charge / full, 0xff6a4e);
+      const unit = weapon.energyPerShot ? `${weapon.charge.toFixed(1)}/${weapon.energyPerShot}` : "";
+      const dry = weapon.ammoPerShot > battle.ammo ? "no ammo" : unit;
+      this.write(`charge${weapon.uid}`, dry);
+      this.write(`allocation${weapon.uid}`, `${weapon.allocation}/s`);
+    });
+    battle.shields.forEach((shield, index) => {
+      const row = battle.weapons.length + index;
+      const color = moduleStyles.shield.color;
+      const needed = shield.restores ? shield.cooldownSteps : shield.energyPerShot;
+      bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, shield.charge / needed, color);
+      const title = this.labels.get(`title${shield.uid}`)!;
+      const plug = / \(reactor \d+\)$/.exec(title.text)?.[0] ?? "";
+      title.setText(`${shield.name}, ${shield.points} of ${shield.capacity} points${plug}`);
+      const full = shield.points >= shield.capacity;
+      const paid = shield.restores ? "" : `${shield.charge.toFixed(1)}/${shield.energyPerShot}`;
+      this.write(`charge${shield.uid}`, full ? "full" : paid);
+      this.write(`allocation${shield.uid}`, `${shield.allocation}/s`);
+    });
+    battle.devices.forEach((drive, index) => {
+      const row = battle.weapons.length + battle.shields.length + index;
+      if (drive.drone) {
+        const { active, action, charge, elapsed, launchEnergy, repairs } = drive.drone;
+        const fraction = active ? elapsed * stepSeconds / action.seconds : charge / launchEnergy;
+        const done = action.kind === "repair" && repairs === action.limit;
+        const status = !active ? (battle.droneUnits ? `Launch ${charge.toFixed(1)}/${launchEnergy}` : "No unit") :
+          done ? "Repairs complete" : !drive.running ? "Idle" : fraction >= 1 ? "Guard ready" :
+          `${action.kind} in ${(action.seconds - elapsed * stepSeconds).toFixed(1)}s`;
+        this.write(`title${drive.uid}`, `${drive.name} · ${status}${battle.reactors.length > 1 ? " (reactor " + (battle.reactors.findIndex(r => r.uid === drive.reactorUid) + 1) + ")" : ""}`);
+        bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, fraction, moduleStyles.dronePort.color);
+        this.write(`charge${drive.uid}`, `${drive.upkeep}/s`);
+        this.write(`allocation${drive.uid}`, `${drive.allocation}/s`);
+        return;
+      }
+      // Before the first step nothing has been paid yet.
+      const on = drive.running || (battle.step === 0 && drive.allocation >= drive.upkeep);
+      bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, on ? 1 : 0, moduleStyles.thrusters.color);
+      this.write(`charge${drive.uid}`, on ? "on" : "off");
+      this.write(`allocation${drive.uid}`, `${drive.allocation}/s`);
+    });
+    (battle.workshops ?? []).forEach((shop, index) => {
+      const row = battle.weapons.length + battle.shields.length + battle.devices.length + index;
+      bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, shop.charge / shop.energyPerShot, colors.upgrade);
+      this.write(`charge${shop.uid}`, shop.left === 0 ? "done" : `${shop.charge.toFixed(1)}/${shop.energyPerShot}`);
+      this.write(`allocation${shop.uid}`, `${shop.allocation}/s`);
+    });
+    battle.enemy.weapons.forEach((weapon, index) => {
+      bar(enemy.x, this.weaponTop + 26 + index * this.rowHeight, 350, 12, weapon.charge / weapon.cooldownSteps, colors.cost);
+    });
+
+    for (const { uid, overclock: mode } of battle.shields) {
+      if (!mode) continue;
+      const state = (on: boolean) => (on ? "on" : "off");
+      this.write(`overclock${uid}`, mode.pending === undefined ? `Overclock ${state(mode.on)}` : `Overclock ${state(mode.pending)} next charge`);
+    }
+
+    // Each slider: its track, a mark at each setting, and the knob.
+    [...battle.weapons, ...battle.shields, ...battle.devices, ...(battle.workshops ?? [])].forEach((module, row) => {
+      this.write(`effect${module.uid}`, moduleStatus(module));
+      if ("energyPerShot" in module && module.energyPerShot === 0) return;
+      const x = player.x + slider.x;
+      const y = this.weaponTop + 16 + row * this.rowHeight;
+      const most = maxAllocation(module);
+      const at = x + (slider.width * module.allocation) / most;
+      bars.fillStyle(colors.track).fillRect(x, y - 3, slider.width, 6);
+      bars.fillStyle(colors.fuel).fillRect(x, y - 3, at - x, 6);
+      for (let value = 0; value <= most; value += allocationStep) {
+        bars.fillStyle(colors.upgrade).fillRect(x + (slider.width * value) / most - 1, y - 7, 2, 14);
+      }
+      bars.fillStyle(colors.route).fillCircle(at, y, 8);
+    });
+    this.drawTooltip(battle);
+
+    this.write("pause", this.paused ? (battle.step === 0 ? "Start (space)" : "Resume (space)") : "Pause (space)");
+    this.write("speed", `Speed ${this.speed}x`);
+    this.showStatus(this.run);
+    if (battle.outcome && !this.finished) this.finish(battle);
+  }
+
+  /** A shot crosses to the ship it hits, with its damage. */
+  private animate(event: BattleEvent): void {
+    if (event.type === "overheat") {
+      const own = event.on === "player";
+      burnPuff(this, own ? this.guns.player - 40 : this.guns.enemy + 40, shotY);
+      this.float(own ? this.guns.player + 34 : this.guns.enemy - 34, `-${event.damage} overheat`, heatColor, 0);
+    }
+    if (event.type !== "shot") return;
+    const mine = event.by === "player";
+    const from = mine ? this.guns.player : this.guns.enemy;
+    const to = mine ? this.guns.enemy : this.guns.player;
+    const duration = 220 / this.speed;
+    const { battle } = this.stage();
+    // A shot a mirror veil sends back is named after the shield, and gets the plain look.
+    const weapons = mine ? battle.weapons : battle.enemy.weapons;
+    const look = lookOf(weapons.find(({ name }) => name === event.name) ?? { name: event.name, shots: 1 });
+    const absorbed = event.absorbed ?? 0;
+    // Shots in quick succession don't hide each other.
+    const y = shotY + ((this.shots++ % 3) - 1) * 9;
+    fire(this, look, {
+      from,
+      to,
+      y,
+      duration,
+      missed: event.missed === true,
+      shielded: absorbed > 0,
+      hull: event.damage > absorbed,
+    });
+    // The damage shows just outside the ship that was hit, what the shields took first.
+    const numbers = event.missed
+      ? [{ text: "miss", color: "#97a3c6" }]
+      : [
+          { amount: absorbed, color: "#6fe3f0" },
+          { amount: event.damage - absorbed, color: mine ? "#ffffff" : "#ff9f43" },
+        ]
+          .filter(({ amount }) => amount > 0)
+          .map(({ amount, color }) => ({ text: `-${amount}`, color }));
+    numbers.forEach(({ text, color }, index) => this.float(to + (mine ? -34 : 34) + index * 44, text, color, duration));
+  }
+
+  /** A number that rises and fades. */
+  private float(x: number, text: string, color: string, delay: number): void {
+    const label = addText(this, x, shotY, text, 28, color).setOrigin(0.5);
+    this.tweens.add({ targets: label, y: shotY - 40, alpha: 0, delay, duration: 700, onComplete: () => label.destroy() });
+  }
+
+  /** The result, what the fight took and what it paid. */
+  private finish(battle: BattleState): void {
+    this.finished = true;
+    const outcome = battle.outcome!;
+    const lost = outcome === "lost";
+    this.labels.get("inspection")?.setVisible(false);
+    if (outcome === "draw") return this.showResult(outcome);
+    const wreck = lost ? this.centres.player : this.centres.enemy;
+    explode(this, wreck.x, wreck.y);
+    // The result waits for the explosion to be seen.
+    this.time.delayedCall(700, () => this.showResult(outcome));
+  }
+
+  /** Draws the result, and draws it again each time the player makes room for something. */
+  private showResult(outcome: NonNullable<BattleState["outcome"]>): void {
+    this.dragCargo = undefined;
+    for (const part of this.resultParts) part.destroy();
+    const first = this.children.length;
+    this.add.rectangle(640, 360, viewport.width, viewport.height, 0x040818, 0.72).setDepth(8).setInteractive();
+    this.drawResult(outcome);
+    this.resultParts = this.children.list.slice(first);
+  }
+
+  private drawResult(outcome: NonNullable<BattleState["outcome"]>): void {
+    const lost = outcome === "lost";
+    const boss = currentNode(this.run).kind === "boss";
+    const act = this.run.act ?? 1;
+    const onward = boss && outcome === "won" && !!runConfig.laterActs?.[act - 1];
+    const report = battleReport(this.run, [...this.leaving]);
+    if (this.sorting) return this.drawSorting(report);
+    const title = { won: onward ? `Act ${act} complete` : boss ? `Victory • Act ${act} complete` : "You won", lost: "Your ship was destroyed", draw: "Neither side can hurt the other" }[outcome];
+    const spent = [`Hull lost ${report.hullLost}`, `Fuel burnt ${report.fuelBurnt}`];
+    if (report.ammoUsed > 0) spent.push(`Ammo used ${report.ammoUsed}`);
+    const goods = (entries: typeof report.goods) => entries.map(({ good, units }) => `${units} ${good.name.toLowerCase()}`);
+    const rewards = [
+      `+${report.credits} credits${report.bounty > 0 ? ` (${report.bounty} of it bounty)` : ""}`,
+      ...(report.fuel > 0 ? [`+${report.fuel} fuel`] : []),
+      ...(report.ammo > 0 ? [`+${report.ammo} ammo`] : []),
+      ...goods(report.goods).map((text) => `+${text}`),
+    ];
+    const leftBehind = [
+      ...(report.fuelLeftBehind > 0 ? [`${report.fuelLeftBehind} fuel`] : []),
+      ...(report.ammoLeftBehind > 0 ? [`${report.ammoLeftBehind} ammo`] : []),
+      ...goods(report.goodsLeftBehind),
+    ];
+    const paid = {
+      won: boss ? `The ${this.stage().battle.enemy.name} has fallen. The lane is clear.` : `Reward: ${rewards.join(", ")}`,
+      lost: "The run is over.",
+      draw: "No rewards.",
+    }[outcome];
+    const { offer } = report;
+    const extended = offer !== undefined;
+    const manage = outcome === "won" && !boss;
+
+    const x = viewport.width / 2;
+    let y = extended ? 130 : manage ? 245 : 268;
+    const line = (text: string, size: number, color?: string) =>
+      addText(this, x, y, text, size, color).setOrigin(0.5).setDepth(11);
+    line(title, 28);
+    y += manage ? 38 : 50;
+    line(spent.join("    "), 16, colors.mutedText);
+    y += 34;
+    line(paid, 18);
+    y += 32;
+    if (leftBehind.length > 0) line(`No cargo room for ${leftBehind.join(", ")}`, 16, "#ffb4b4");
+    if (manage) {
+      y += 40;
+      this.resultButton(x, y, "Manage cargo", () => {
+        this.sorting = true;
+        this.showResult(outcome);
+      }).setFontSize(16);
+      y += 40;
+    }
+
+    const leave = (take?: number) => {
+      const action = { type: "leaveBattle", take, leave: [...this.leaving] } as const;
+      const run = applyAction(runConfig, this.run, action);
+      this.scene.start(run.stage.name === "bonus" ? "port" : "map", { run });
+    };
+    if (offer) {
+      line(offer.length > 1 ? "Take one of these, or neither" : "Take it, or leave it", 16);
+      y += 20;
+      offer.forEach(({ prize, reason }, index) => {
+        this.drawPrize(prize, x + (index - (offer.length - 1) / 2) * 344, y, reason, () => leave(index));
+      });
+      y += 196 + 28;
+    }
+    const restart = lost || (boss && !onward);
+    const label = onward ? `Act ${act + 1} • Claim reward` : restart ? "New run" : offer ? "Take nothing" : "Continue";
+    const bottom = extended ? y + 6 : 440;
+    this.resultButton(x, bottom, label, () => (restart ? this.scene.start("shipSelect") : leave()));
+    // Behind all of the above, and only as big as it needs.
+    const panel = extended ? { top: 100, width: 720, height: bottom + 30 - 100 } : { top: manage ? 210 : 235, width: manage ? 660 : 520, height: manage ? 275 : 250 };
+    this.add
+      .rectangle(x, panel.top, panel.width, panel.height, colors.panel)
+      .setOrigin(0.5, 0)
+      .setStrokeStyle(2, colors.route)
+      .setDepth(9);
+  }
+
+  /** A separate cargo view keeps the result readable and makes discard a deliberate action. */
+  private drawSorting(report: ReturnType<typeof battleReport>): void {
+    const { battle, ship } = this.stage();
+    const held = [
+      { what: "fuel", name: "Fuel", units: battle.fuel },
+      { what: "ammo", name: "Ammo", units: battle.ammo },
+      { what: "droneUnits", name: "Drones", units: battle.droneUnits ?? 0 },
+      ...(runConfig.port.consumables ?? []).map(({ id, name }) => ({
+        what: id, name, units: this.run.consumables?.filter(c => c.id === id).length ?? 0,
+      })),
+      ...this.run.goods.map(({ good, units }) => ({ what: good.id, name: good.name, units })),
+    ].filter(entry => entry.units > 0);
+    const hold = { consumables: this.run.consumables, droneUnits: battle.droneUnits, fuel: battle.fuel, ammo: battle.ammo, goods: this.run.goods };
+    const again = () => this.showResult("won");
+    const text = (x: number, y: number, content: string, size = 16, color = colors.text) =>
+      addText(this, x, y, content, size, color).setOrigin(0.5).setDepth(11);
+    this.add.rectangle(640, 360, 800, 490, colors.panel).setStrokeStyle(2, colors.connection).setDepth(9);
+    text(640, 153, "Manage cargo", 26);
+    text(640, 194, "Select a reward to take it or leave it behind", 15, colors.mutedText);
+    const spread = (index: number, count: number, width: number) => 640 + (index - (count - 1) / 2) * width;
+    report.offered.forEach(({ what, name, units }, i) => {
+      const skipped = this.leaving.has(what);
+      const loaded = what === "fuel" ? report.fuel : what === "ammo" ? report.ammo :
+        report.goods.find(entry => entry.good.id === what)?.units ?? 0;
+      const label = skipped ? `Skip ${units} ${name}` : `Take ${loaded}/${units} ${name}`;
+      this.resultButton(spread(i, report.offered.length, 180), 237, label, () => {
+        if (!this.leaving.delete(what)) this.leaving.add(what);
+        again();
+      }).setFontSize(16).setAlpha(skipped ? 0.6 : 1);
+    });
+    text(640, 298, `On board    ${cargoUsed(ship, hold)} / ${cargoCapacity(ship)} cargo`, 18);
+    const active = held.find(entry => entry.what === this.discard) ?? held[0];
+    held.forEach((entry, i) => {
+      const row = Math.floor(i / 5);
+      const n = Math.min(5, held.length - row * 5);
+      this.resultButton(spread(i % 5, n, 152), held.length > 5 ? 326 + row * 31 : 346, `${entry.name}  ${entry.units}`, () => {
+        this.discard = entry.what;
+        again();
+      }).setFontSize(entry.name.length > 12 ? 13 : 15).setBackgroundColor(entry === active ? "#526aa2" : "#134050");
+    });
+    if (active) {
+      let amount = 1;
+      const track = this.add.graphics().setDepth(11);
+      const label = text(640, 394, "", 16);
+      const select = (x: number) => {
+        const part = Math.max(0, Math.min(1, (x - 408) / 464));
+        amount = 1 + Math.round(part * (active.units - 1));
+        const width = active.units === 1 ? 464 : 464 * (amount - 1) / (active.units - 1);
+        track.clear().fillStyle(colors.track).fillRect(408, 424, 464, 6);
+        track.fillStyle(colors.cost).fillRect(408, 424, width, 6);
+        track.fillStyle(colors.route).fillCircle(408 + width, 427, 8);
+        label.setText(`Discard ${amount} ${active.name.toLowerCase()}    •    Keep ${active.units - amount}`);
+      };
+      select(408);
+      text(380, 427, "1", 14, colors.mutedText);
+      text(900, 427, String(active.units), 14, colors.mutedText);
+      this.add.zone(640, 427, 484, 32).setDepth(12).setInteractive({ useHandCursor: true })
+        .on("pointerdown", (pointer: Input.Pointer) => {
+          this.dragCargo = select;
+          select(pointer.worldX);
+        });
+      this.resultButton(640, 482, "Jettison selected cargo", () => {
+        this.run = applyAction(runConfig, this.run, { type: "dump", what: active.what, units: amount });
+        this.showStatus(this.run);
+        again();
+      }).setFontSize(16).setBackgroundColor("#814239");
+    } else {
+      text(640, 398, "The hold is empty", 16, colors.mutedText);
+    }
+    this.resultButton(640, 559, "Back to rewards", () => {
+      this.sorting = false;
+      again();
+    });
+  }
+
+  private resultButton(x: number, y: number, label: string, onClick: () => void) {
+    return addText(this, x, y, label, 20)
+      .setOrigin(0.5)
+      .setDepth(11)
+      .setBackgroundColor("#134050")
+      .setPadding(18, 8)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", onClick);
+  }
+
+  /** A module or item the enemy left, with what it does and a button to take it. */
+  private drawPrize(prize: Prize, x: number, top: number, reason: string | undefined, take: () => void): void {
+    const card = { left: x - 160, top, width: 320, height: 196 };
+    this.add
+      .rectangle(card.left, card.top, card.width, card.height, colors.background)
+      .setOrigin(0)
+      .setStrokeStyle(1, colors.connection)
+      .setDepth(10);
+    const text = (y: number, content: string, size: number, color?: string) =>
+      addText(this, card.left + 12, y, content, size, color).setDepth(11);
+    const thing = prize.kind === "module" ? prize.module : prize.item;
+    text(card.top + 10, thing.name, 18);
+    let lines: string[];
+    if (prize.kind === "item") {
+      lines = prize.item.effects.map(describeEffect);
+    } else {
+      const { module } = prize;
+      const stats = moduleStats(module)
+        .filter((stat) => stat.label !== "Grid cells")
+        .map((stat) => `${stat.label} ${stat.text}`);
+      const notes = moduleNotes(module);
+      lines = [
+        ...stats,
+        ...(notes ? [notes] : []),
+        `Takes ${cellsOf(module.shape).length * cargoPerModuleCell} cargo until you place it`,
+      ];
+      addShape(this, card.left + card.width - 10, card.top + 10, module, 24).setDepth(11);
+    }
+    text(card.top + 38, lines.join("\n"), 13, colors.mutedText).setWordWrapWidth(card.width - 100);
+    if (reason) text(card.top + card.height - 26, reason, 15, "#ffb4b4");
+    else this.resultButton(x, card.top + card.height - 22, "Take it", take);
+  }
+}

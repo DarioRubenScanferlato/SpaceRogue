@@ -3,25 +3,54 @@ import { Rng } from "./rng";
 import type { RunState } from "./run";
 import {
   ammoSize,
+  droneUnitSize,
   canPlace,
-  cargoCapacity,
-  cargoUsed,
+  canRearrange,
+  cargoPerModuleCell,
+  firstPlacement,
+  type Hold,
+  cargoRoom,
+  effectsOf,
+  openCargo,
+  cellsAt, cellsOf,
+  extendGrid,
+  extensionSpots,
   maxHull,
+  needsReactor,
+  type Consumable,
   type Item,
   type Module,
   type OwnedModule,
   type Rotation,
   type Ship,
+  type Supply,
+  type TradeGood,
+  baseModule,
+  canUpgrade,
 } from "./ship";
 
 export interface PortConfig {
+  consumables?: readonly Consumable[];
   modules: readonly Module[];
   items: readonly Item[];
+  tradeGoods: readonly TradeGood[];
+  /** How many times one module can be upgraded. */
+  maxUpgrades: number;
   modulesOnOffer: number;
   itemsOnOffer: number;
-  prices: { fuel: number; ammo: number; upgrade: number; reroll: number };
+  prices: { droneUnits?: number; fuel: number; ammo: number; upgrade: number; reroll: number };
   discount: { chance: number; off: number };
-  bonus: { choices: number; credits: number; maxHull: number };
+  bonus: {
+    choices: number;
+    credits: number;
+    maxHull: number;
+    cells: number;
+    goods: { good: TradeGood; units: number };
+    fuel: number;
+    bounty: number;
+    /** Blueprints use this up. */
+    scrap: TradeGood;
+  };
 }
 
 export interface Offer<T> {
@@ -31,44 +60,129 @@ export interface Offer<T> {
   bought: boolean;
 }
 
+/** A trade good at one shop. */
+export interface GoodOffer {
+  good: TradeGood;
+  opening: Supply;
+  /** Units bought minus units sold at this shop. */
+  net: number;
+  supply: Supply;
+  /** What the shop charges for a unit. */
+  price: number;
+  /** What the shop gives for a unit. */
+  pays: number;
+  /** Units left to buy, for a good the shop has only a few of. */
+  stock?: number;
+}
+
 export interface Shop {
   modules: Offer<Module>[];
   items: Offer<Item>[];
+  goods: GoodOffer[];
 }
 
 export type Bonus =
   | { kind: "module"; module: Module }
   | { kind: "item"; item: Item }
-  | { kind: "upgrade" }
+  | { kind: "upgrade"; count?: number }
   | { kind: "credits"; amount: number }
-  | { kind: "maxHull"; amount: number };
+  | { kind: "maxHull"; amount: number }
+  /** Cells to add to the grid, placed by the player before leaving. */
+  | { kind: "gridExtension"; cells: number }
+  | { kind: "goods"; good: TradeGood; units: number }
+  | { kind: "fuel"; amount: number }
+  | { kind: "blueprint"; module: Module }
+  /** Paid for winning a fight against that enemy. */
+  | { kind: "bounty"; enemyId: string; name: string; credits: number };
 
-/** Docked at the space port: first the free bonus, then the shop. */
+/** A bounty taken and not yet paid. */
+export interface Bounty {
+  enemyId: string;
+  name: string;
+  credits: number;
+}
+
+/** A blueprint takes this much Scrap for each cell of the module it builds. */
+const scrapPerCell = 4;
+
+export const blueprintCost = (module: Module): number => cellsOf(module.shape).length * scrapPerCell;
+
+/**
+ * Docked at the space port, first for the free bonus and then the shop, or at a shop on
+ * the map, which has no bonus.
+ */
 export type PortStage =
   | { name: "bonus"; ship: Ship; shop: Shop; bonuses: Bonus[] }
-  | { name: "port"; ship: Ship; shop: Shop; freeUpgrades: number };
+  | {
+      name: "port";
+      ship: Ship;
+      shop: Shop;
+      freeUpgrades: number;
+      freeCells: number;
+      /** Trade goods bought during this visit, by id, that the player may still hold. */
+      bought: Partial<Record<string, number>>;
+    };
 
 export type PortAction =
   | { type: "takeBonus"; index: number }
   | { type: "buyModule"; index: number }
+  | { type: "buyConsumable"; id: Consumable["id"] }
   | { type: "buyItem"; index: number }
   | { type: "sellModule"; uid: number }
   | { type: "sellItem"; uid: number }
   | { type: "placeModule"; uid: number; x: number; y: number; rotation: Rotation }
   | { type: "stowModule"; uid: number }
+  /** Plugs an installed module into a reactor. */
+  | { type: "assignReactor"; uid: number; reactorUid: number }
+  /** Leaves a removed module behind, for nothing. */
+  | { type: "abandonModule"; uid: number }
   | { type: "upgradeModule"; uid: number }
-  | { type: "buySupplies"; resource: "fuel" | "ammo"; amount: number }
+  | { type: "buySupplies"; resource: "fuel" | "ammo" | "droneUnits"; amount: number }
+  | { type: "buyGood"; id: string; units: number }
+  | { type: "sellGood"; id: string; units: number }
+  /** Throws cargo away. `what` is "fuel", "ammo" or a trade good's id. */
+  | { type: "dump"; what: string; units: number }
   | { type: "reroll" }
+  /** Adds a free cell from the grid extension bonus. */
+  | { type: "extendGrid"; x: number; y: number }
+  /** Turns Scrap into the blueprint's module. */
+  | { type: "build"; uid: number }
   | { type: "undock" };
 
 export function sellPrice(goods: Module | Item): number {
   return Math.floor(goods.price / 2);
 }
 
+/** What the ship gets for one unit of a good carried into a shop that pays `pays`. */
+export function salePrice(ship: Ship, pays: number): number {
+  return effectsOf(ship).reduce((sum, effect) => sum + (effect.kind === "tradePrice" ? effect.amount : 0), pays);
+}
+
+/** An enemy a bounty can name. */
+type Target = { id: string; name: string };
+
+/** Draw three distinct rewards that remain usable without spare cargo space. */
+export function dockAfterBoss(config: PortConfig, ship: Ship, rng: Rng): PortStage {
+  const rewards: Bonus[] = [
+    { kind: "credits", amount: config.bonus.credits * 2 },
+    { kind: "maxHull", amount: config.bonus.maxHull * 2 },
+    { kind: "gridExtension", cells: config.bonus.cells * 2 },
+    { kind: "upgrade", count: 2 },
+  ];
+  return {
+    name: "bonus", ship, shop: stockShop(config, rng),
+    bonuses: draw(rewards, config.bonus.choices, rng),
+  };
+}
+
 /** Ship and port stock on arrival, drawn with the run's generator. */
-export function dock(config: PortConfig, ship: Ship, rng: Rng): PortStage {
+export function dock(config: PortConfig, ship: Ship, rng: Rng, bountyTargets: readonly Target[]): PortStage {
   const shop = stockShop(config, rng);
-  const bonuses = draw(["module", "item", "upgrade", "credits", "maxHull"] as const, config.bonus.choices, rng).map(
+  const kinds = [
+    "module", "item", "upgrade", "credits", "maxHull",
+    "gridExtension", "goods", "fuel", "blueprint", "bounty",
+  ] as const;
+  const bonuses = draw(kinds, config.bonus.choices, rng).map(
     (kind): Bonus => {
       switch (kind) {
         case "module":
@@ -81,25 +195,98 @@ export function dock(config: PortConfig, ship: Ship, rng: Rng): PortStage {
           return { kind, amount: config.bonus.credits };
         case "maxHull":
           return { kind, amount: config.bonus.maxHull };
+        case "gridExtension":
+          return { kind, cells: config.bonus.cells };
+        case "goods":
+          return { kind, ...config.bonus.goods };
+        case "fuel":
+          return { kind, amount: config.bonus.fuel };
+        case "blueprint":
+          return { kind, module: drawOne(config.modules, rng) };
+        case "bounty": {
+          const target = drawOne(bountyTargets, rng);
+          return { kind, enemyId: target.id, name: target.name, credits: config.bonus.bounty };
+        }
       }
     },
   );
   return { name: "bonus", ship, shop, bonuses };
 }
 
+/** Arriving at a shop on the map. */
+export function openShop(config: PortConfig, ship: Ship, rng: Rng): PortStage {
+  return { name: "port", ship, shop: stockShop(config, rng), freeUpgrades: 0, freeCells: 0, bought: {} };
+}
+
+export function purchaseDestination(ship: Ship, hold: Hold, module: Module) {
+  const spot = firstPlacement(ship, module);
+  if (spot) return { kind: "grid", spot } as const;
+  const space = cellsOf(module.shape).length * cargoPerModuleCell;
+  if (cargoRoom(ship, hold, "other") >= space) return { kind: "cargo", space } as const;
+  const reason = canRearrange(ship, module)
+    ? "This module doesn't fit the current arrangement."
+    : "No space on the grid or in cargo.";
+  return { kind: "blocked", reason } as const;
+}
+
 export function applyPortAction(state: RunState, config: PortConfig, action: PortAction): RunState {
   const { stage } = state;
   if (action.type === "takeBonus") return takeBonus(state, action.index);
-  if (stage.name !== "port") {
-    throw new Rejected(stage.name === "bonus" ? "Take your free bonus first" : "You aren't docked at a port");
+  if (stage.name === "bonus") throw new Rejected("Take your free bonus first");
+  if (stage.name !== "port" && stage.name !== "rest") throw new Rejected("You aren't docked");
+  const { ship } = stage;
+
+  // Modules can be rearranged and cargo thrown away anywhere you stop.
+  switch (action.type) {
+    case "placeModule":
+      return withShip(state, placeModule(ship, action));
+    case "stowModule": {
+      const installed = ship.installed.find((candidate) => candidate.uid === action.uid);
+      if (!installed) throw new Rejected("That module isn't on the grid");
+      const { uid, module, upgrades } = installed;
+      return withShip(state, { ...removeModule(ship, uid), stowed: [...ship.stowed, { uid, module, upgrades }] });
+    }
+    case "assignReactor": {
+      const module = ship.installed.find((candidate) => candidate.uid === action.uid);
+      if (!module || !needsReactor(module.module)) throw new Rejected("That module takes no energy");
+      const reactor = ship.installed.find((candidate) => candidate.uid === action.reactorUid);
+      if (reactor?.module.type !== "reactor") throw new Rejected("That isn't an installed reactor");
+      const installed = ship.installed.map((other) =>
+        other === module ? { ...other, reactorUid: action.reactorUid } : other,
+      );
+      return withShip(state, { ...ship, installed });
+    }
+    case "abandonModule": {
+      const stowed = ship.stowed.find((candidate) => candidate.uid === action.uid);
+      if (!stowed) throw new Rejected("Remove a module from the grid before you leave it behind");
+      keepAReactor(ship, stowed);
+      return withShip(state, removeModule(ship, action.uid));
+    }
+    case "dump":
+      return dumpCargo(state, action.what, action.units);
+    case "undock":
+      return leave(state, config);
   }
-  const { ship, shop } = stage;
+  if (stage.name !== "port") throw new Rejected("There is no shop here");
+  const { shop } = stage;
 
   switch (action.type) {
     case "buyModule": {
       const offer = openOffer(shop.modules, action.index);
       const paid = pay(state, offer.price);
-      return withShip(paid, addModule(ship, offer.goods), { shop: markBought(shop, "modules", action.index) });
+      const destination = purchaseDestination(ship, state, offer.goods);
+      if (destination.kind === "blocked") throw new Rejected(destination.reason);
+      const bought = addModule(ship, offer.goods);
+      const after = destination.kind === "grid"
+        ? placeModule(bought, { uid: ship.nextUid, ...destination.spot })
+        : bought;
+      return withShip(paid, after, { shop: markBought(shop, "modules", action.index) });
+    }
+    case "buyConsumable": {
+      const item = config.consumables?.find(c => c.id === action.id);
+      if (!item) throw new Rejected("This shop does not sell that consumable");
+      if (item.size > cargoRoom(ship, state, "other")) throw new Rejected("Not enough cargo space");
+      return { ...pay(state, item.price), consumables: [...(state.consumables ?? []), item] };
     }
     case "buyItem": {
       const offer = openOffer(shop.items, action.index);
@@ -108,43 +295,42 @@ export function applyPortAction(state: RunState, config: PortConfig, action: Por
     }
     case "sellModule": {
       const owned = findModule(ship, action.uid);
-      // Without this, a player could sell the only reactor and never be able to leave.
-      const otherInstalled = ship.installed.some(
-        (other) => other.module.type === "reactor" && other.uid !== owned.uid,
-      );
-      if (owned.module.type === "reactor" && !otherInstalled) {
-        throw new Rejected("Install another reactor before you sell this one");
-      }
-      return withShip(
-        { ...state, credits: state.credits + sellPrice(owned.module) },
-        removeModule(ship, action.uid),
-      );
+      keepAReactor(ship, owned);
+      return sold(withShip({ ...state, credits: state.credits + sellPrice(owned.module) }, removeModule(ship, action.uid)));
     }
     case "sellItem": {
       const owned = ship.items.find((candidate) => candidate.uid === action.uid);
       if (!owned) throw new Rejected("You don't own that item");
-      return withShip(
-        { ...state, credits: state.credits + sellPrice(owned.item) },
-        { ...ship, items: ship.items.filter((candidate) => candidate !== owned) },
+      return sold(
+        withShip(
+          { ...state, credits: state.credits + sellPrice(owned.item) },
+          { ...ship, items: ship.items.filter((candidate) => candidate !== owned) },
+        ),
       );
     }
-    case "placeModule":
-      return withShip(state, placeModule(ship, action));
-    case "stowModule": {
-      const installed = ship.installed.find((candidate) => candidate.uid === action.uid);
-      if (!installed) throw new Rejected("That module isn't on the grid");
-      const { uid, module, upgraded } = installed;
-      return withShip(state, {
-        ...removeModule(ship, uid),
-        stowed: [...ship.stowed, { uid, module, upgraded }],
-      });
+    case "extendGrid": {
+      if (stage.freeCells < 1) throw new Rejected("You have no cells to add");
+      return withShip(state, extendGrid(ship, action.x, action.y), { freeCells: stage.freeCells - 1 });
+    }
+    case "build": {
+      const blueprint = ship.blueprints.find((candidate) => candidate.uid === action.uid);
+      if (!blueprint) throw new Rejected("You don't have that blueprint");
+      const { scrap } = config.bonus;
+      const cost = blueprintCost(blueprint.module);
+      const held = state.goods.find(({ good }) => good.id === scrap.id)?.units ?? 0;
+      if (held < cost) throw new Rejected(`It takes ${cost} ${scrap.name}, and you have ${held}`);
+      const used = { ...state, goods: changeGoods(state, scrap, -cost) };
+      const blueprints = ship.blueprints.filter((candidate) => candidate !== blueprint);
+      return withShip(used, addModule({ ...ship, blueprints }, blueprint.module));
     }
     case "upgradeModule": {
-      if (findModule(ship, action.uid).upgraded) throw new Rejected("That module is already upgraded");
+      const owned = findModule(ship, action.uid);
+      if (owned.upgrades >= config.maxUpgrades) throw new Rejected(`That module has all ${config.maxUpgrades} upgrades`);
+      if (!canUpgrade(baseModule(owned))) throw new Rejected(`There is nothing to upgrade on a ${owned.module.name}`);
       const free = stage.freeUpgrades > 0;
       const paid = free ? state : pay(state, config.prices.upgrade);
       const upgrade = <T extends OwnedModule>(owned: T): T =>
-        owned.uid === action.uid ? { ...owned, upgraded: true } : owned;
+        owned.uid === action.uid ? { ...owned, upgrades: owned.upgrades + 1 } : owned;
       return withShip(
         paid,
         { ...ship, installed: ship.installed.map(upgrade), stowed: ship.stowed.map(upgrade) },
@@ -153,9 +339,15 @@ export function applyPortAction(state: RunState, config: PortConfig, action: Por
     }
     case "buySupplies": {
       const { resource, amount } = action;
-      if (!Number.isInteger(amount) || amount < 1) throw new Rejected("Buy a whole number of units");
+      requireUnits(amount);
+      if (resource === "droneUnits") {
+        if (config.prices.droneUnits === undefined) throw new Rejected("This shop has no drone units");
+        if (amount * droneUnitSize > cargoRoom(ship, state, "other")) throw new Rejected("Not enough cargo space for drone units");
+        const paid = pay(state, amount * config.prices.droneUnits);
+        return { ...paid, droneUnits: (paid.droneUnits ?? 0) + amount };
+      }
       const space = amount * (resource === "ammo" ? ammoSize(ship) : 1);
-      if (cargoUsed(ship, state.fuel, state.ammo) + space > cargoCapacity(ship)) {
+      if (space > cargoRoom(ship, state, resource)) {
         throw new Rejected(`Not enough cargo space for ${amount} ${resource}`);
       }
       const paid = pay(state, amount * config.prices[resource]);
@@ -165,17 +357,122 @@ export function applyPortAction(state: RunState, config: PortConfig, action: Por
       const rng = new Rng(state.rngState);
       const restocked = stockShop(config, rng);
       const paid = pay(state, config.prices.reroll);
-      return { ...paid, rngState: rng.state, stage: { ...stage, shop: restocked } };
+      // Trade goods are the shop's own: only what is for sale on the Outfit tab is re-rolled.
+      return { ...paid, rngState: rng.state, stage: { ...stage, shop: { ...restocked, goods: shop.goods } } };
     }
-    case "undock": {
-      if (!ship.installed.some(({ module }) => module.type === "reactor")) {
-        throw new Rejected("Install a reactor before you leave");
+    case "buyGood": {
+      const { id, units } = action;
+      requireUnits(units);
+      const offer = shop.goods.find((candidate) => candidate.good.id === id);
+      if (!offer) throw new Rejected("This shop doesn't trade that");
+      if (offer.stock !== undefined && units > offer.stock) throw new Rejected(`The shop has ${offer.stock} to sell`);
+      if (units * offer.good.size > cargoRoom(ship, state, "other")) {
+        throw new Rejected(`Not enough cargo space for ${units} ${offer.good.name}`);
       }
-      if (ship.stowed.length > 0) throw new Rejected("Install or sell every removed module before you leave");
-      if (stage.freeUpgrades > 0) throw new Rejected("Use your free upgrade before you leave");
-      return { ...state, stage: { name: "travel", ship } };
+      const { total, next } = trade(offer, units);
+      const paid = pay(state, total);
+      return {
+        ...paid,
+        goods: changeGoods(state, offer.good, units),
+        stage: {
+          ...stage,
+          shop: { ...shop, goods: shop.goods.map(g => g === offer ? next : g) },
+          bought: { ...stage.bought, [id]: (stage.bought[id] ?? 0) + units },
+        },
+      };
+    }
+    case "sellGood": {
+      const { id, units } = action;
+      requireUnits(units);
+      const offer = shop.goods.find((candidate) => candidate.good.id === id);
+      if (!offer) throw new Rejected("This shop doesn't trade that");
+      const goods = changeGoods(state, offer.good, -units);
+      // A shop pays the extra only for goods carried in, so buying and selling in one place earns nothing.
+      // Those are sold first.
+      const held = state.goods.find(({ good }) => good.id === id)?.units ?? 0;
+      const { total, next } = trade(offer, -units);
+      const bought = stage.bought[id] ?? 0;
+      const carried = Math.min(units, Math.max(0, held - bought));
+      return {
+        ...state,
+        credits: state.credits + total + carried * salePrice(ship, 0),
+        goods,
+        stage: {
+          ...stage,
+          shop: { ...shop, goods: shop.goods.map(g => g === offer ? next : g) },
+          bought: { ...stage.bought, [id]: Math.max(0, bought - (units - carried)) },
+        },
+      };
     }
   }
+}
+
+/** Leaving a port, shop or rest stop. Everything a change broke has to be put right first. */
+function leave(state: RunState, config: PortConfig): RunState {
+  const { stage } = state;
+  if (stage.name !== "port" && stage.name !== "rest") throw new Rejected("You aren't docked");
+  const { ship } = stage;
+  if (!ship.installed.some(({ module }) => module.type === "reactor")) {
+    throw new Rejected("Install a reactor before you leave");
+  }
+  const { used, size } = openCargo(ship, state);
+  if (used > size) {
+    throw new Rejected(`Your cargo is ${used} of ${size}. Make room before you leave`);
+  }
+  if (ship.hull <= 0) throw new Rejected("Your hull couldn't take it. Undo the change before you leave");
+  if (stage.name === "port" && stage.freeUpgrades > 0 &&
+      [...ship.installed, ...ship.stowed].some(m => m.upgrades < config.maxUpgrades && canUpgrade(baseModule(m)))) {
+    throw new Rejected("Use your free upgrade before you leave");
+  }
+  if (stage.name === "port" && stage.freeCells > 0 && extensionSpots(ship).length > 0) {
+    throw new Rejected("Add your new cells before you leave");
+  }
+  return { ...state, stage: { name: "travel", ship } };
+}
+
+export function dumpCargo(state: RunState, what: string, units: number): RunState {
+  requireUnits(units);
+  if (state.consumables?.some(c => c.id === what)) {
+    let remaining = units;
+    const consumables = state.consumables.filter(c => {
+      if (c.id !== what || !remaining) return true;
+      remaining--;
+      return false;
+    });
+    if (remaining) throw new Rejected("Not enough consumables");
+    return { ...state, consumables };
+  }
+  if (what === "droneUnits") {
+    const held = state.droneUnits ?? 0;
+    if (units > held) throw new Rejected("Not enough drone units");
+    return { ...state, droneUnits: held - units };
+  }
+  if (what === "fuel" || what === "ammo") {
+    if (units > state[what]) throw new Rejected(`You only have ${state[what]} ${what}`);
+    return { ...state, [what]: state[what] - units };
+  }
+  const held = state.goods.find(({ good }) => good.id === what);
+  if (!held) throw new Rejected("You aren't carrying that");
+  return { ...state, goods: changeGoods(state, held.good, -units) };
+}
+
+function requireUnits(units: number): void {
+  if (!Number.isInteger(units) || units < 1) throw new Rejected("Choose a whole number of units");
+}
+
+/** The cargo's goods with `units` more, or fewer, of one of them. */
+export function changeGoods(state: RunState, good: TradeGood, units: number): RunState["goods"] {
+  const held = state.goods.find((entry) => entry.good.id === good.id)?.units ?? 0;
+  const total = held + units;
+  if (total < 0) throw new Rejected(`You only have ${held} ${good.name}`);
+  const others = state.goods.filter((entry) => entry.good.id !== good.id);
+  return total === 0 ? others : [...others, { good, units: total }];
+}
+
+/** A sale can't be taken back, so it may not leave the ship without hull. */
+function sold(state: RunState): RunState {
+  if (state.stage.name === "port" && state.stage.ship.hull <= 0) throw new Rejected("Your hull couldn't take it");
+  return state;
 }
 
 function takeBonus(state: RunState, index: number): RunState {
@@ -185,7 +482,14 @@ function takeBonus(state: RunState, index: number): RunState {
   if (!bonus) throw new Rejected("That bonus isn't on offer");
   const docked: RunState = {
     ...state,
-    stage: { name: "port", ship: stage.ship, shop: stage.shop, freeUpgrades: bonus.kind === "upgrade" ? 1 : 0 },
+    stage: {
+      name: "port",
+      ship: stage.ship,
+      shop: stage.shop,
+      freeUpgrades: bonus.kind === "upgrade" ? bonus.count ?? 1 : 0,
+      freeCells: bonus.kind === "gridExtension" ? bonus.cells : 0,
+      bought: {},
+    },
   };
   switch (bonus.kind) {
     case "module":
@@ -201,32 +505,49 @@ function takeBonus(state: RunState, index: number): RunState {
         ...stage.ship,
         buffs: [...stage.ship.buffs, { kind: "maxHull", amount: bonus.amount }],
       });
+    case "gridExtension":
+      return docked;
+    case "goods":
+      return { ...docked, goods: changeGoods(docked, bonus.good, bonus.units) };
+    case "fuel": {
+      const room = cargoRoom(stage.ship, state, "fuel");
+      return { ...docked, fuel: docked.fuel + Math.min(bonus.amount, room) };
+    }
+    case "blueprint": {
+      const { ship } = stage;
+      const blueprints = [...ship.blueprints, { uid: ship.nextUid, module: bonus.module }];
+      return withShip(docked, { ...ship, blueprints, nextUid: ship.nextUid + 1 });
+    }
+    case "bounty":
+      return { ...docked, bounty: { enemyId: bonus.enemyId, name: bonus.name, credits: bonus.credits } };
   }
 }
 
 /**
- * Puts a changed ship into the docked state. Hull moves with maximum hull. A change that
- * would leave cargo with nowhere to go, or no hull, is rejected.
+ * Puts a changed ship into the docked state. Hull moves with maximum hull. A change may
+ * leave too little cargo space or hull, which has to be put right before leaving.
  */
-function withShip(state: RunState, ship: Ship, stageChanges: { shop?: Shop; freeUpgrades?: number } = {}): RunState {
+function withShip(
+  state: RunState,
+  ship: Ship,
+  stageChanges: { shop?: Shop; freeUpgrades?: number; freeCells?: number } = {},
+): RunState {
   const { stage } = state;
-  if (stage.name !== "port") throw new Rejected("You aren't docked at a port");
-  if (cargoUsed(ship, state.fuel, state.ammo) > cargoCapacity(ship)) {
-    throw new Rejected("Your fuel and ammo wouldn't fit in the cargo bays");
-  }
+  if (stage.name !== "port" && stage.name !== "rest") throw new Rejected("You aren't docked");
   const hull = stage.ship.hull + maxHull(ship) - maxHull(stage.ship);
-  if (hull <= 0) throw new Rejected("Your hull couldn't take it");
   return { ...state, stage: { ...stage, ...stageChanges, ship: { ...ship, hull } } };
 }
 
 function placeModule(ship: Ship, { uid, x, y, rotation }: { uid: number; x: number; y: number; rotation: Rotation }): Ship {
-  const { module, upgraded } = findModule(ship, uid);
-  const otherReactor = ship.installed.some((other) => other.module.type === "reactor" && other.uid !== uid);
-  if (module.type === "reactor" && otherReactor) {
-    throw new Rejected("Remove the installed reactor first. A ship runs one reactor");
+  const { module, upgrades, reactorUid } = findModule(ship, uid);
+  if (!canPlace(ship, uid, module, x, y, rotation)) {
+    const cells = cellsAt(module, x, y, rotation);
+    const conflict = ship.design.reserved?.find(rule => rule.type !== module.type &&
+      cells.some(c => c.x === rule.x && c.y === rule.y));
+    if (conflict) throw new Rejected(conflict.type === "weapon" ? "W cells only accept weapons." : "T cells only accept thrusters.");
+    throw new Rejected(`${module.name} doesn't fit there`);
   }
-  if (!canPlace(ship, uid, module, x, y, rotation)) throw new Rejected(`${module.name} doesn't fit there`);
-  const placed = { uid, module, upgraded, x, y, rotation };
+  const placed = { uid, module, upgrades, reactorUid, x, y, rotation };
   return {
     ...ship,
     installed: ship.installed.some((other) => other.uid === uid)
@@ -236,21 +557,31 @@ function placeModule(ship: Ship, { uid, x, y, rotation }: { uid: number; x: numb
   };
 }
 
+/** Without this, a player could give up the only reactor and never be able to leave. */
+function keepAReactor(ship: Ship, leaving: OwnedModule): void {
+  const another = [...ship.installed, ...ship.stowed].some(
+    (other) => other.module.type === "reactor" && other.uid !== leaving.uid,
+  );
+  if (leaving.module.type === "reactor" && !another) {
+    throw new Rejected("Get another reactor before you give this one up");
+  }
+}
+
 function findModule(ship: Ship, uid: number): OwnedModule {
   const owned = [...ship.installed, ...ship.stowed].find((candidate) => candidate.uid === uid);
   if (!owned) throw new Rejected("You don't own that module");
   return owned;
 }
 
-function addModule(ship: Ship, module: Module): Ship {
+export function addModule(ship: Ship, module: Module): Ship {
   return {
     ...ship,
-    stowed: [...ship.stowed, { uid: ship.nextUid, module, upgraded: false }],
+    stowed: [...ship.stowed, { uid: ship.nextUid, module, upgrades: 0 }],
     nextUid: ship.nextUid + 1,
   };
 }
 
-function addItem(ship: Ship, item: Item): Ship {
+export function addItem(ship: Ship, item: Item): Ship {
   return { ...ship, items: [...ship.items, { uid: ship.nextUid, item }], nextUid: ship.nextUid + 1 };
 }
 
@@ -280,6 +611,36 @@ function pay(state: RunState, price: number): RunState {
   return { ...state, credits: state.credits - price };
 }
 
+const supplies: readonly Supply[] = ["plentiful", "normal", "short"];
+
+/** A reverse trade crosses the same price step in reverse, paying the spread.
+ * Otherwise buying the fifth unit and immediately selling it could earn credits.
+ */
+export function marketOffer(good: TradeGood, opening: Supply, net = 0): GoodOffer {
+  const tier = (balance: number) => {
+    if (good.stock !== undefined) return opening;
+    const index = supplies.indexOf(opening) + Math.trunc(balance / 5);
+    return supplies[Math.max(0, Math.min(index, supplies.length - 1))]!;
+  };
+  return {
+    good, opening, net, supply: tier(net),
+    price: good.prices[tier(net < 0 ? net + 1 : net)].charges,
+    pays: good.prices[tier(net > 0 ? net - 1 : net)].pays,
+    stock: good.stock === undefined ? undefined : good.stock - net,
+  };
+}
+
+function trade(offer: GoodOffer, change: number) {
+  const step = Math.sign(change);
+  let total = 0;
+  let next = offer;
+  for (let i = 0; i < Math.abs(change); i++) {
+    total += step > 0 ? next.price : next.pays;
+    next = marketOffer(offer.good, offer.opening, next.net + step);
+  }
+  return { total, next };
+}
+
 function stockShop(config: PortConfig, rng: Rng): Shop {
   const offer = <T extends { price: number }>(goods: T): Offer<T> => {
     const discounted = rng.next() < config.discount.chance;
@@ -289,11 +650,15 @@ function stockShop(config: PortConfig, rng: Rng): Shop {
   return {
     modules: draw(config.modules, config.modulesOnOffer, rng).map(offer),
     items: draw(config.items, config.itemsOnOffer, rng).map(offer),
+    goods: config.tradeGoods.map((good) => {
+      const supply = supplies[rng.int(0, supplies.length - 1)]!;
+      return marketOffer(good, supply);
+    }),
   };
 }
 
 /** Up to `count` different entries, in random order. */
-function draw<T>(pool: readonly T[], count: number, rng: Rng): T[] {
+export function draw<T>(pool: readonly T[], count: number, rng: Rng): T[] {
   const left = [...pool];
   const drawn: T[] = [];
   while (drawn.length < count && left.length > 0) {

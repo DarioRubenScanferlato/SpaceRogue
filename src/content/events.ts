@@ -1,0 +1,185 @@
+import type { EventChoice, EventEffect, GameEvent } from "../game/event";
+import type { NonEmpty } from "../game/run";
+import type { TradeGood } from "../game/ship";
+import { dataCore, ore, scrap } from "./tradeGoods";
+
+type Cost = Pick<EventChoice, "fuelCost" | "ammoCost" | "creditCost">;
+const damage = (hull: number): EventEffect => ({ kind: "damage", hull });
+const repair = (hull: number): EventEffect => ({ kind: "repair", hull });
+const fuel = (amount: number): EventEffect => ({ kind: "fuel", amount });
+const credits = (amount: number): EventEffect => ({ kind: "credits", amount });
+const cargo = (good: TradeGood, units: number): EventEffect => ({ kind: "goods", good, units });
+const fight = (enemyId: string): EventEffect => ({ kind: "battle", enemyId });
+const charged: EventEffect = { kind: "charged" };
+
+function deal(label: string, text: string, cost: Cost, ...effects: EventEffect[]): EventChoice {
+  return { label, ...cost, outcomes: [{ weight: 1, text, effects }] };
+}
+
+function risk(label: string, cost: Cost, odds: number, success: string, reward: EventEffect[], failure: string, penalty: EventEffect[]): EventChoice {
+  return { label, ...cost, outcomes: [
+    { weight: odds, text: success, effects: reward },
+    { weight: 100 - odds, text: failure, effects: penalty },
+  ] };
+}
+
+function encounter(id: string, name: string, situation: string, a: EventChoice, b: EventChoice,
+  third = deal("Leave", "You continue on your way.", {})): GameEvent {
+  return { id, name, situation, choices: [a, b, third] };
+}
+
+export const events: NonEmpty<GameEvent> = [
+  {
+    id: "silent-freighter",
+    name: "Silent freighter",
+    situation: "A freighter drifts with its lights off and doesn't answer hails.",
+    choices: [
+      {
+        label: "Board it",
+        detail: "60%: 12 credits and 5 fuel. 40%: a trap, and a fight with a Scrap skiff.",
+        outcomes: [
+          { weight: 60, text: "The holds are yours.", effects: [{ kind: "credits", amount: 12 }, { kind: "fuel", amount: 5 }] },
+          { weight: 40, text: "It's a trap: a Scrap skiff was waiting.", effects: [{ kind: "battle", enemyId: "scrap-skiff" }] },
+        ],
+      },
+      {
+        label: "Strip the hull from outside",
+        detail: "Costs 2 fuel. 8 credits.",
+        fuelCost: 2,
+        outcomes: [{ weight: 1, text: "You cut away what you can sell.", effects: [{ kind: "credits", amount: 8 }] }],
+      },
+      { label: "Leave", detail: "Nothing happens.", outcomes: [{ weight: 1, text: "You leave it drifting.", effects: [] }] },
+    ],
+  },
+  {
+    id: "ion-squall",
+    name: "Ion squall",
+    situation: "An ion storm lies across the route to the next node.",
+    choices: [
+      {
+        label: "Fly through",
+        detail: "40%: lose 4 hull. 30%: your next battle starts with full energy. 30%: nothing.",
+        outcomes: [
+          { weight: 40, text: "The storm batters the ship.", effects: [{ kind: "damage", hull: 4 }] },
+          { weight: 30, text: "The reactor soaks up the charge.", effects: [{ kind: "charged" }] },
+          { weight: 30, text: "You come out the other side.", effects: [] },
+        ],
+      },
+      {
+        label: "Go around",
+        detail: "Costs 4 fuel.",
+        fuelCost: 4,
+        outcomes: [{ weight: 1, text: "You take the long way.", effects: [] }],
+      },
+    ],
+  },
+  {
+    id: "fuel-peddler",
+    name: "Fuel peddler",
+    situation: "A tanker pilot sells fuel cheap and asks no questions.",
+    choices: [
+      {
+        label: "Buy",
+        detail: "Up to 15 fuel at 1 credit for 2, as much as you can carry and pay for.",
+        outcomes: [{ weight: 1, text: "The pilot fills your tanks.", effects: [{ kind: "buyFuel", upTo: 15, unitsPerCredit: 2 }] }],
+      },
+      {
+        label: "Haggle",
+        detail: "50%: up to 15 fuel at 1 credit for 3. 50%: the pilot leaves.",
+        outcomes: [
+          { weight: 50, text: "The pilot shrugs and takes your price.", effects: [{ kind: "buyFuel", upTo: 15, unitsPerCredit: 3 }] },
+          { weight: 50, text: "The pilot takes offence and leaves.", effects: [] },
+        ],
+      },
+      {
+        label: "Swap ammo",
+        detail: "Ammo for fuel, one for one, up to 15.",
+        outcomes: [{ weight: 1, text: "Crates cross over, and fuel comes back.", effects: [{ kind: "swapAmmo", upTo: 15 }] }],
+      },
+      { label: "Leave", detail: "Nothing happens.", outcomes: [{ weight: 1, text: "You wave them off.", effects: [] }] },
+    ],
+  },
+  {
+    id: "ore-rich-asteroid",
+    name: "Ore-rich asteroid",
+    situation: "A cracked asteroid shows veins of metal ore.",
+    choices: [
+      {
+        label: "Mine it fast",
+        detail: "Costs 3 fuel and 3 hull. 8 ore.",
+        fuelCost: 3,
+        outcomes: [
+          { weight: 1, text: "Loose rock hammers the hull.", effects: [{ kind: "damage", hull: 3 }, { kind: "goods", good: ore, units: 8 }] },
+        ],
+      },
+      {
+        label: "Mine it carefully",
+        detail: "Costs 5 fuel. 8 ore.",
+        fuelCost: 5,
+        outcomes: [{ weight: 1, text: "A slow, clean cut.", effects: [{ kind: "goods", good: ore, units: 8 }] }],
+      },
+      { label: "Leave", detail: "Nothing happens.", outcomes: [{ weight: 1, text: "You fly on.", effects: [] }] },
+    ],
+  },
+  encounter("toll-gate", "Toll gate", "A cutter blocks the lane. Its captain wants a fee in unmarked credits.",
+    deal("Pay the toll", "The cutter lowers its guns.", { creditCost: 15 }),
+    deal("Refuse", "The captain locks on.", {}, fight("corsair-cutter")),
+    risk("Run the gate", { fuelCost: 5 }, 60, "You slip past.", [], "A shot clips the stern.", [damage(4)])),
+  encounter("glass-forge", "Glass forge", "A solar kiln can fuse a patch to your hull before the next flare.",
+    deal("Buy a patch", "The seam cools to a mirror finish.", { creditCost: 10 }, repair(5)),
+    risk("Use the hot kiln", { fuelCost: 2 }, 70, "The patch holds.", [repair(6)], "The glass shatters.", [damage(2)])),
+  encounter("funeral-orbit", "Funeral orbit", "A ring of memorial satellites drifts toward the sun. A family offers a bounty.",
+    deal("Tow the ring", "The lights settle into a higher orbit.", { fuelCost: 5 }, credits(18)),
+    deal("Recover the log", "One voice survives on the recorder.", {}, cargo(dataCore, 1))),
+  encounter("cold-storage", "Cold storage", "A dead depot has enough battery power to open one bay.",
+    deal("Crack the ice", "The lines thaw.", {}, fuel(9)),
+    deal("Open the vault", "The manifests are intact.", {}, cargo(dataCore, 1))),
+  encounter("mine-choir", "Mine choir", "The mines sing in sequence. A salvage crew will pay for a clear channel.",
+    deal("Shoot the relays", "The singing stops.", { ammoCost: 4 }, credits(19)),
+    risk("Thread the mines", {}, 55, "The crew follows your wake.", [credits(23)], "A mine wakes.", [damage(5)])),
+  encounter("sun-sail", "Sun sail", "An abandoned foil sail still catches light. You can tap it once.",
+    deal("Charge reactors", "Your capacitors hum.", { fuelCost: 2 }, charged),
+    deal("Cut the rigging", "The foil folds into neat bales.", {}, cargo(scrap, 6))),
+  encounter("ghost-market", "Ghost market", "A broker wants ammunition for a colony that vanished years ago.",
+    deal("Sell ammunition", "Payment arrives from a dead account.", { ammoCost: 5 }, credits(22)),
+    risk("Trace the buyer", { fuelCost: 2 }, 65, "You recover the ledger.", [cargo(dataCore, 1)], "A sentry answers.", [fight("static-wisp")])),
+  encounter("racing-beacon", "Racing beacon", "A racing club offers prize money for a fast lap through the rings.",
+    risk("Enter the race", { fuelCost: 4 }, 65, "A new course record.", [credits(26)], "You graze a marker.", [damage(3)]),
+    deal("Sell telemetry", "The racers buy your charts.", {}, credits(4))),
+  encounter("surgical-drones", "Surgical drones", "A hospital swarm mistakes your ship for a patient.",
+    deal("Accept a graft", "The drones weld across an old scar.", { fuelCost: 3 }, repair(4)),
+    risk("Request surgery", {}, 50, "They rebuild the keel.", [repair(8)], "They remove a healthy panel.", [damage(3)])),
+  encounter("black-box", "Black box", "A distress recorder is transmitting military codes in the clear.",
+    deal("Deliver the codes", "Fleet control pays for your silence.", { fuelCost: 3 }, credits(11)),
+    risk("Answer the call", {}, 60, "The convoy sends its reserve tanker.", [fuel(12)], "Pirates triangulate you.", [fight("scrap-skiff")])),
+  encounter("ice-comet", "Ice comet", "A comet crosses the lane. Its tail is rich in reactor fuel.",
+    deal("Blast the ice", "The collectors fill with vapour.", { ammoCost: 3 }, fuel(12)),
+    deal("Skim the tail", "Ice scours the plating.", {}, damage(2), fuel(7))),
+  encounter("mirror-array", "Mirror array", "A broken solar mirror is about to sweep a nearby settlement.",
+    deal("Deflect the beam", "The settlement shares its power.", { ammoCost: 2 }, charged, credits(8)),
+    deal("Tow the mirror", "The grateful colony repairs your ship.", { fuelCost: 4 }, repair(6))),
+  encounter("auction-pod", "Auction pod", "Two sealed lots remain. The auctioneer refuses to open either.",
+    risk("Bid on metal", { creditCost: 7 }, 75, "The crate is heavy.", [cargo(ore, 7)], "Only rivets remain.", [cargo(scrap, 2)]),
+    risk("Bid on electronics", { creditCost: 9 }, 65, "A pristine archive.", [cargo(dataCore, 1)], "The casing is empty.", [])),
+  encounter("gravity-well", "Gravity well", "A research probe hangs just above the point of no return.",
+    risk("Dive for it", { fuelCost: 3 }, 70, "The lab confirms recovery.", [credits(24)], "Tidal forces buckle the hull.", [damage(5)]),
+    deal("Fire a tether", "You recover the outer shell.", { ammoCost: 1 }, cargo(scrap, 5))),
+  encounter("red-crossing", "Red crossing", "A convoy needs an escort through a pirate blockade.",
+    deal("Lead the convoy", "The advance clears as the raider turns.", {}, credits(12), fight("corsair-cutter")),
+    deal("Lay cover fire", "The last transport escapes.", { ammoCost: 3 }, credits(10))),
+  encounter("static-garden", "Static garden", "Metallic blossoms store charge in a drifting field of wires.",
+    risk("Tap the roots", {}, 70, "The ship fills with static.", [charged], "The field discharges.", [damage(3)]),
+    deal("Collect petals", "You bag the conductive petals.", { fuelCost: 1 }, cargo(ore, 4))),
+  encounter("lifeboat", "Last lifeboat", "A lifeboat has air for one more hour. It needs a push to reach the station.",
+    deal("Give them fuel", "A mechanic patches your hull in thanks.", { fuelCost: 4 }, repair(5)),
+    deal("Hire a tug", "The survivors send their last supply cache.", { creditCost: 8 }, fuel(10))),
+  encounter("scrap-press", "Scrap press", "An automated foundry sells a single cycle of its fabrication line.",
+    deal("Make armour", "Fresh plates seal the breaches.", { creditCost: 14 }, repair(8)),
+    deal("Salvage the dies", "The cutters chew through their mounts.", { ammoCost: 2 }, cargo(scrap, 8))),
+  encounter("distress-decoy", "Distress decoy", "A fake distress beacon guards a cache. Its owner is still close.",
+    deal("Take the cache", "An armed moth follows the signal.", {}, fuel(8), fight("cinder-moth")),
+    deal("Jam the signal", "A patrol pays for the coordinates.", { fuelCost: 2 }, credits(9))),
+  encounter("storm-chaser", "Storm chaser", "A scientist wants to test a lightning rod on a moving hull.",
+    risk("Carry the rod", {}, 60, "The strike powers the ship.", [charged, credits(8)], "The rod melts.", [damage(4)]),
+    deal("Sell a test shot", "The scientist records the discharge.", { ammoCost: 2 }, credits(7))),
+];

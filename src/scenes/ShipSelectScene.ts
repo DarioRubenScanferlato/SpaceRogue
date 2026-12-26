@@ -1,95 +1,121 @@
-import { Scene } from "phaser";
-import { defaultRun } from "../content/run";
+import { Scene, type GameObjects } from "phaser";
+import { runConfig } from "./runConfig";
 import { applyAction, createRun, type RunState } from "../game/run";
-import { cargoCapacity, cellsOf, coveredCells, maxHull, moduleOnShip, type Ship } from "../game/ship";
-import { drawGrid, gridWidth } from "./shipView";
-import { moduleStats, type Stat } from "./stats";
-import { colors, moduleStyles, viewport } from "./theme";
-import { addStatBars, addText } from "./ui";
+import type { Ship } from "../game/ship";
+import { drawShipStatus } from "./shipStatus";
+import { hullTexture } from "./art/textures";
+import { deckPosition, drawGrid, reservationLabel } from "./shipView";
+import { shipComparison } from "./shipComparison";
+import { colors, mono, viewport } from "./theme";
+import { addBar, addText, scope } from "./ui";
 
-const card = { width: 390, height: 600, gap: 25, top: 108 };
-const cellSize = 28;
+const card = { width: 390, height: 564, gap: 25, top: 140 };
 
-const designs = defaultRun.startingShips;
-const mostHull = Math.max(...designs.map((design) => design.maxHull));
-const mostCells = Math.max(...designs.map((design) => cellsOf(design.grid).length));
-const mostCargo = Math.max(...defaultRun.startingModules.cargoBays.map((bay) => bay.capacity));
 
 /** Starts a run and offers the starting ships. Picking one docks at the space port. */
 export class ShipSelectScene extends Scene {
   private run!: RunState;
+  private showStatus!: (next: RunState, preview?: boolean) => void;
 
   constructor() {
     super("shipSelect");
   }
 
   create(): void {
-    this.run = createRun(defaultRun, Date.now());
+    // A fresh run replaces every generated hull in the shared texture cache.
+    for (const key of this.textures.getTextureKeys()) {
+      if (key.startsWith("hull:ship-") || key.startsWith("fitted:")) this.textures.remove(key);
+    }
+    this.run = createRun(runConfig, Date.now());
     const { stage } = this.run;
     if (stage.name !== "pickShip") throw new Error("A new run starts by picking a ship");
 
-    addText(this, viewport.width / 2, 40, "Choose your ship", 34).setOrigin(0.5);
-    addText(
-      this,
-      viewport.width / 2,
-      80,
-      `You start with ${this.run.fuel} fuel and ${this.run.credits} credits.`,
-      18,
-      colors.mutedText,
-    ).setOrigin(0.5);
+    this.showStatus = drawShipStatus(this, this.run);
+    addText(this, viewport.width / 2, 86, "Choose your ship", 34).setOrigin(0.5);
+    addText(this, viewport.width / 2, 118, `Act 1   •   ${runConfig.boss.name}   /   Shielded artillery, then Overheat at half hull`, 16, colors.mutedText)
+      .setOrigin(0.5);
 
     const left = (viewport.width - 3 * card.width - 2 * card.gap) / 2;
-    stage.offers.forEach((ship, index) => this.drawCard(ship, left + index * (card.width + card.gap)));
+    const offers = stage.offers.map(shipComparison);
+    const markers: GameObjects.Text[][] = [];
+    const compare = (selected?: number) => {
+      markers.forEach((row, i) => row.forEach((marker, stat) => {
+        if (selected === undefined || selected === i) {
+          marker.setText("");
+          return;
+        }
+        const difference = offers[i]!.stats[stat]!.value - offers[selected]!.stats[stat]!.value;
+        marker.setText(difference > 0 ? "▲" : difference < 0 ? "▼" : "=")
+          .setColor(difference > 0 ? "#70e7ad" : difference < 0 ? "#ff9789" : colors.mutedText);
+      }));
+    };
+    stage.offers.forEach((ship, index) => {
+      const x = left + index * (card.width + card.gap);
+      this.drawCard(ship, x, active => compare(active ? index : undefined));
+      const offer = offers[index]!;
+      markers.push(offer.stats.map(({ label, value, color }, j) => {
+        const y = card.top + 270 + j * 29;
+        const max = Math.max(1, ...offers.map(item => item.stats[j]!.value));
+        addText(this, x + 24, y, label, 15);
+        addBar(this, { x: x + 152, y: y + 5, width: 140, height: 9 }, max, [{ value, color }]);
+        addText(this, x + 338, y, String(value), 16).setOrigin(1, 0);
+        return addText(this, x + 352, y, "", 15);
+      }));
+      offer.equipment.forEach(([name, detail], j) => {
+        const y = card.top + 400 + j * 33;
+        addText(this, x + 24, y, name!, 15);
+        addText(this, x + card.width - 24, y, detail!, 14, colors.mutedText).setOrigin(1, 0);
+      });
+    });
+  }
+
+  /** The run as it would be with this ship. */
+  private picked(ship: Ship): RunState {
+    return applyAction(runConfig, this.run, { type: "pickShip", designId: ship.design.id });
   }
 
   private pick(ship: Ship): void {
-    const run = applyAction(defaultRun, this.run, { type: "pickShip", designId: ship.design.id });
-    this.scene.start("port", { run });
+    this.scene.start("port", { run: this.picked(ship) });
   }
 
-  private drawCard(ship: Ship, x: number): void {
+  private drawCard(ship: Ship, x: number, compare: (active: boolean) => void): void {
     const y = card.top;
     const background = this.add
       .rectangle(x, y, card.width, card.height, colors.panel)
       .setOrigin(0)
       .setStrokeStyle(2, colors.connection)
       .setInteractive({ useHandCursor: true });
-    background.on("pointerover", () => background.setStrokeStyle(3, colors.route));
-    background.on("pointerout", () => background.setStrokeStyle(2, colors.connection));
+    background.on("pointerover", () => {
+      exterior.setVisible(false);
+      compare(true);
+      background.setStrokeStyle(3, colors.route);
+      this.showStatus(this.picked(ship), true);
+    });
+    background.on("pointerout", () => {
+      exterior.setVisible(true);
+      compare(false);
+      background.setStrokeStyle(2, colors.connection);
+      this.showStatus(this.run);
+    });
     background.on("pointerdown", () => this.pick(ship));
 
+    scope(this, x + 12, y + 71, card.width - 24, 188);
     const inner = { x: x + 20, width: card.width - 40 };
-    addText(this, inner.x, y + 14, ship.design.name, 26);
+    const title = addText(this, inner.x, y + 14, ship.design.name, 26);
+    if (title.width > inner.width) title.setFontSize(Math.floor(26 * inner.width / title.width));
     addText(this, inner.x, y + 48, ship.design.description, 15, colors.mutedText);
-    drawGrid(this, ship, x + (card.width - gridWidth(ship) * cellSize) / 2, y + 76, cellSize);
-
-    ship.installed.forEach(({ module }, index) => {
-      const top = y + 200 + index * 22;
-      this.add.rectangle(inner.x, top + 4, 12, 12, moduleStyles[module.type].color).setOrigin(0);
-      addText(this, inner.x + 20, top, `${moduleStyles[module.type].label}: ${module.name}`, 15);
-    });
-
-    let top = addStatBars(this, inner.x, y + 278, inner.width, this.shipStats(ship)) + 10;
-    for (const owned of ship.installed) {
-      if (owned.module.type === "cargoBay") continue;
-      addText(this, inner.x, top, owned.module.name, 14, colors.mutedText);
-      const stats = moduleStats(moduleOnShip(ship, owned)).filter(({ label }) => label !== "Grid cells");
-      top = addStatBars(this, inner.x, top + 20, inner.width, stats) + 6;
+    const left = x + 43, top = y + 68;
+    const deck = deckPosition(ship, left, top, 4);
+    drawGrid(this, ship, deck.x, deck.y, deck.cell);
+    const exterior = this.add.image(left, top, hullTexture(this, ship.design)).setOrigin(0).setScale(4);
+    addText(this, x + card.width - 18, y + 49, "Hover for deck", 13, "#8cc9da").setOrigin(1, 0);
+    if (ship.design.reserved) {
+      addText(this, x + card.width / 2, y + 505, "Reserved   " + reservationLabel(ship), 14, "#ffd76a").setOrigin(0.5);
     }
-
-    addText(this, x + card.width / 2, y + card.height - 24, "Pick this ship", 16)
+    addText(this, x + card.width / 2, y + card.height - 24, "PICK THIS SHIP   ▶", 14)
+      .setFontFamily(mono).setColor("#21120a")
       .setOrigin(0.5)
-      .setBackgroundColor("#3a4668")
-      .setPadding(14, 5);
-  }
-
-  private shipStats(ship: Ship): Stat[] {
-    const used = ship.installed.flatMap(coveredCells).length;
-    const total = cellsOf(ship.design.grid).length;
-    return [
-      { label: "Hull", value: maxHull(ship), max: mostHull, text: `${maxHull(ship)}` },
-      { label: "Ship space", value: total, max: mostCells, text: `${total - used} free` },
-      { label: "Cargo", value: cargoCapacity(ship), max: mostCargo, text: `${cargoCapacity(ship)}` },
-    ];
+      .setBackgroundColor("#ffb03a")
+      .setPadding(22, 6);
   }
 }

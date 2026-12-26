@@ -10,7 +10,7 @@ const ship: Ship = {
     {
       uid: 1,
       module: { type: "cargoBay", id: "bay", name: "Bay", price: 16, shape: ["#"], capacity: 50 },
-      upgraded: false,
+      upgrades: 0,
       x: 0,
       y: 0,
       rotation: 0,
@@ -18,6 +18,7 @@ const ship: Ship = {
   ],
   stowed: [],
   items: [],
+  blueprints: [],
   buffs: [],
   nextUid: 2,
 };
@@ -29,6 +30,7 @@ function runWithFuel(fuel: number): RunState {
     currentNodeId: "start",
     fuel,
     ammo: 0,
+    goods: [],
     credits: 0,
     stage: { name: "travel", ship },
     map: {
@@ -42,7 +44,7 @@ function runWithFuel(fuel: number): RunState {
         ],
       },
       shop: { id: "shop", kind: "shop", layer: 1, connections: [{ to: "boss", fuelCost: 1 }] },
-      battle: { id: "battle", kind: "battle", layer: 1, connections: [{ to: "boss", fuelCost: 1 }] },
+      battle: { id: "battle", kind: "battle", encounter: "scrap-skiff", layer: 1, connections: [{ to: "boss", fuelCost: 1 }] },
       boss: { id: "boss", kind: "boss", layer: 2, connections: [] },
     },
   };
@@ -56,14 +58,34 @@ describe("createRun", () => {
     expect(run.credits).toBe(defaultRun.startingCredits);
   });
 
-  it("offers one ship per starting design, each at full hull with a reactor, weapon and cargo bay", () => {
+  it("offers three distinct starting designs, each at full hull with a reactor, weapon and cargo bay", () => {
     const run = createRun(defaultRun, 1);
     if (run.stage.name !== "pickShip") throw new Error("expected the pickShip stage");
-    expect(run.stage.offers.map((offer) => offer.design)).toEqual(defaultRun.startingShips);
+    expect(run.stage.offers).toHaveLength(3);
+    expect(new Set(run.stage.offers.map(offer => offer.design.id)).size).toBe(3);
     for (const offer of run.stage.offers) {
       expect(offer.hull).toBe(offer.design.maxHull);
       expect(offer.installed.map(({ module }) => module.type)).toEqual(["reactor", "weapon", "cargoBay"]);
     }
+  });
+
+  it("replays procedural hulls and starting weapons", () => {
+    const hulls = new Set<string>();
+    const guns = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { stage } = createRun(defaultRun, seed);
+      expect(createRun(defaultRun, seed).stage).toEqual(stage);
+      if (stage.name !== "pickShip") throw new Error();
+      for (const offer of stage.offers) {
+        hulls.add(offer.design.id);
+        const gun = offer.installed.find(m => m.module.type === "weapon")!.module;
+        guns.add(gun.id);
+        if (gun.id === "ember-needle") expect(gun).toMatchObject({ damage: 1, overheat: 2 });
+        if (gun.id === "split-beam") expect(gun).toMatchObject({ shots: 2, damage: 2 });
+      }
+    }
+    expect(hulls.size).toBe(60);
+    expect([...guns]).toEqual(expect.arrayContaining(["ember-needle", "split-beam"]));
   });
 
   it("gives the same run for the same seed", () => {
@@ -91,7 +113,7 @@ describe("pickShip", () => {
     const run = createRun(defaultRun, 1);
     if (run.stage.name !== "pickShip") throw new Error("expected the pickShip stage");
     const offer = run.stage.offers[1];
-    const after = applyAction(defaultRun, run, { type: "pickShip", designId: "pathfinder" });
+    const after = applyAction(defaultRun, run, { type: "pickShip", designId: offer!.design.id });
     expect(after.stage).toMatchObject({ name: "bonus", ship: offer });
   });
 
@@ -101,7 +123,9 @@ describe("pickShip", () => {
   });
 
   it("is rejected once a ship has been picked", () => {
-    const run = applyAction(defaultRun, createRun(defaultRun, 1), { type: "pickShip", designId: "hauler" });
+    const start = createRun(defaultRun, 1);
+    if (start.stage.name !== "pickShip") throw new Error();
+    const run = applyAction(defaultRun, start, { type: "pickShip", designId: start.stage.offers[0]!.design.id });
     expect(() => applyAction(defaultRun, run, { type: "pickShip", designId: "bulwark" })).toThrow("already been picked");
   });
 });

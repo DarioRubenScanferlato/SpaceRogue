@@ -1,6 +1,7 @@
-import type { RunConfig } from "../game/run";
+import type { ShipDesign } from "../game/ship";
 
-export const startingShips: RunConfig["startingShips"] = [
+/** Fixed benchmarks for reproducing historical balance reports. Never used to draw offers. */
+export const startingShips: readonly [ShipDesign, ...ShipDesign[]] = [
   {
     id: "bulwark",
     name: "Bulwark",
@@ -35,5 +36,15 @@ export const startingShips: RunConfig["startingShips"] = [
       "######",
       "######",
     ],
+  },
+  {
+    id: "kestrel", name: "Kestrel",
+    description: "A broad lower deck under stout armour.",
+    maxHull: 26, grid: [".####.", "######", "#####."],
+  },
+  {
+    id: "manta", name: "Manta",
+    description: "Wide wings around two long decks.",
+    maxHull: 18, grid: ["##..##", "######", "######", "##..##"],
   },
 ];

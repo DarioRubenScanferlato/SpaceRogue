@@ -7,17 +7,24 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5173 --strictPort",
     "test": "vitest run",
-    "typecheck": "tsc && tsc -p src/game",
+    "typecheck": "tsc && tsc -p src/game && tsc -p tools/tracker",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
+    "tracker": "vite --config tools/tracker/vite.config.ts",
+    "sim": "node tools/sim/run.mjs",
+    "cost": "node tools/tracker/cost.mjs",
     "docs": "vitest run --update src/content/docs.test.ts"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "phaser": "^4.3.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
+    "marked": "^18.4.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

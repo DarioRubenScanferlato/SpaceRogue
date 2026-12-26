@@ -1,0 +1,27 @@
+# What the game rewards
+
+## Owner's rules
+
+The player is rewarded for:
+
+- **Choices that work together.** Modules and items picked to synergise.
+- **Managing resources and stats well.**
+- **Picking the right strategy in a battle.** Energy allocation now. Targeting comes in a later version.
+- **Picking the right route.**
+
+An upgrade is worth its price: one that costs 50 credits or more makes a real difference.
+
+Each small choice compounds. The game has randomness, but the player has to be strategic in how they deal with it: every decision should take synergies, probabilities and enemy abilities into account.
+
+Winning a fight more easily is its own reward: it saves hull, fuel and ammo for later.
+
+## Checks for new features and content
+
+Suggestions, not the owner's rules. Use them to test a proposal against the rules above.
+
+- Does the player see what they need to decide? Odds, costs and enemy abilities shown before the choice.
+- Does it combine with something else, or does it stand alone?
+- Is there a case where it is the wrong pick?
+- Can bad luck be prepared for: a second source, a way round, or a cheaper option?
+
+How this shapes module content: [archetypes](archetypes.md).

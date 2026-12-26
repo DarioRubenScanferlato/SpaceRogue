@@ -1,0 +1,363 @@
+# Weapons
+
+Proposed weapons. [Modules](README.md) covers the fields and the mechanics these assume.
+
+Five weapons are starting modules. The others are found or bought later. Starting energy weapons aim for 1 damage per second against unarmoured hull, including Overheat.
+
+The first later weapons at a glance. Damage per second (DPS) is the average, before shields, evasion and plating.
+
+| Weapon | Kind | Damage × shots | Cooldown | DPS | Energy per second | Ammo per second | Cells | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Twin pulse | Energy, multicast | 2 × 2 (× 3 at cap) | 3 s | 1.33 (2 at cap) | 3 | 0 | 3 | 24 |
+| Slug cannon | Kinetic, conditional | 6 (9 below half) × 1 | 4 s | 1.5 (2.25 below half) | 0 | 0.25 | 4 | 28 |
+| Flechette rack | Kinetic, multicast, conditional | 1 (2 unshielded) × 4 | 4 s | 1 (2 unshielded) | 0 | 0.25 | 3 | 24 |
+| Plasma thrower | Energy, Overheat | 1 + Overheat 1 | 3 s | 0.67 against an unshielded target alone | 2 | 0 | 3 | 24 |
+| Spike driver | Kinetic, piercing | 4 × 1 | 4 s | 1, through shields | 0 | 0.25 | 4 | 26 |
+| Disruptor | Energy, breaker | 3 × 1 | 3 s | 1 (2 against shields) | 2 | 0 | 3 | 22 |
+| Cascade beam | Energy, ramp | 1 rising to 5 | 3 s | 1.33 over 30 s, 1.67 at full ramp | 2 | 0 | 4 | 26 |
+
+### Pulse laser
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold; comes with a starting ship
+- Trade-off: Small and quick-firing, but weak against plating. Ship space against energy.
+- Type: Weapon (energy)
+- Tier: Starting
+- Stats: See [starting weapons](../starting-modules.md#weapons).
+
+> **Owner comment:** _none yet_
+
+### Ion cannon
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold; comes with a starting ship
+- Trade-off: The middle weapon in size and damage per hit. Ship space against energy.
+- Type: Weapon (energy)
+- Tier: Starting
+- Stats: See [starting weapons](../starting-modules.md#weapons).
+
+> **Owner comment:** _none yet_
+
+### Rail driver
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold; comes with a starting ship
+- Trade-off: The biggest hits, but the longest shape. Big hits ignore most plating but waste damage on nearly dead targets. Ship space against energy.
+- Type: Weapon (energy)
+- Tier: Starting
+- Stats: See [starting weapons](../starting-modules.md#weapons).
+
+> **Owner comment:** _none yet_
+
+### Twin pulse
+
+- Status: In game
+- Review: Approved
+- Cost: 24 credits
+- Trade-off: More damage than any starting weapon and a bonus shot when energy is full, but the highest energy drain of any weapon here, which the reactor pays for in fuel.
+- Type: Weapon (energy, multicast, conditional)
+- Tier: Later
+- Shape: `## / #.` (3 cells)
+- Stats: 2 shots of 2 damage a volley. Cooldown 3 seconds. 9 energy a volley. If stored energy is at the cap when the volley fires, it fires 3 shots for the same energy. DPS 1.33, or 2 at the cap. 3 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Slug cannon
+
+- Status: In game
+- Review: Approved
+- Cost: 28 credits
+- Trade-off: High damage and no energy, but every shot costs ammo, which costs credits and takes cargo space that fuel could use.
+- Type: Weapon (kinetic, conditional)
+- Tier: Later
+- Shape: `### / #..` (4 cells)
+- Stats: 6 damage. Cooldown 4 seconds. 1 ammo a shot. 3 more damage while the target's hull is below half. DPS 1.5, or 2.25 below half. 0.25 ammo a second, about 8 ammo in a 30-second battle.
+
+> **Owner comment:** _none yet_
+
+### Flechette rack
+
+- Status: In game
+- Review: Approved
+- Cost: 24 credits
+- Trade-off: Strong against unshielded targets and good for per-shot bonuses, but weak against plating and shields, and it uses ammo from cargo.
+- Type: Weapon (kinetic, multicast, conditional)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Stats: 4 shots of 1 damage a volley. Cooldown 4 seconds. 1 ammo a volley. Each shot deals 1 more damage while the target has no shield points. DPS 1, or 2 against an unshielded target. 0.25 ammo a second.
+
+> **Owner comment:** _none yet_
+
+### Plasma thrower
+
+- Status: In game
+- Review: Approved
+- Cost: 24 credits
+- Trade-off: Shields can block the delayed half of the damage from an isolated shot.
+- Type: Weapon (energy, Overheat)
+- Tier: Later
+- Shape: `.# / ##` (3 cells)
+- Stats: 1 damage and Overheat 1 a shot. Cooldown 3 seconds. 6 energy a shot. DPS 0.67 against an unshielded target with no other stacks. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Spike driver
+
+- Status: In game
+- Review: Approved
+- Cost: 26 credits
+- Trade-off: Goes straight through shields, but no better than a starting weapon against an unshielded target, and it uses ammo from cargo.
+- Type: Weapon (kinetic, piercing)
+- Tier: Later
+- Shape: `#.. / ###` (4 cells)
+- Stats: 4 piercing damage. Cooldown 4 seconds. 1 ammo a shot. DPS 1, all of it to hull. 0.25 ammo a second.
+
+> **Owner comment:** _none yet_
+
+### Disruptor
+
+- Status: In game
+- Review: Approved
+- Cost: 22 credits
+- Trade-off: Strips shields fast, but is only a starting-grade weapon against hull, so it is worth its energy and cells only against shielded enemies.
+- Type: Weapon (energy, breaker)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Stats: 3 breaker damage. Cooldown 3 seconds. 6 energy a shot. When a shot empties the target's shields, their restoring pauses for 5 seconds. DPS 1 against hull, 2 against shields. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Cascade beam
+
+- Status: In game
+- Review: Approved
+- Cost: 26 credits
+- Trade-off: Gets stronger the longer it fires without a break, so it rewards keeping energy for it; cutting its power to feed a shield or thruster resets it. It also takes 4 cells.
+- Type: Weapon (energy, ramp)
+- Tier: Later
+- Shape: `##. / .##` (4 cells)
+- Stats: First shot 1 damage, then 1 more damage each shot, up to 5. Cooldown 3 seconds. 6 energy a shot. Resets as described under "Ramp". DPS 1.33 averaged over a 30-second battle, 1.67 at full ramp. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+## Build proposals
+
+Written to combine with each other: see [archetypes](../../design/archetypes.md). The numbers are not simulated.
+
+### Ward hammer
+
+- Status: In game
+- Review: Approved
+- Cost: 30 credits
+- Trade-off: Hits as hard as your shields are full, so it needs shield cells and the energy to restore them, which the reactor pays for in fuel.
+- Type: Weapon (energy, conditional)
+- Tier: Later
+- Shape: `## / ##` (4 cells)
+- Archetype: Bulwark
+- Stats: 2 damage, plus 1 for each shield point you hold when it hits, at most 6 more. Cooldown 4 seconds. 8 energy a shot. DPS 0.5 with no shields, 1.75 with 5 points. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Needle laser
+
+- Status: In game
+- Review: Approved
+- Cost: 18 credits
+- Trade-off: Fits a spare cell and ignores plating's worst, but each shot is tiny: credits and energy for little damage unless other modules boost it.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `#` (1 cell)
+- Archetype: Small frame, Rapid fire
+- Stats: 1 damage. Cooldown 1.5 seconds. 2.25 energy a shot. DPS 0.67. 1.5 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Siege lance
+
+- Status: In game
+- Review: Approved
+- Cost: 32 credits
+- Trade-off: The biggest single hit, but it takes 5 cells, waits 9 seconds, and wastes damage on a nearly dead enemy.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `#### / #...` (5 cells)
+- Archetype: Heavy hitter, Large frame
+- Stats: 14 damage. Cooldown 9 seconds. 18 energy a shot. DPS 1.56. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Tar launcher
+
+- Status: In game
+- Review: Approved
+- Version: Beta
+- Cost: 24 credits
+- Trade-off: Slows the enemy's weapons, but does little damage and every shot costs ammo and the cargo space it takes.
+- Type: Weapon (kinetic)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Archetype: Lockdown
+- Stats: 2 damage, and Slow on a random enemy module for 5 seconds. Cooldown 4 seconds. 1 ammo a shot. DPS 0.5. 0.25 ammo a second.
+
+> **Owner comment:** _none yet_
+
+### Arc net
+
+- Status: In game
+- Review: Approved
+- Version: Beta
+- Cost: 28 credits
+- Trade-off: Stops an enemy weapon for a moment, but deals almost no damage for its energy and 3 cells.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `## / .#` (3 cells)
+- Archetype: Lockdown
+- Stats: 1 damage, and Stun on a random enemy module for 2 seconds. Cooldown 7 seconds. 10.5 energy a shot. DPS 0.14. 1.5 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Leech beam
+
+- Status: In game
+- Review: Approved
+- Version: Beta
+- Cost: 26 credits
+- Trade-off: Starves the enemy's reactor, so it saves hull in a long fight, at a low damage for its cells and energy.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Archetype: Lockdown
+- Stats: 3 damage, and Brownout of 1 energy a second for 6 seconds. Cooldown 8 seconds. 12 energy a shot. DPS 0.38. 1.5 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Painter laser
+
+- Status: In game
+- Review: Approved
+- Version: Beta
+- Cost: 22 credits
+- Trade-off: Makes every other hit count for more, but is nearly useless as the only weapon: energy and cells that only pay off beside damage.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `##` (2 cells)
+- Archetype: Expose
+- Stats: 1 damage, and Vulnerable for 6 seconds. Cooldown 3 seconds. 6 energy a shot. DPS 0.33. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+### Flash boiler
+
+- Status: In game
+- Review: Approved
+- Cost: 28 credits
+- Trade-off: Strong on a target with Overheat and weak otherwise, so it needs a second Overheat module's cells and energy.
+- Type: Weapon (energy, conditional)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Archetype: Overheat
+- Stats: 2 damage, plus 2 for each Overheat stack on the target, at most 6 more. Cooldown 5 seconds. 10 energy a shot. DPS 0.4, or 1.6 against 3 stacks. 2 energy a second.
+
+> **Owner comment:** _none yet_
+
+## Starting weapon proposals (T111)
+
+### Ember needle
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold. Starting weapon.
+- Trade-off: Deals most of its damage after a delay. A shield can prevent Overheat, so pairing it with a shield breaker costs grid space and power.
+- Type: Weapon (energy, Overheat)
+- Tier: Starting
+- Shape: `###` (3 cells)
+- Stats: 1 direct damage and 2 Overheat every 4 seconds for 10 energy. An unshielded hit deals 1 immediately, then 2 and 1 over the next two seconds.
+
+> **Owner comment:** _none yet_
+
+### Split beam
+
+- Status: In game
+- Review: Approved
+- Cost: Not sold. Starting weapon.
+- Trade-off: Saves grid space for a second weapon. Plating reduces each hit separately, so a fight against armour can cost extra fuel and hull.
+- Type: Weapon (energy, multicast)
+- Tier: Starting
+- Shape: `##` (2 cells)
+- Stats: Two shots of 2 damage every 4 seconds for 10 energy.
+
+> **Owner comment:** _none yet_
+
+### Redline lance
+
+- Status: Proposed
+- Review: Rejected
+- Cost: 28 credits
+- Trade-off: Spend stored energy and take Overheat to fire before a dangerous volley. With no other heat sources, a single stack wears off before the next shot.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Stats: 5 damage every 4 seconds for 8 energy. Its built-in overclock fires every 3 seconds for 9 energy and adds 1 Overheat to your own hull per shot. At full power over 12 seconds, normal mode fires 3 times for 15 damage and 24 energy. Overclock fires 4 times for 20 damage and 36 energy and adds 4 separate stacks over that span (T47).
+
+> **Owner comment:** _none yet_
+
+## Review batch 01
+
+### Quench gun
+
+- Status: Proposed
+- Batch: 01
+- Cost: 26 credits
+- Trade-off: Cash out heat for an immediate knockout or leave the gun unpowered to let a large stack burn. A shield can absorb the whole cash-out.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `## / #.` (3 cells)
+- Archetype: Overheat
+- Stats: 4 damage every 4 seconds for 8 energy. On a hit, consume up to 3 enemy Overheat before damage. Add 2 direct damage per stack consumed.
+
+> **Owner comment:** _none yet_
+
+### Last word
+
+- Status: Proposed
+- Batch: 01
+- Cost: 24 credits
+- Trade-off: Leave cargo room by carrying one round for a burst or buy more ammo for sustained fire. A faster gun can spend that last round first.
+- Type: Weapon (kinetic)
+- Tier: Later
+- Shape: `###` (3 cells)
+- Archetype: Ammo
+- Stats: 5 damage every 5 seconds for 1 ammo. The last round in the hold deals 12 instead. No energy cost.
+
+> **Owner comment:** _none yet_
+
+### Counterbattery
+
+- Status: Proposed
+- Batch: 01
+- Cost: 29 credits
+- Trade-off: Split reactor output between this gun and shields. Against slow artillery, waiting for another hit can cost more hull than the bonus saves.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `### / .#.` (4 cells)
+- Archetype: Bulwark
+- Stats: 6 damage every 6 seconds for 12 energy. Each enemy volley that hits a shield adds 2 damage to the next shot, up to 6 extra. Firing resets the bonus even on a miss.
+
+> **Owner comment:** _none yet_
+
+### Forked spark
+
+- Status: Proposed
+- Batch: 01
+- Cost: 23 credits
+- Trade-off: Time a low-cost volley against a nearly empty shield. Plating blunts both hits and a larger gun may break the shield first.
+- Type: Weapon (energy)
+- Tier: Later
+- Shape: `##` (2 cells)
+- Archetype: Rapid fire
+- Stats: Two hits of 1 every 2 seconds for 4 energy. If the first hit removes the last shield point, the second deals 4 instead. Resolve evasion separately.
+
+> **Owner comment:** _none yet_

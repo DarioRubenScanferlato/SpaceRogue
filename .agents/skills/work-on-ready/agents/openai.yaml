@@ -1,0 +1,4 @@
+interface:
+  display_name: "work_on_ready"
+  short_description: "Work through ready SpaceRogue tracker tasks"
+  default_prompt: "Use $work-on-ready for 1 hour."

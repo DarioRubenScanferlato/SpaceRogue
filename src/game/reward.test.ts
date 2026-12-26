@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { enemies } from "../content/enemies";
+import { portModules } from "../content/modules";
+import { defaultRun } from "../content/run";
+import { ore } from "../content/tradeGoods";
+import type { Enemy } from "./battle";
+import { advanceBattle, applyAction, battleReport, createRun, type RunConfig, type RunState } from "./run";
+import { buildShip, cargoCapacity, cargoUsed, cellsOf, type Module } from "./ship";
+
+const { reactors, weapons, cargoBays } = defaultRun.startingModules;
+const design = { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#####", "#####", "#####"] };
+/** A Cargo pod of 45. */
+const ship = () => buildShip(design, [reactors[0], weapons[0], cargoBays[0]] as Module[]);
+
+/** A skiff with 1 hull that pays fuel and ore. */
+const skiff: Enemy = { ...enemies[0], hull: 1, rewards: { credits: 8, fuel: 3, goods: [{ good: ore, units: 4 }] } };
+
+/** A run that has just won its fight, with `fuel` in the hold as the fight ended. */
+function won(fuel: number, enemy: Enemy = skiff): { state: RunState; config: RunConfig } {
+  const config = { ...defaultRun, enemies: [enemy] as const };
+  const before: RunState = {
+    ...createRun(defaultRun, 1),
+    fuel: fuel + 2,
+    currentNodeId: "a",
+    stage: { name: "travel", ship: ship() },
+    map: {
+      a: { id: "a", kind: "start", layer: 0, connections: [{ to: "b", fuelCost: 2 }] },
+      b: { id: "b", kind: "battle", encounter: enemy.id, layer: 1, connections: [{ to: "c", fuelCost: 1 }] },
+      c: { id: "c", kind: "boss", layer: 2, connections: [] },
+    },
+  };
+  const state = advanceBattle(applyAction(config, before, { type: "travel", to: "b" }), 1000).state;
+  if (state.stage.name !== "battle" || state.stage.battle.outcome !== "won") throw new Error("expected a win");
+  // Whatever the reactor burnt, the hold has exactly `fuel`, and none of it counts as burnt.
+  const battle = { ...state.stage.battle, fuel };
+  return { state: { ...state, fuel, stage: { ...state.stage, battle } }, config };
+}
+
+const dump = (state: RunState, what: string, units: number) => applyAction(defaultRun, state, { type: "dump", what, units });
+
+describe("throwing cargo away after a win", () => {
+  it("makes room for a reward, without counting as fuel burnt", () => {
+    // 45 of 45: there is no room for the reward.
+    const { state } = won(45);
+    expect(battleReport(state)).toMatchObject({ fuel: 0, fuelLeftBehind: 3 });
+    const after = dump(state, "fuel", 5);
+    expect(battleReport(after)).toMatchObject({ fuel: 3, fuelLeftBehind: 0, fuelBurnt: 0 });
+  });
+
+  it("isn't possible while the fight goes on", () => {
+    const { state } = won(10);
+    if (state.stage.name !== "battle") throw new Error("expected a battle");
+    const running: RunState = {
+      ...state,
+      stage: { ...state.stage, battle: { ...state.stage.battle, outcome: undefined } },
+    };
+    expect(() => dump(running, "fuel", 1)).toThrow("after a win");
+  });
+
+  it("won't throw away what you don't have", () => {
+    expect(() => dump(won(10).state, "fuel", 11)).toThrow("only have 10");
+    expect(() => dump(won(10).state, "ore", 1)).toThrow();
+  });
+});
+
+describe("leaving a reward behind", () => {
+  it("leaves room for another one", () => {
+    // Room for the ore or the fuel, not both.
+    const { state, config } = won(45 - 4 * ore.size);
+    expect(battleReport(state)).toMatchObject({ fuel: 3, goodsLeftBehind: [expect.anything()] });
+    const report = battleReport(state, ["fuel"]);
+    expect(report).toMatchObject({ fuel: 0, fuelLeftBehind: 0, goods: [{ units: 4 }], goodsLeftBehind: [] });
+    expect(report.offered.map(({ what, units }) => [what, units])).toEqual([["fuel", 3], ["ore", 4]]);
+
+    const after = applyAction(config, state, { type: "leaveBattle", leave: ["fuel"] });
+    expect(after.fuel).toBe(45 - 4 * ore.size);
+    expect(after.goods).toEqual([{ good: ore, units: 4 }]);
+  });
+
+  it("is what makes a module fit, one unit short or exactly enough", () => {
+    const module = portModules.find((candidate) => candidate.id === "deflector-screen")!;
+    const needed = cellsOf(module.shape).length * 3;
+    const offering: Enemy = { ...skiff, rewards: { credits: 0, fuel: 3, offer: { kind: "module", choices: 1 } } };
+    const withOnly = (fuel: number) => {
+      const { state, config } = won(fuel, offering);
+      if (state.stage.name !== "battle") throw new Error("expected a battle");
+      return { config, state: { ...state, stage: { ...state.stage, offer: [{ kind: "module" as const, module }] } } };
+    };
+    const tight = withOnly(45 - needed);
+    expect(() => applyAction(tight.config, tight.state, { type: "leaveBattle", take: 0 })).toThrow("cargo room");
+    const after = applyAction(tight.config, tight.state, { type: "leaveBattle", take: 0, leave: ["fuel"] });
+    if (after.stage.name !== "travel") throw new Error("expected to be travelling");
+    expect(cargoUsed(after.stage.ship, after)).toBe(cargoCapacity(after.stage.ship));
+
+    const short = withOnly(45 - needed + 1);
+    expect(() => applyAction(short.config, short.state, { type: "leaveBattle", take: 0, leave: ["fuel"] })).toThrow(
+      "cargo room",
+    );
+  });
+});

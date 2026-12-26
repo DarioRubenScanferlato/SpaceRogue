@@ -1,8 +1,11 @@
+import { startingShips } from "./ships";
 import { describe, expect, it } from "vitest";
-import { buildShip, cellsOf, fitModules, hasRoomFor } from "../game/ship";
+import { maxAllocation, powerUp } from "../game/battle";
+import { baseModule, buildShip, moduleOnShip, cellsOf, fitModules, hasRoomFor, type Module } from "../game/ship";
+import { portModules } from "./modules";
 import { defaultRun } from "./run";
 
-const { startingShips, startingModules, startingFuel, port } = defaultRun;
+const { startingModules, startingFuel, port } = defaultRun;
 
 describe("starting content", () => {
   it("fits every combination of starting modules in every starting ship", () => {
@@ -11,6 +14,8 @@ describe("starting content", () => {
         for (const weapon of startingModules.weapons) {
           for (const cargoBay of startingModules.cargoBays) {
             const placed = fitModules(design.grid, [reactor, weapon, cargoBay]);
+            const powered = powerUp(buildShip(design, [reactor, weapon, cargoBay]));
+            expect(powered.weapons[0]!.allocation).toBe(maxAllocation(powered.weapons[0]!));
             expect(placed, `${design.name}: ${reactor.name}, ${weapon.name}, ${cargoBay.name}`).toBeDefined();
           }
         }
@@ -40,10 +45,71 @@ describe("starting content", () => {
     }
   });
 
+  it("sustains the starter alone and spends reserves early under continuous extra demand", () => {
+    const demand = (ship: ReturnType<typeof buildShip>) => {
+      const { weapons, shields, devices } = powerUp(ship);
+      return [...weapons, ...shields, ...devices].reduce((sum, module) => sum + maxAllocation(module), 0);
+    };
+    const design = { id: "test", name: "Test", description: "", maxHull: 20, grid: Array<string>(6).fill("########") };
+    const bought = port.modules.filter(({ id }) => id === "deflector-screen" || id === "vector-jets");
+    expect(bought).toHaveLength(2);
+    for (const reactor of startingModules.reactors) {
+      for (const weapon of startingModules.weapons) {
+        const name = `${reactor.name}, ${weapon.name}`;
+        expect(demand(buildShip(design, [reactor, weapon])), name).toBeLessThanOrEqual(reactor.energyPerSecond);
+        for (const extra of bought) {
+          const deficit = demand(buildShip(design, [reactor, weapon, extra])) - reactor.energyPerSecond;
+          expect(deficit, name).toBeGreaterThan(0);
+          expect(reactor.startingEnergy / deficit, name).toBeLessThan(15);
+        }
+      }
+    }
+  });
+
+  it("excludes rejected items from the shared shop, bonus and elite pool", () => {
+    expect(port.items.map(item => item.id)).not.toContain("lean-injectors");
+    expect(port.items.map(item => item.id)).not.toContain("ram-scoop");
+    expect(port.items.length).toBeGreaterThanOrEqual(port.itemsOnOffer);
+  });
+
   it("uses unique ids", () => {
     const { reactors, weapons, cargoBays } = startingModules;
     const everything = [...startingShips, ...reactors, ...weapons, ...cargoBays, ...port.modules, ...port.items];
     const ids = everything.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("energy a second", () => {
+  const all = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...portModules];
+
+  /** What a module draws when fully powered. */
+  function draws(module: Module): number | undefined {
+    if (module.type === "weapon") return module.energyPerShot / module.cooldownSeconds;
+    if (module.type === "shield") return module.energyPerPoint === 0 ? 0 : module.energyPerPoint / module.restoreSeconds;
+    if (module.type === "thrusters") return module.upkeep ?? 0;
+    if (module.type !== "utility" || !module.job) return undefined;
+    return "upkeep" in module.job ? module.job.upkeep : module.job.energy / module.job.seconds;
+  }
+
+  it("is a multiple of 0.5 for every module, upgraded or not", () => {
+    const odd = all.flatMap((module) =>
+      [0, 1, 2].flatMap((upgrades) => {
+        const rate = draws(baseModule({ uid: 1, module, upgrades }));
+        return rate === undefined || Number.isInteger(rate * 2) ? [] : [`${module.name} +${upgrades}: ${rate}`];
+      }),
+    );
+    expect(odd).toEqual([]);
+  });
+
+  it("is still a multiple of 0.5 with the items that change weapons", () => {
+    const coils = port.items.filter(({ effects }) => effects.some(({ kind }) => kind === "energyWeapons"));
+    expect(coils).not.toHaveLength(0);
+    for (const module of all.filter((candidate) => candidate.type === "weapon")) {
+      const ship = { ...buildShip(startingShips[2]!, []), items: coils.map((item, uid) => ({ uid, item })) };
+      const worn = moduleOnShip(ship, { uid: 9, module, upgrades: 0 });
+      const halves = draws(worn)! * 2;
+      expect(halves, module.name).toBeCloseTo(Math.round(halves), 9);
+    }
   });
 });

@@ -1,0 +1,98 @@
+import { hashString, HullRng } from "../../game/hull";
+import { cellsOf, rotate, type Module, type Rotation } from "../../game/ship";
+import { canvas, get, set, turn } from "./pixels";
+import { PALETTES } from "./shipPalettes";
+
+export const panelSize = 8;
+
+/** Fitted parts inherit metal and paint from their host. Rotate the machinery,
+ * then light the panel edges from above in ship coordinates. */
+export function installedSprite(module: Module, rotation: Rotation, seed: number) {
+  const palette = PALETTES[seed % PALETTES.length]!.c;
+  const rng = new HullRng(seed ^ hashString(module.id));
+  const size = panelSize;
+  const parts = canvas(Math.max(...module.shape.map(row => row.length)) * size, module.shape.length * size);
+  const cells = cellsOf(module.shape);
+  const spine = module.shape.map(row => row.split("#").length - 1);
+  const main = spine.indexOf(Math.max(...spine));
+  const first = module.shape[main]!.indexOf("#");
+  for (const cell of cells) {
+    const put = (x: number, y: number, paint: string) =>
+      set(parts, cell.x * size + x, cell.y * size + y, paint.slice(1));
+    const box = (x: number, y: number, w: number, h: number, paint: string) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(i, j, paint);
+    };
+    const { mech, metal, trim, glow, glowHi, shadow, deep, light, accent } = palette;
+    // Recesses, vents and diagnostic lamps on support cells.
+    box(1, 2, 6, 4, mech);
+    for (let j = 2; j < 6; j += 2) box(2, j, rng.int(3, 5), 1, metal);
+    put(rng.int(2, 5), 5, trim);
+    switch (module.type) {
+      case "weapon": {
+        if (cell.y !== main) break;
+        box(0, 2, 8, 4, mech);
+        const barrels = module.shots > 1 ? [2, 5] : [3];
+        for (const y of barrels) {
+          box(0, y, 8, 1, light);
+          if (!module.ammoPerShot) for (const x of [2, 5]) box(x, y, 1, 2, trim);
+          if (cell.x === first + spine[main]! - 1) box(6, y, 1, 2, glowHi);
+        }
+        if (cell.x === first) {
+          box(0, 2, 3, 4, deep);
+          box(1, 3, 2, 2, accent);
+        }
+        break;
+      }
+      case "reactor":
+        if (cell === cells[Math.floor(cells.length / 2)]) {
+          box(2, 1, 4, 6, mech);
+          box(2, 3, 4, 2, glow);
+          box(3, 2, 2, 4, glow);
+          box(3, 3, 2, 2, glowHi);
+        }
+        break;
+      case "cargoBay":
+        box(1, 1, 6, 6, deep);
+        box(2, 2, 4, 4, metal);
+        box(3, 2, 1, 4, shadow);
+        box(2, 3, 4, 1, trim);
+        break;
+      case "shield":
+        box(2, 1, 4, 6, mech);
+        for (let j = 0; j < 3; j++) {
+          put(2 + j, 2 + j, glowHi);
+          put(2 + j, 5 - j, glow);
+        }
+        break;
+      case "thrusters":
+        box(1, 1, 2, 6, deep);
+        box(1, 2, 1, 4, glow);
+        box(2, 3, 3, 2, glowHi);
+        break;
+      case "dronePort":
+        box(2, 1, 4, 6, deep);
+        for (const x of [2, 5]) box(x, 2, 1, 4, glow);
+        box(3, 3, 2, 2, light);
+        break;
+      case "utility":
+        box(3, 1, 2, 6, accent);
+        box(3, 3, 2, 2, glowHi);
+        break;
+    }
+  }
+  const image = turn(parts, rotation);
+  const shape = rotate(module.shape, rotation);
+  const has = (x: number, y: number) => shape[Math.floor(y / size)]?.[Math.floor(x / size)] === "#";
+  for (const { x, y } of cellsOf(shape)) {
+    const base = rng.chance(0.25) ? palette.metal : palette.mid;
+    for (let j = y * size; j < (y + 1) * size; j++) {
+      for (let i = x * size; i < (x + 1) * size; i++) {
+        const rim = !has(i, j - 1) || !has(i - 1, j) ? palette.light :
+          !has(i, j + 1) || !has(i + 1, j) ? palette.outline : undefined;
+        if (rim) set(image, i, j, rim.slice(1));
+        else if (!get(image, i, j)) set(image, i, j, (i % size && j % size ? base : palette.shadow).slice(1));
+      }
+    }
+  }
+  return image;
+}

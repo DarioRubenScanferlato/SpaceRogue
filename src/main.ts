@@ -1,8 +1,18 @@
+import "@fontsource/chakra-petch/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import { AUTO, Game, Scale } from "phaser";
+import { BattleScene } from "./scenes/BattleScene";
+import { EventScene } from "./scenes/EventScene";
 import { MapScene } from "./scenes/MapScene";
 import { PortScene } from "./scenes/PortScene";
 import { ShipSelectScene } from "./scenes/ShipSelectScene";
 import { colors, viewport } from "./scenes/theme";
+
+// Canvas text measures its glyphs only when created.
+await Promise.allSettled([
+  document.fonts.load('500 16px "Chakra Petch"'),
+  document.fonts.load('500 14px "IBM Plex Mono"'),
+]);
 
 new Game({
   type: AUTO,
@@ -10,6 +20,8 @@ new Game({
   width: viewport.width,
   height: viewport.height,
   backgroundColor: colors.background,
+  // Keeps the pixel art sharp when the window scales it, and the text smooth.
+  smoothPixelArt: true,
   scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-  scene: [ShipSelectScene, PortScene, MapScene],
+  scene: [ShipSelectScene, PortScene, MapScene, BattleScene, EventScene],
 });

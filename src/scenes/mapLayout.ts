@@ -26,3 +26,21 @@ export function layOutMap(map: RunMap, area: Area): Map<string, Point> {
   }
   return positions;
 }
+
+/** Beta shows several jumps at once. World Y grows toward the start. */
+export function verticalRoute(map: RunMap, current: string) {
+  const last = Math.max(...Object.values(map).map(n => n.layer));
+  const spacing = 164;
+  const height = last * spacing;
+  const positions = new Map<string, Point>();
+  for (let layer = 0; layer <= last; layer++) {
+    const row = Object.values(map).filter(n => n.layer === layer);
+    row.forEach((node, i) => positions.set(node.id, {
+      x: 76 + 1128 * (i + 0.5) / row.length,
+      y: (last - layer) * spacing,
+    }));
+  }
+  const min = Math.min(148, 544 - height);
+  const clamp = (offset: number) => Math.min(148, Math.max(min, offset));
+  return { positions, min, max: 148, clamp, home: clamp(509 - positions.get(current)!.y) };
+}

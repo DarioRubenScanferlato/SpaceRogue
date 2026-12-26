@@ -4,12 +4,17 @@ These files hold the game's content: what is in the game and what is proposed.
 
 | File | Holds | Written by |
 | --- | --- | --- |
-| [ships.md](ships.md) | Starting ships in the game | `npm run docs` |
+| [ships.md](ships.md) | Procedural starts and fixed benchmark hulls | `npm run docs` |
 | [starting-modules.md](starting-modules.md) | Starting modules in the game | `npm run docs` |
-| [modules.md](modules.md) | Proposed modules of every type | Hand |
+| [upgrades.md](upgrades.md) | Shield and thruster bonuses at both upgrade levels | `npm run docs` |
+| [modules/](modules/README.md) | Proposed modules, one file per module type | Hand |
+| [ship-reviews.md](ship-reviews.md) | The owner's review of each starting ship | Hand |
 | [items.md](items.md) | Proposed items and consumables | Hand |
+| [trade-goods.md](trade-goods.md) | Trade goods in the game and their reviews | Hand |
 | [events.md](events.md) | Proposed random events | Hand |
+| [events-in-game.md](events-in-game.md) | Events in the game | `npm run docs` |
 | [enemies.md](enemies.md) | Proposed enemies | Hand |
+| [enemies-in-game.md](enemies-in-game.md) | Enemies in the game | `npm run docs` |
 
 All content is provisional until the owner accepts it. The space port sells some of the module and item proposals so they can be playtested. Where a number in a proposal and in `src/content/port.ts` differ, the game uses `port.ts`.
 
@@ -23,6 +28,7 @@ Each proposal is a level-3 heading with the entry's name, then its fields, then 
 ### Scatter cannon
 
 - Status: Proposed
+- Review: Approved
 - Cost: 25 credits
 - Trade-off: Fires 3 shots a volley, but each volley costs ammo and takes cargo space.
 - (Fields for the entry's kind.)
@@ -30,8 +36,10 @@ Each proposal is a level-3 heading with the entry's name, then its fields, then 
 > **Owner comment:** _none yet_
 ```
 
-- **Status** is `Proposed`, `Accepted`, `Rejected` or `In game`. Once an entry is in game, its numbers move to `src/content/`, and a generated catalogue lists them.
+- **Status** says whether the game has the entry: `Proposed` or `In game`. Once an entry is in game, its numbers move to `src/content/`, and a generated catalogue lists them.
+- **Review** is the owner's verdict: `Approved` or `Rejected`. An entry without the line hasn't been reviewed. Only the owner sets it, on the wiki page of the [tracker](../tracker/README.md) or by hand. It is separate from Status, so an entry can be in game and still unreviewed.
 - **Trade-off** names at least two resources the entry makes compete, as AGENTS.md requires.
+- **Rating** is the owner's optional quality score, saved as `- Rating: 4` for example. A missing score means unrated. Only the owner rates content. A rating never changes approval or removes a playable entry.
 - **Owner comment** is for the owner's review. Leave `_none yet_` until the owner writes there.
 
 A proposal can rely on a mechanic the game doesn't have yet, such as shields or burn damage. Each catalogue defines the mechanics its proposals assume, so the owner can accept or reject them.

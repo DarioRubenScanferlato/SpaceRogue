@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SpaceRogue tracker</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <header>
+      <strong>SpaceRogue tracker</strong>
+      <nav>
+        <a href="#/overview">Overview</a>
+        <a href="#/queue">My queue <span id="waiting" class="pill"></span></a>
+        <a href="#/graph">Graph</a>
+        <a href="#/tasks">Tasks</a>
+        <a href="#/wiki">Content wiki</a>
+        <a href="#/docs">Docs</a>
+        <a href="#/new">+ New</a>
+      </nav>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <main id="view">Loading…</main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

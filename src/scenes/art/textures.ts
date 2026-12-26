@@ -1,0 +1,63 @@
+import { marker, starChart, type Marker } from "./starChart";
+/** Turns a drawing into a Phaser texture, once for the whole game. */
+import type { Scene } from "phaser";
+import type { Enemy } from "../../game/battle";
+import type { RunState } from "../../game/run";
+import type { Module, Rotation, ShipDesign } from "../../game/ship";
+import { background, seedOf, type Place } from "./backgrounds";
+import { installedSprite } from "./installedModule";
+import { moduleSprite } from "./modules";
+import { instruments, eventPicture, goodSprite, itemSprite } from "./pictures";
+import { mute, type Pixels } from "./pixels";
+import { generatedSprite } from "./generatedShip";
+import { enemySprite, hullSprite } from "./ships";
+
+function texture(scene: Scene, key: string, draw: () => Pixels): string {
+  if (scene.textures.exists(key)) return key;
+  const art = draw();
+  const made = scene.textures.createCanvas(key, art.width, art.height);
+  if (!made) throw new Error(`Can't make the texture ${key}`);
+  const context = made.getContext();
+  const image = context.createImageData(art.width, art.height);
+  art.data.forEach((colour, at) => {
+    if (colour) image.data.set([...mute(colour), 255], at * 4);
+  });
+  context.putImageData(image, 0, 0);
+  made.refresh();
+  return key;
+}
+
+export const moduleTexture = (scene: Scene, module: Module, rotation: Rotation = 0) =>
+  texture(scene, `module:${module.id}:${rotation}`, () => moduleSprite(module, rotation));
+export const fittedTexture = (scene: Scene, module: Module, rotation: Rotation, seed: number) =>
+  texture(scene, `fitted:${seed}:${module.id}:${rotation}`, () => installedSprite(module, rotation, seed));
+export const hullTexture = (scene: Scene, design: ShipDesign) =>
+  design.deck ? texture(scene, `hull:${design.id}`, () => generatedSprite(design.deck!.seed)) :
+  texture(scene, `hull:${design.id}:${design.grid.join("/")}`, () => hullSprite(design));
+export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing">) =>
+  texture(scene, `enemy:${enemy.id}`, () => enemySprite(enemy));
+export const instrumentTexture = (scene: Scene, id: keyof typeof instruments) =>
+  texture(scene, `instrument:${id}`, instruments[id]);
+export const itemTexture = (scene: Scene, id: string) => texture(scene, `item:${id}`, () => itemSprite(id));
+export const goodTexture = (scene: Scene, id: string) => texture(scene, `good:${id}`, () => goodSprite(id));
+export const eventTexture = (scene: Scene, id: string) => texture(scene, `event:${id}`, () => eventPicture(id));
+
+/** Fills the screen with a place's sky. The same place in the same run looks the same each time. */
+export function drawBackground(scene: Scene, place: Place, run: Pick<RunState, "map" | "currentNodeId">): void {
+  const seed = seedOf(`${JSON.stringify(run.map)} ${run.currentNodeId}`);
+  const key = texture(scene, `sky:${place}:${seed}`, () => background(place, seed));
+  // A little dimmed, so that text stays easy to read over it.
+  scene.add.image(0, 0, key).setOrigin(0).setAlpha(0.8).setDepth(-10);
+}
+
+export const markerTexture = (scene: Scene, kind: Marker) =>
+  texture(scene, `marker:${kind}`, () => marker(kind));
+
+export function chartTexture(scene: Scene, run: RunState): string {
+  const seed = seedOf(JSON.stringify([run.act, run.map]));
+  const key = `chart:${seed}`;
+  for (const old of scene.textures.getTextureKeys()) {
+    if (old.startsWith("chart:") && old !== key) scene.textures.remove(old);
+  }
+  return texture(scene, key, () => starChart(seed));
+}

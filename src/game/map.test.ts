@@ -1,3 +1,4 @@
+import { createRun } from "./run";
 import { describe, expect, it } from "vitest";
 import { defaultRun } from "../content/run";
 import { generateMap } from "./map";
@@ -44,4 +45,44 @@ describe("generateMap", () => {
       }
     }
   });
+
+  it("takes twelve jumps from the start to the boss", () => {
+    for (const seed of seeds) {
+      const nodes = Object.values(generateMap(config, new Rng(seed)));
+      expect(nodes.find((node) => node.kind === "boss")?.layer).toBe(12);
+    }
+  });
+
+  it("always has a route that the starting fuel covers, battles included", () => {
+    // A battle burns about 2 fuel today. The rest is margin.
+    const battleBurn = 2.5;
+    for (const seed of seeds) {
+      const map = generateMap(config, new Rng(seed));
+      const cheapest = new Map<string, number>();
+      for (const node of Object.values(map).reverse()) {
+        const routes = node.connections.map(
+          ({ to, fuelCost }) => fuelCost + (map[to]?.kind === "battle" ? battleBurn : 0) + (cheapest.get(to) ?? 0),
+        );
+        cheapest.set(node.id, routes.length ? Math.min(...routes) : 0);
+      }
+      expect(cheapest.get("0-0")).toBeLessThanOrEqual(defaultRun.startingFuel);
+    }
+  });
+});
+
+it("avoids adjacent service stops, immediate rests and forced fourth encounters on every route", () => {
+  for (const seed of [...seeds, 463]) {
+    const run = createRun(defaultRun, seed);
+    const visit = (id: string, previousService: boolean, streak: number) => {
+      const node = run.map[id]!;
+      if (node.kind === "boss") return;
+      const service = node.kind === "rest" || node.kind === "shop";
+      if (node.layer === 1 && node.kind === "rest") throw new Error(`Rest at start of seed ${seed}`);
+      if (service && previousService) throw new Error(`Adjacent services at ${id} seed ${seed}`);
+      const length = service || node.kind === "start" ? 0 : streak + 1;
+      if (length > 3) throw new Error(`Fourth forced encounter at ${id} seed ${seed}`);
+      for (const edge of node.connections) visit(edge.to, service, node.connections.length > 1 ? 0 : length);
+    };
+    visit(run.currentNodeId, false, 0);
+  }
 });

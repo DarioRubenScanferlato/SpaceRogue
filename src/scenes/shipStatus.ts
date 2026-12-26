@@ -1,30 +1,168 @@
-import type { Scene } from "phaser";
+import type { GameObjects, Scene } from "phaser";
 import type { RunState } from "../game/run";
-import { ammoSize, cargoCapacity, cargoUsed, maxHull } from "../game/ship";
+import { type Hold, type Ship, droneUnitSize, ammoSize, cargoCapacity, cargoUsed, maxHull, openCargo, stowedCargo } from "../game/ship";
+import { instrumentTexture } from "./art/textures";
+import { shipInspection } from "./shipInspection";
 import { colors } from "./theme";
 import { addBar, addText } from "./ui";
 
-/** Hull and cargo as bars, then fuel, ammo and credits. */
-export function drawShipStatus(scene: Scene, run: RunState, x: number): void {
-  if (run.stage.name === "pickShip") throw new Error("No ship to show");
-  const { ship } = run.stage;
-  const top = 26;
+function cargoManifest(ship: Ship, hold: Hold): string {
+  const rows = new Map<string, number>();
+  const add = (name: string, units = 1) => {
+    if (units) rows.set(name, (rows.get(name) ?? 0) + units);
+  };
+  add("Fuel", hold.fuel);
+  add("Ammo", hold.ammo);
+  add("Drone units", hold.droneUnits ?? 0);
+  for (const { good, units } of hold.goods) add(good.name, units);
+  for (const supply of hold.consumables ?? []) add(supply.name);
+  for (const { module } of ship.stowed) add(`${module.name} (packed)`);
+  const lines = [...rows].map(([name, count]) => `${count} × ${name}`);
+  if (!lines.length) lines.push("Hold empty");
+  if (ship.items.length) {
+    lines.push("", "ITEMS · No cargo space", ship.items.map(({ item }) => item.name).join(", "));
+  }
+  return [`CARGO   ${cargoUsed(ship, hold)} / ${cargoCapacity(ship)}`, ...lines].join("\n");
+}
 
-  addText(scene, x, top, ship.design.name, 17);
-  addText(scene, x + 130, top, "Hull", 14, colors.mutedText);
-  addBar(scene, { x: x + 168, y: top + 3, width: 140, height: 14 }, maxHull(ship), [
-    { value: ship.hull, color: colors.hull },
-  ]);
-  addText(scene, x + 316, top, `${ship.hull}/${maxHull(ship)}`, 14);
+const top = 8;
+const height = 48;
+const warning = "#ff7b7b";
 
-  addText(scene, x + 390, top, "Cargo", 14, colors.mutedText);
-  addBar(scene, { x: x + 440, y: top + 3, width: 180, height: 14 }, cargoCapacity(ship), [
-    { value: run.fuel, color: colors.fuel },
-    { value: run.ammo * ammoSize(ship), color: colors.ammo },
-  ]);
-  addText(scene, x + 628, top, `${cargoUsed(ship, run.fuel, run.ammo)}/${cargoCapacity(ship)}`, 14);
+/**
+ * The key resources as a strip of boxes, in the same place on every screen. In a fight the
+ * numbers are the battle's own and energy joins them. Before a ship is picked the boxes are
+ * empty. Returns how to show a newer state; a preview is of a state the player isn't in yet.
+ */
+export function drawShipStatus(scene: Scene, run: RunState): (next: RunState, preview?: boolean) => void {
+  const inFight = run.stage.name === "battle";
+  const background = scene.add.graphics();
+  const outlines = scene.add.graphics();
+  const bars = scene.add.graphics();
+  const boxes: { x: number; width: number }[] = [];
+  const values: GameObjects.Text[] = [];
+  let left = 210;
+  const box = (width: number, id: Parameters<typeof instrumentTexture>[1], label: string) => {
+    const x = left;
+    left += width + 5;
+    // Stepped corners and a steel rim pick up the modules' bevel at native resolution.
+    background.fillStyle(0x080f20).fillRect(x + 3, top + 3, width - 6, height);
+    background.fillStyle(0x1e5567).fillRect(x + 3, top, width - 6, height).fillRect(x, top + 3, width, height - 6);
+    background.fillStyle(0x0e2c39).fillRect(x + 4, top + 2, width - 8, height - 4)
+      .fillRect(x + 2, top + 4, width - 4, height - 8);
+    background.fillStyle(0x071b26).fillRect(x + 6, top + 7, 34, 34);
+    background.fillStyle(0x6ec7ff).fillRect(x + 6, top, 32, 2);
+    scene.add.image(x + 23, top + 24, instrumentTexture(scene, id));
+    boxes.push({ x, width });
+    return { x, label: addText(scene, x + 47, top + 5, label, 11, "#8fb4c2") };
+  };
+  const value = (x: number, color?: string) => {
+    const text = addText(scene, x, top + 18, "", 18, color);
+    values.push(text);
+    return text;
+  };
 
-  addText(scene, x + 710, top, `Fuel ${run.fuel}`, 15, "#ff9f43");
-  addText(scene, x + 800, top, `Ammo ${run.ammo}`, 15, "#e8d84a");
-  addText(scene, x + 890, top, `Credits ${run.credits}`, 15);
+  const ship = box(212, "ship", "SHIP");
+  const name = value(ship.x + 47);
+  // Opening a different loadout recreates the scene. In battle only hull changes.
+  let inspection: ReturnType<typeof shipInspection> | undefined;
+  let inspecting = false;
+  let currentHull = 0;
+  if (run.stage.name !== "pickShip") {
+    const current = run.stage.ship;
+    scene.add.zone(ship.x, top, 212, height).setOrigin(0).setInteractive()
+      .on("pointerover", () => {
+        inspecting = true;
+        inspection ??= shipInspection(scene, current, ship.x, top + height + 6);
+        inspection.show(currentHull);
+      })
+      .on("pointerout", () => {
+        inspecting = false;
+        inspection?.hide();
+      });
+  }
+  const hull = box(152, "hull", "HULL");
+  const hullText = value(hull.x + 47);
+  const cargo = box(164, "cargo", "CARGO");
+  const cargoText = value(cargo.x + 47);
+  const manifest = addText(scene, cargo.x, top + height + 6, "", 16)
+    .setBackgroundColor("#0b2531").setPadding(16, 12).setLineSpacing(4)
+    .setWordWrapWidth(360).setDepth(30).setVisible(false);
+  let contents: (() => string) | undefined;
+  scene.add.zone(cargo.x, top, 164, height).setOrigin(0).setInteractive()
+    .on("pointerover", () => {
+      if (contents) manifest.setText(contents()).setVisible(true);
+    })
+    .on("pointerout", () => manifest.setVisible(false));
+  const fuel = value(box(98, "fuel", "FUEL").x + 47);
+  const ammo = value(box(100, "ammo", "AMMO").x + 47);
+  const credits = value(box(120, "credits", "CREDITS").x + 47);
+  const energy = inFight ? box(160, "energy", "STORED") : undefined;
+  const energyText = energy && value(energy.x + 47);
+
+  const bar = (x: number, width: number, max: number, segments: { value: number; color: number }[]) =>
+    addBar(scene, { x: x + 47, y: top + 39, width, height: 5 }, Math.max(1, max), segments, bars);
+
+  const show = (state: RunState, preview = false) => {
+    const { stage } = state;
+    bars.clear().setAlpha(preview ? 0.5 : 1);
+    outlines.clear();
+    for (const text of values) text.setFontStyle(preview ? "italic" : "normal").setAlpha(preview ? 0.7 : 1);
+    if (preview) {
+      outlines.lineStyle(2, colors.upgrade);
+      for (const { x, width } of boxes) outlines.strokeRect(x, top, width, height);
+    }
+    ship.label.setText(preview ? "PREVIEW" : "SHIP");
+    if (stage.name === "pickShip") {
+      contents = undefined;
+      manifest.setVisible(false);
+      for (const text of values) text.setText("\u2014").setColor(colors.mutedText);
+      bar(hull.x, 96, 1, []);
+      bar(cargo.x, 108, 1, []);
+      return;
+    }
+    const battle = stage.name === "battle" ? stage.battle : undefined;
+    const hold = { consumables: state.consumables, droneUnits: battle?.droneUnits ?? state.droneUnits, fuel: battle?.fuel ?? state.fuel, ammo: battle?.ammo ?? state.ammo, goods: state.goods };
+    contents = () => cargoManifest(stage.ship, hold);
+    if (manifest.visible) manifest.setText(contents());
+    cargo.label.setText(hold.droneUnits ? `CARGO · ${hold.droneUnits} DRONES` : "CARGO");
+    const health = battle ? Math.max(0, battle.hull) : stage.ship.hull;
+    currentHull = health;
+    if (inspecting) inspection?.show(health);
+    const most = maxHull(stage.ship);
+    const open = openCargo(stage.ship, hold);
+
+    if (state.bounty) ship.label.setText(`Bounty ${state.bounty.credits}: ${state.bounty.name}`);
+    // Back from the placeholders, which are muted.
+    for (const [text, color] of [[name, colors.text], [hullText, colors.text], [credits, colors.text], [fuel, "#ff9f43"], [ammo, "#e8d84a"]] as const) {
+      text.setColor(color);
+    }
+    name.setFontSize(18).setText(stage.ship.design.name);
+    if (name.width > 158) name.setFontSize(Math.floor(18 * 158 / name.width));
+    hullText.setText(`${health}/${most}`);
+    cargoText
+      .setText(`${cargoUsed(stage.ship, hold)}/${cargoCapacity(stage.ship)}`)
+      .setColor(open.used > open.size ? warning : colors.text);
+    fuel.setText(`${hold.fuel}`);
+    ammo.setText(`${hold.ammo}`);
+    credits.setText(`${state.credits}`);
+
+    bar(hull.x, 96, most, [{ value: health, color: colors.hull }]);
+    bar(cargo.x, 108, cargoCapacity(stage.ship), [
+      { value: hold.fuel, color: colors.fuel },
+      { value: hold.ammo * ammoSize(stage.ship), color: colors.ammo },
+      { value: (hold.droneUnits ?? 0) * droneUnitSize, color: 0x54dbc7 },
+      { value: hold.consumables?.reduce((total, item) => total + item.size, 0) ?? 0, color: colors.hull },
+      { value: hold.goods.reduce((space, { good, units }) => space + units * good.size, 0), color: colors.goods },
+      { value: stowedCargo(stage.ship), color: colors.upgrade },
+    ]);
+    if (!battle || !energy) return;
+    // Every reactor's store together. The rows below show each on its own.
+    const stored = battle.reactors.reduce((sum, reactor) => sum + reactor.energy, 0);
+    const cap = battle.reactors.reduce((sum, reactor) => sum + reactor.energyCap, 0);
+    bar(energy.x, 104, cap, [{ value: stored, color: colors.fuel }]);
+    energyText?.setText(`${Math.floor(stored)}/${cap}`);
+  };
+  show(run);
+  return show;
 }

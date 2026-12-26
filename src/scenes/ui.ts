@@ -1,7 +1,24 @@
 import type { Scene } from "phaser";
-import { cellsAt, rotate, type Module, type Rotation } from "../game/ship";
+import { rotate, type Module, type Rotation } from "../game/ship";
 import type { Stat } from "./stats";
-import { colors, fontFamily, moduleStyles } from "./theme";
+import { cellPixels } from "./art/modules";
+import { moduleTexture } from "./art/textures";
+import { colors, fontFamily, mono } from "./theme";
+
+/** Subtle 44-pixel guide mesh and registration marks from the ship tool. */
+export function scope(scene: Scene, x: number, y: number, width: number, height: number) {
+  const g = scene.add.graphics();
+  g.fillStyle(0x071b26, 0.9).fillRect(x, y, width, height);
+  g.lineStyle(1, 0x2b7288, 0.19);
+  for (let dx = 22; dx < width; dx += 44) g.lineBetween(x + dx, y, x + dx, y + height);
+  for (let dy = 22; dy < height; dy += 44) g.lineBetween(x, y + dy, x + width, y + dy);
+  g.lineStyle(1, colors.connection).strokeRect(x, y, width, height);
+  g.lineStyle(2, 0x2b7288);
+  for (const i of [0, 1]) for (const j of [0, 1]) {
+    const a = x + width * i, b = y + height * j;
+    g.lineBetween(a, b, a + (i ? -10 : 10), b).lineBetween(a, b, a, b + (j ? -10 : 10));
+  }
+}
 
 export function addText(scene: Scene, x: number, y: number, text: string, size: number, color: string = colors.text) {
   return scene.add.text(x, y, text, { fontFamily, fontSize: size, color });
@@ -14,23 +31,27 @@ export function addButton(
   label: string,
   onClick: () => void,
   available = true,
+  primary = false,
 ) {
+  const border = !available ? colors.connection : primary ? colors.ammo : 0x2b7288;
   const background = scene.add
-    .rectangle(area.x, area.y, area.width, area.height, available ? colors.connection : colors.panel)
+    .rectangle(area.x, area.y, area.width, area.height, !available ? 0x0b2531 : primary ? colors.cost : 0x134050)
     .setOrigin(0)
-    .setStrokeStyle(1, colors.connection)
-    .setInteractive({ useHandCursor: true });
+    .setStrokeStyle(1, border)
+    .setInteractive({ useHandCursor: available });
   background.on("pointerover", () => background.setStrokeStyle(2, colors.route));
-  background.on("pointerout", () => background.setStrokeStyle(1, colors.connection));
+  background.on("pointerout", () => background.setStrokeStyle(1, border));
   background.on("pointerdown", onClick);
-  addText(
+  const caption = addText(
     scene,
     area.x + area.width / 2,
     area.y + area.height / 2,
-    label,
-    15,
-    available ? colors.text : colors.mutedText,
-  ).setOrigin(0.5);
+    label.length <= 24 ? label.toUpperCase() : label,
+    13,
+    !available ? colors.mutedText : primary ? "#21120a" : colors.text,
+  ).setFontFamily(mono).setOrigin(0.5);
+  if (caption.width > area.width - 8) caption.setScale((area.width - 8) / caption.width);
+  return background;
 }
 
 /** A track filled by each segment in turn. */
@@ -39,8 +60,9 @@ export function addBar(
   area: { x: number; y: number; width: number; height: number },
   max: number,
   segments: { value: number; color: number }[],
+  /** Draw into these, for a bar that is redrawn as it changes. */
+  graphics = scene.add.graphics(),
 ) {
-  const graphics = scene.add.graphics();
   graphics.fillStyle(colors.track).fillRect(area.x, area.y, area.width, area.height);
   let left = area.x;
   for (const { value, color } of segments) {
@@ -82,11 +104,11 @@ export function addStatBars(
   return y + stats.length * 20;
 }
 
-/** A module's shape drawn small. */
-export function addShape(scene: Scene, x: number, y: number, module: Module, cell: number, rotation: Rotation = 0) {
-  const graphics = scene.add.graphics();
-  for (const at of cellsAt(module, 0, 0, rotation)) {
-    graphics.fillStyle(moduleStyles[module.type].color).fillRect(x + at.x * cell, y + at.y * cell, cell - 2, cell - 2);
-  }
-  return { width: (rotate(module.shape, rotation)[0]?.length ?? 0) * cell };
+/** A module's picture, its right edge at `right`, with cells of `cell` pixels. */
+export function addShape(scene: Scene, right: number, y: number, module: Module, cell: number, rotation: Rotation = 0) {
+  const width = (rotate(module.shape, rotation)[0]?.length ?? 0) * cell;
+  return scene.add
+    .image(right - width, y, moduleTexture(scene, module, rotation))
+    .setOrigin(0)
+    .setScale(cell / cellPixels);
 }
