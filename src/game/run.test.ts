@@ -26,6 +26,7 @@ const ship: Ship = {
 /** Start connects to a shop for 2 fuel and a battle for 3. Both lead to the boss for 1. */
 function runWithFuel(fuel: number): RunState {
   return {
+    seed: 0,
     rngState: 0,
     currentNodeId: "start",
     fuel,

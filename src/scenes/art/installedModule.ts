@@ -44,7 +44,11 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
         break;
       }
       case "reactor":
-        if (cell === cells[Math.floor(cells.length / 2)]) {
+        if (module.hullDamageSeconds && cell.y === main && cell.x !== first + 1) {
+          for (const y of [1, 3, 5]) box(2, y, 4, 1, glow);
+          break;
+        }
+        if (module.hullDamageSeconds ? cell.y === main && cell.x === first + 1 : cell === cells[Math.floor(cells.length / 2)]) {
           box(2, 1, 4, 6, mech);
           box(2, 3, 4, 2, glow);
           box(3, 2, 2, 4, glow);
@@ -58,6 +62,13 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
         box(2, 3, 4, 1, trim);
         break;
       case "shield":
+        if (typeof module.restores === "object") {
+          box(1, 2, 6, 4, glow);
+          box(2, 1, 4, 6, glow);
+          box(2, 2, 4, 4, deep);
+          box(3, 3, 2, 2, glowHi);
+          break;
+        }
         box(2, 1, 4, 6, mech);
         for (let j = 0; j < 3; j++) {
           put(2 + j, 2 + j, glowHi);
@@ -69,6 +80,52 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
         box(1, 2, 1, 4, glow);
         box(2, 3, 3, 2, glowHi);
         break;
+      case "booster":
+        box(1, 1, 6, 6, deep);
+        switch (module.boost.kind) {
+          case "spacer":
+          case "coil":
+            box(1, 2, 6, 4, trim);
+            box(2, 1, 4, 6, trim);
+            box(2, 2, 4, 4, deep);
+            box(3, 3, 2, 2, glowHi);
+            break;
+          case "fuse":
+          case "braid":
+            for (const x of [2, 5]) {
+              box(x, 1, 1, 6, trim);
+              box(x, 3, 1, 2, glowHi);
+            }
+            if (module.boost.kind === "braid") box(3, 3, 2, 2, accent);
+            break;
+          case "vanes":
+            for (let i = 0; i < 3; i++) box(2 + i, 1 + i, 2, 6 - i * 2, i === 2 ? glowHi : trim);
+            break;
+          case "punch":
+            box(1, 3, 6, 2, trim);
+            box(3, 1, 2, 6, trim);
+            box(3, 3, 2, 2, glowHi);
+            break;
+          case "governor":
+            box(1, 3, 6, 2, metal);
+            box(2, 1, 4, 6, trim);
+            box(3, 2, 2, 4, deep);
+            put(3, 3, glowHi);
+            break;
+          case "salvage":
+            for (const x of [1, 3, 5]) {
+              box(x, 2, 1, 4, trim);
+              put(x, 1, light);
+              put(x, 5, glow);
+            }
+            break;
+          case "siege":
+            box(1, 2, 6, 4, metal);
+            box(2, 2, 4, 4, accent);
+            box(3, 3, 2, 2, glowHi);
+            break;
+        }
+        break;
       case "dronePort":
         box(2, 1, 4, 6, deep);
         for (const x of [2, 5]) box(x, 2, 1, 4, glow);
@@ -78,6 +135,14 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
         box(3, 1, 2, 6, accent);
         box(3, 3, 2, 2, glowHi);
         break;
+    }
+    // A fitted rail on the first refit, a matched pair with bright contacts on the second.
+    if (module.rank) {
+      for (const y of module.rank === 1 ? [1] : [1, 6]) {
+        box(1, y, 6, 1, module.rank === 1 ? trim : accent);
+        put(1, y, light);
+        put(6, y, glowHi);
+      }
     }
   }
   const image = turn(parts, rotation);

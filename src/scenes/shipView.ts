@@ -1,6 +1,7 @@
+import { connections } from "./boosterLinks";
 import type { Scene } from "phaser";
 import type { Enemy } from "../game/battle";
-import { cellsOf, coveredCells, type InstalledModule, maxHull, type Ship } from "../game/ship";
+import { baseModule, cellsOf, coveredCells, type InstalledModule, maxHull, type Ship } from "../game/ship";
 import { paintDamage } from "./damage";
 import { panelSize } from "./art/installedModule";
 import { cellPixels } from "./art/modules";
@@ -45,9 +46,22 @@ export function drawGrid(
     const x = Math.min(...covered.map((at) => at.x));
     const y = Math.min(...covered.map((at) => at.y));
     if (deck) {
-      scene.add.image(left + x * cell, top + y * cell, fittedTexture(scene, installed.module, installed.rotation, deck.seed))
+      scene.add.image(left + x * cell, top + y * cell, fittedTexture(scene, baseModule(installed), installed.rotation, deck.seed))
         .setOrigin(0).setScale(cell / panelSize);
     } else picture(left + x * cell, top + y * cell, moduleTexture(scene, installed.module, installed.rotation));
+  }
+  if (ship.installed.some(m => m.module.type === "booster")) {
+    const contacts = scene.add.graphics();
+    for (const { source, target, reactor } of connections(ship)) {
+      for (const neighbour of reactor ? [target, reactor] : [target]) {
+        for (const a of coveredCells(source)) for (const b of coveredCells(neighbour)) {
+          if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
+          const x = left + (a.x + b.x + 1) * cell / 2, y = top + (a.y + b.y + 1) * cell / 2;
+          contacts.fillStyle(0x121a23).fillRect(x - 4, y - 4, 8, 8);
+          contacts.fillStyle(reactor ? 0x7dffce : colors.cost).fillRect(x - 2, y - 2, 4, 4);
+        }
+      }
+    }
   }
   for (const r of ship.design.reserved ?? []) {
     const x = left + r.x * cell, y = top + r.y * cell;

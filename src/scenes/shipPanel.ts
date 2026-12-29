@@ -1,8 +1,11 @@
-import { moduleInspection, onDeck } from "./moduleInspection";
+import { itemIcon } from "./itemInspection";
+import { placementChanges } from "./boosterLinks";
+import { moduleInspection, onDeck, outlineLinks } from "./moduleInspection";
 import type { GameObjects, Scene } from "phaser";
+import { sellPrice } from "../game/port";
 import { Rejected } from "../game/rejected";
 import { applyAction, type RunAction, type RunState } from "../game/run";
-import { cellsOf, coveredCells, type Rotation } from "../game/ship";
+import { baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
 import { runConfig } from "./runConfig";
 import { deckPosition, drawGrid } from "./shipView";
 import { colors, viewport } from "./theme";
@@ -16,6 +19,8 @@ export interface PanelView {
   message?: string;
   /** The thing a second click will throw away for good. */
   confirm?: string;
+  amount?: number;
+  page?: number;
 }
 
 /**
@@ -34,7 +39,7 @@ export function openShipPanel(
   const { ship, name: place } = { ship: run.stage.ship, name: run.stage.name };
   const before = scene.children.list.length;
   const docked = !!change && (place === "port" || place === "rest");
-  const canDrop = !!change && place !== "battle" && place !== "bonus";
+  const canDrop = !!change && (run.stage.name !== "battle" || run.stage.battle.outcome === "won");
   let parts: GameObjects.GameObject[] = [];
   const shut = () => {
     scene.input.keyboard?.off("keydown-ESC", leave);
@@ -84,11 +89,27 @@ export function openShipPanel(
   const origin = deck ? at : { x: 180, y: 220, cell: 40 };
   drawGrid(scene, ship, origin.x, origin.y, origin.cell);
   const inspect = moduleInspection(scene, 690, 147, 460, 42);
+  const links = scene.add.graphics();
+  const changes = addText(scene, 124, 585, "", 14, "#ffe19c").setWordWrapWidth(520)
+    .setBackgroundColor("#0b2936").setPadding(6, 3).setVisible(false);
   for (const cell of cellsOf(ship.design.grid)) {
     const here = ship.installed.find((owned) => coveredCells(owned).some((c) => c.x === cell.x && c.y === cell.y));
     const zone = scene.add.zone(origin.x + cell.x * origin.cell, origin.y + cell.y * origin.cell, origin.cell, origin.cell)
       .setOrigin(0).setInteractive({ useHandCursor: !!here || docked });
     if (here) inspect.bind(zone, onDeck(ship, here, origin));
+    if (docked && chosen && (!here || here.uid === chosen.uid)) {
+      const spot = { ...cell, rotation: view.rotation ?? 0 };
+      zone.on("pointerover", () => {
+        if (!canPlace(ship, chosen.uid, chosen.module, cell.x, cell.y, spot.rotation)) return;
+        const preview = placementChanges(ship, chosen.uid, spot);
+        outlineLinks(links, origin, preview.related);
+        links.lineStyle(2, colors.good);
+        for (const at of cellsAt(chosen.module, cell.x, cell.y, spot.rotation)) {
+          links.strokeRect(origin.x + at.x * origin.cell + 2, origin.y + at.y * origin.cell + 2, origin.cell - 4, origin.cell - 4);
+        }
+        changes.setText(preview.note).setVisible(!!preview.note);
+      }).on("pointerout", () => { links.clear(); changes.setVisible(false); });
+    }
     if (docked) zone.on("pointerdown", () => {
       if (here && here.uid !== view.selected) redraw({ selected: here.uid, rotation: here.rotation });
       else if (chosen) {
@@ -98,7 +119,7 @@ export function openShipPanel(
     });
   }
   if (chosen) {
-    addText(scene, 124, 520, `${chosen.module.name} selected. The clicked cell is its top left.`, 15);
+    addText(scene, 124, 520, `${baseModule(chosen).name} selected. The clicked cell is its top left.`, 15);
     addButton(scene, { x: 124, y: 546, width: 110, height: 26 }, "Rotate",
       () => redraw({ ...view, rotation: (((view.rotation ?? 0) + 1) % 4) as Rotation, message: undefined }));
     if (ship.installed.some((owned) => owned.uid === chosen.uid)) {
@@ -108,50 +129,84 @@ export function openShipPanel(
   }
   if (view.message) addText(scene, 124, 590, view.message, 15, "#ffb4b4").setWordWrapWidth(520);
 
-  let y = 150;
+  // Keep the entire inventory reachable even on a heavily stocked ship.
+  const entries: ((top: number) => void)[] = [];
   const heading = (text: string) => {
-    addText(scene, 690, y, text, 16);
-    y += 28;
-  };
-  const row = (text: string) => {
-    addText(scene, 690, y + 2, text, 15, colors.mutedText);
-    y += 28;
-    return y - 28;
+    entries.push(y => addText(scene, 690, y, text.toUpperCase(), 14, "#80d9ee"));
   };
   if (ship.stowed.length) heading("Packed modules");
-  for (const owned of ship.stowed) {
-    const line = row(owned.module.name);
+  for (const owned of ship.stowed) entries.push(line => {
+    addText(scene, 690, line, baseModule(owned).name, 15, colors.mutedText);
     if (docked) {
       addButton(scene, { x: 930, y: line, width: 100, height: 22 }, "Install", () => redraw({ selected: owned.uid, rotation: 0 }));
     }
-    if (canDrop) discard(1040, line, `module:${owned.uid}`, "Leave", { type: "abandonModule", uid: owned.uid });
-  }
+    if (canDrop && place !== "port") discard(1040, line, `module:${owned.uid}`, "Leave", { type: "abandonModule", uid: owned.uid });
+  });
   heading("Cargo");
+  const battle = run.stage.name === "battle" ? run.stage.battle : undefined;
   const cargo: [string, string, number][] = [
-    ["fuel", "Fuel", run.fuel], ["ammo", "Ammo", run.ammo], ["droneUnits", "Drone units", run.droneUnits ?? 0],
+    ["fuel", "Fuel", battle?.fuel ?? run.fuel], ["ammo", "Ammo", battle?.ammo ?? run.ammo], ["droneUnits", "Drone units", battle?.droneUnits ?? run.droneUnits ?? 0],
     ...run.goods.map(({ good, units }): [string, string, number] => [good.id, good.name, units]),
   ];
+  if (ship.delivery) {
+    const { space, payout } = ship.delivery;
+    entries.push(line => addText(scene, 690, line, `${space} sealed crates · +${payout} credits at next shop`, 15, "#ffe19c"));
+  }
   const supplies = new Map<string, [string, number]>();
   for (const { id, name } of run.consumables ?? []) supplies.set(id, [name, (supplies.get(id)?.[1] ?? 0) + 1]);
   for (const [id, [name, units]] of supplies) cargo.push([id, name, units]);
   for (const [what, name, units] of cargo) {
     if (!units) continue;
-    const line = row(`${units} × ${name}`);
-    if (!canDrop) continue;
-    discard(930, line, `one:${what}`, "Dump 1", { type: "dump", what, units: 1 });
-    discard(1040, line, `all:${what}`, "Dump all", { type: "dump", what, units });
+    entries.push(line => {
+      addText(scene, 690, line, `${units} × ${name}`, 15, colors.mutedText);
+      if (!canDrop) return;
+      const key = `cargo:${what}`;
+      const select = (amount: number) => redraw({ page: view.page, confirm: key, amount });
+      if (view.confirm !== key) {
+        if (what === "patch-kit" && place === "travel") {
+          addButton(scene, { x: 850, y: line, width: 70, height: 22 }, "Use",
+            () => act({ type: "useConsumable", id: what }, { page: view.page }), ship.hull < maxHull(ship), true);
+        }
+        addButton(scene, { x: 930, y: line, width: 100, height: 22 }, "Dump 1", () => select(1));
+        addButton(scene, { x: 1040, y: line, width: 110, height: 22 }, "Dump all", () => select(units));
+        return;
+      }
+      const amount = view.amount ?? 1;
+      addButton(scene, { x: 888, y: line, width: 32, height: 22 }, "−", () => select(Math.max(1, amount - 1)), amount > 1);
+      addButton(scene, { x: 925, y: line, width: 32, height: 22 }, "+", () => select(Math.min(units, amount + 1)), amount < units);
+      addButton(scene, { x: 962, y: line, width: 78, height: 22 }, "Cancel", () => redraw({ page: view.page }));
+      addButton(scene, { x: 1045, y: line, width: 105, height: 22 }, `Dump ${amount}?`,
+        () => act({ type: "dump", what, units: amount }, { page: view.page }), true, true);
+    });
   }
-  heading("Items");
-  if (!ship.items.length) row("None");
-  for (const { uid, item } of ship.items) {
-    const line = row(item.name);
-    if (canDrop) discard(1040, line, `item:${uid}`, "Discard", { type: "dumpItem", uid });
-  }
+  const tips: GameObjects.Container[] = [];
+  heading(ship.items.length ? "Ship mods    /    Hover an icon for details" : "Ship mods    /    None");
+  for (const { uid, item } of ship.items) entries.push(line => {
+    const below = 155 + entries.length * 42;
+    tips.push(itemIcon(scene, item, 709, line + 10, 36, below <= 475 ? 690 : 302,
+      below <= 475 ? below : Math.min(484, line - 24), 43));
+    addText(scene, 740, line, item.name, 16);
+    if (!canDrop) return;
+    if (view.confirm === `item:${uid}`) {
+      addButton(scene, { x: 930, y: line, width: 100, height: 22 }, "Cancel",
+        () => redraw({ ...view, confirm: undefined, message: undefined }));
+    }
+    if (place === "port") discard(1040, line, `item:${uid}`, `Sell +${sellPrice(item)}`, { type: "sellItem", uid });
+    else discard(1040, line, `item:${uid}`, "Discard", { type: "dumpItem", uid });
+  });
+  const pages = Math.ceil(entries.length / 11);
+  const page = Math.min(view.page ?? 0, pages - 1);
+  entries.slice(page * 11, page * 11 + 11).forEach((draw, index) => draw(155 + index * 42));
+  if (pages > 1) addButton(scene, { x: 930, y: 614, width: 220, height: 28 }, `Next page  ${page + 1} / ${pages}`,
+    () => redraw({ page: (page + 1) % pages }));
 
   parts = scene.children.list.slice(before);
   for (const part of parts) (part as unknown as { setDepth(depth: number): void }).setDepth(40);
+  for (const tip of tips) tip.setDepth(43);
   inspect.card.setDepth(42);
   inspect.edge.setDepth(41);
+  links.setDepth(42);
+  changes.setDepth(42);
   const selected = ship.installed.find(item => item.uid === view.selected);
   if (selected) inspect.show(onDeck(ship, selected, origin), true);
   return shut;

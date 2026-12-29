@@ -169,3 +169,100 @@ describe("D40 and D50 targeting", () => {
     expect(hit.devices.map(d => d.drone!.hull).sort()).toEqual([1, 2]);
   });
 });
+
+describe("beta drone fleet", () => {
+  const tender = betaRun.enemies.find(e => e.id === "scrapper-tender")!;
+  const ember = dronePorts.find(p => p.id === "ember-drone-port")!;
+  const needle = dronePorts.find(p => p.id === "needle-drone-port")!;
+  const shield = port("shield");
+  const kit = { fuel: 35, ammo: 0, droneUnits: 1 };
+
+  it.each([ember, needle, shield])("launches one targetable $name drone", module => {
+    const ready = after(battle(1, module), 41);
+    expect(ready.droneUnits).toBe(0);
+    expect(ready.devices[0]!.drone).toMatchObject({ active: true, hull: 2 });
+    Object.assign(ready.enemy.weapons[0]!, { antiDrone: true, charge: 1000, damage: 2 });
+    const destroyed = after(ready, 1);
+    expect(destroyed.devices[0]!.drone).toMatchObject({ active: false, hull: 0 });
+    expect(destroyed.hull).toBe(ready.hull);
+  });
+
+  it("Ember cannot light a shield but ignores plating, and gel increases upkeep and the third application", () => {
+    const start = battle(1, ember);
+    start.enemy.plating = 5;
+    expect(after(start, 90).enemy).toMatchObject({ heat: 1, hull: 50 });
+    start.enemy.shieldPoints = 1;
+    expect(after(start, 90).enemy).toMatchObject({ heat: 0, shieldPoints: 1 });
+    const ship = buildShip(hull, [reactor, ember]);
+    const item = betaRun.port.items.find(i => i.id === "slow-burn-gel")!;
+    const gel = createBattle({ ...ship, items: [{ uid: 3, item }] }, enemy, 13, kit);
+    expect(gel.devices[0]!.upkeep).toBe(1.2);
+    expect(after(gel, 184).enemy.heat).toBe(2);
+  });
+
+  it("Needle pierces every 2.5 seconds and Shield tender restores a missing point", () => {
+    const start = battle(1, needle);
+    start.enemy.shieldPoints = 3;
+    expect(after(start, 64).enemy.hull).toBe(50);
+    expect(after(start, 65).enemy).toMatchObject({ hull: 49, shieldPoints: 3 });
+    const screen = betaRun.port.modules.find(m => m.id === "heavy-screen")!;
+    const state = createBattle(buildShip(hull, [reactor, shield, screen]), enemy, 13, kit);
+    state.shields[0]!.points = 1;
+    state.shields[0]!.allocation = 0;
+    expect(after(state, 86).shields[0]!.points).toBe(1);
+    expect(after(state, 87).shields[0]!.points).toBe(2);
+    expect(after(battle(1, shield), 100).shields).toEqual([]);
+  });
+
+  it("staggers shots by three seconds and launches one reserve strictly below half hull", () => {
+    const state = createBattle(buildShip(hull, [reactor]), tender, 1, kit);
+    expect(after(state, 29).hull).toBe(20);
+    expect(after(state, 30).hull).toBe(19);
+    expect(after(state, 60).hull).toBe(18);
+    state.enemy.hull = 13;
+    expect(after(state, 1).enemy.weapons[2]!.droneHull).toBe(0);
+    state.enemy.hull = 12;
+    const reserve = after(state, 1);
+    expect(reserve.enemy.weapons[2]!.droneHull).toBe(2);
+    reserve.enemy.weapons[2]!.droneHull = 0;
+    expect(after(reserve, 1).enemy.weapons[2]!.droneHull).toBe(0);
+    expect(after(state, 600).outcome).toBe("lost");
+  });
+
+  it("locks a volley to the chosen tow drone and reverts only that weapon to hull", () => {
+    const gun = { ...betaRun.startingModules.weapons[0], damage: 10, shots: 2, energyPerShot: 0, cooldownSeconds: 2 };
+    const state = createBattle(buildShip(hull, [reactor, gun, gun]), tender, 1, kit);
+    const target = { type: "target", uid: state.weapons[0]!.uid, aim: "drone", droneIndex: 1 } as const;
+    expect(() => applyBattleAction(state, { ...target, droneIndex: 2 })).toThrow(/flight/);
+    const aimed = applyBattleAction(state, target);
+    aimed.weapons[0]!.charge = 20;
+    const hit = after(aimed, 1);
+    expect(hit.enemy.weapons.map(w => w.droneHull)).toEqual([2, 0, 0]);
+    expect(hit.enemy.hull).toBe(26);
+    expect(hit.weapons[0]!.targetDrone).toBeFalsy();
+    expect(after(hit, 100).outcome).toBe("won");
+  });
+
+  it("uses act-specific rating bands and rolls only approved later ports on victory", () => {
+    expect([betaRun, ...betaRun.laterActs!].map(a => [a.fightRatings.at(-1), a.eliteRating, a.boss.challenge]))
+      .toEqual([[2, 3, 4], [5, 6, 7], [8, 9, 10]]);
+    const base = createRun(betaRun, 2);
+    const ship = buildShip(hull, [reactor, betaRun.startingModules.cargoBays[0]]);
+    const ids = new Set<string>();
+    let offered = 0;
+    for (let seed = 0; seed < 500; seed++) {
+      const run = { ...base, rngState: seed, stage: { name: "travel", ship } as const };
+      const entry = run.map[run.currentNodeId]!.connections[0]!.to;
+      Object.assign(run.map[entry]!, { kind: "battle", encounter: tender.id });
+      const result = applyAction(betaRun, run, { type: "travel", to: entry });
+      if (result.stage.name !== "battle") throw Error();
+      const prize = result.stage.offer?.[0];
+      if (prize?.kind !== "module") continue;
+      offered++;
+      ids.add(prize.module.id);
+    }
+    expect(ids).toEqual(new Set([ember.id, needle.id, shield.id]));
+    expect(offered).toBeGreaterThan(110);
+    expect(offered).toBeLessThan(190);
+  });
+});

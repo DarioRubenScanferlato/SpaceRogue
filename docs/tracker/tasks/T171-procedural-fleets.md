@@ -3,7 +3,7 @@ id: T171
 title: Expand procedural enemy generation beyond the Scrap skiff pilot
 epic: E4
 kind: build
-status: in_review
+status: done
 depends_on: [T162, D43, D37]
 version: beta
 ---

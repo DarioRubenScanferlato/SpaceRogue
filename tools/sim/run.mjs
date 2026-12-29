@@ -5,7 +5,25 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 try {
   const { report } = await server.ssrLoadModule("/tools/sim/report.ts");
   const { runReport, routeReport } = await server.ssrLoadModule("/tools/sim/runs.ts");
-  if (process.argv.includes("--fleets")) {
+  if (process.argv.includes("--timing")) {
+    const { timingReport } = await server.ssrLoadModule("/tools/sim/timing.ts");
+    console.log(timingReport());
+  } else if (process.argv.includes("--rests")) {
+    const { restReport } = await server.ssrLoadModule("/tools/sim/restReport.ts");
+    console.log(restReport());
+  } else if (process.argv.includes("--recovery")) {
+    const { recoveryReport } = await server.ssrLoadModule("/tools/sim/campaignReport.ts");
+    console.log(recoveryReport());
+  } else if (process.argv.includes("--campaign")) {
+    const { campaignReport } = await server.ssrLoadModule("/tools/sim/campaignReport.ts");
+    console.log(campaignReport());
+  } else if (process.argv.includes("--shields")) {
+    const { shieldReport } = await server.ssrLoadModule("/tools/sim/shields.ts");
+    console.log(shieldReport());
+  } else if (process.argv.includes("--combat-mods")) {
+    const { combatModReport } = await server.ssrLoadModule("/tools/sim/combatMods.ts");
+    console.log(combatModReport());
+  } else if (process.argv.includes("--fleets")) {
     const { fleetReport } = await server.ssrLoadModule("/tools/sim/fleets.ts");
     console.log(fleetReport());
   } else if (process.argv.includes("--openings")) {
@@ -20,10 +38,20 @@ try {
   } else if (process.argv.includes("--upgrades")) {
     const { upgradeReport } = await server.ssrLoadModule("/tools/sim/upgrades.ts");
     console.log(upgradeReport());
+    const { evolutionReport } = await server.ssrLoadModule("/tools/sim/evolutions.ts");
+    console.log(evolutionReport());
   } else if (process.argv.includes("--routes")) console.log(routeReport());
   else {
-    if (!process.argv.includes("--runs")) console.log(report());
+    if (!process.argv.includes("--runs")) {
+      console.log(report());
+      const { timingReport } = await server.ssrLoadModule("/tools/sim/timing.ts");
+      console.log(timingReport());
+      const { shieldReport } = await server.ssrLoadModule("/tools/sim/shields.ts");
+      console.log(shieldReport());
+    }
     console.log(runReport());
+    const { rewardComparison } = await server.ssrLoadModule("/tools/sim/campaignReport.ts");
+    console.log(rewardComparison());
   }
 } finally {
   await server.close();

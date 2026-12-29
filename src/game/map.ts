@@ -16,6 +16,7 @@ export interface MapNode {
   /** What waits here: an enemy's id at a battle, an event's id at an event. Chosen when the run starts. */
   encounter?: string;
   enemySeed?: number;
+  shopSeed?: number;
   /** Visible even without a sensor. */
   elite?: boolean;
   lane?: Lane;
@@ -31,6 +32,8 @@ export interface Range {
 
 export interface MapConfig {
   stationRoutes?: boolean;
+  /** Inclusive jump ranges in which every path must visit a rest stop. */
+  restWindows?: readonly (readonly [number, number])[];
   proceduralEnemies?: boolean;
   /** Layers between the start and the boss. */
   encounterLayers: number;
@@ -39,6 +42,8 @@ export interface MapConfig {
   /** Repeat a kind to make it more common. */
   encounterKinds: readonly [EncounterKind, ...EncounterKind[]];
 }
+
+export const laneStart = (config: MapConfig) => Math.floor((config.encounterLayers + 1) / 2);
 
 export function generateMap(config: MapConfig, rng: Rng): RunMap {
   const layers = [createLayer(0, ["start"])];
@@ -57,7 +62,7 @@ export function generateMap(config: MapConfig, rng: Rng): RunMap {
   // Keep the original route draw so changing the exits never rerolls starting ships.
   // Build the fork on a separate stream and keep only the shared approach.
   if (config.stationRoutes && config.encounterLayers >= 5) {
-    const fork = Math.floor((config.encounterLayers + 1) / 2);
+    const fork = laneStart(config);
     layers.splice(fork - 1);
     stationRoutes(layers, config, new Rng(rng.state ^ 0x157));
   }
@@ -96,6 +101,11 @@ function connectLayers(from: MapNode[], to: MapNode[], fuelCost: Range, rng: Rng
   }
 }
 
+export function restDue(config: MapConfig, layer: number, lastRest: number): boolean {
+  return config.encounterKinds.includes("rest") &&
+    !!config.restWindows?.some(([first, last]) => layer === last && lastRest < first);
+}
+
 /** After elites are placed, retain the original draw wherever the route permits.
  * At a merge the longest forced run and any preceding service both matter.
  * Backtrack if the next elite or a merge makes the current choice impossible. */
@@ -114,12 +124,37 @@ export function paceEncounters(map: RunMap, config: MapConfig, rng: Rng): void {
     }
   }
   const streak = new Map<string, number>();
+  const lastRest = new Map<string, number>();
+  const recovery = stops.includes("rest") ? config.restWindows : undefined;
   const draw = (pool: EncounterKind[]) => pool[rng.int(0, pool.length - 1)]!;
+  // Give displaced shops a later slot before applying the normal spacing rules.
+  // Use a separate stream so selecting slots does not change the encounter draws.
+  const relocated = new Set<MapNode>();
+  const slots = nodes.filter(node => node.layer > 2 && !node.elite && !service(node.kind)
+    && !parents.get(node.id)?.some(parent => parent.layer > 2 && service(parent.kind))
+    && !node.connections.some(edge => service(map[edge.to]!.kind)));
+  const placement = new Rng(rng.state);
+  for (const early of nodes) {
+    if (early.layer > 2 || early.kind !== "shop" || !slots.length) continue;
+    relocated.add(slots.splice(placement.int(0, slots.length - 1), 1)[0]!);
+  }
   const options = nodes.map(node => {
     if (node.elite) return [node.kind];
     const combat = service(node.kind) ? draw(encounters) : node.kind;
     const stop = service(node.kind) ? node.kind : draw(stops);
-    if (node.layer === 1 && stop === "rest") return [combat];
+    if (node.layer === 1) return [combat];
+    if (node.layer === 2 && stop === "shop") {
+      // A forced third and fourth battle may require a rest at step two.
+      return stops.includes("rest") ? [combat, "rest" as const] : [combat];
+    }
+    if (recovery && node.layer > 2 && stops.includes("shop")) {
+      // Preserve rolled rests in their windows. Prefer shops for other service slots.
+      const inWindow = recovery.some(([first, last]) => first <= node.layer && node.layer <= last);
+      if (node.kind === "rest" && inWindow) return [stop, combat];
+      if (service(node.kind) || relocated.has(node)) return ["shop" as const, combat, "rest" as const];
+      return [combat, "shop" as const, "rest" as const];
+    }
+    if (relocated.has(node)) return ["shop" as const, combat];
     return service(node.kind) ? [stop, combat] : [combat, stop];
   });
   // Only the preceding layer can constrain a suffix. Cache failed layer
@@ -129,15 +164,21 @@ export function paceEncounters(map: RunMap, config: MapConfig, rng: Rng): void {
     const node = nodes[index];
     if (!node) return true;
     const boundary = nodes[index - 1]?.layer !== node.layer
-      ? node.layer + ":" + nodes.filter(n => n.layer === node.layer - 1).map(n => streak.get(n.id)).join(",")
+      ? node.layer + ":" + nodes.filter(n => n.layer === node.layer - 1).map(n =>
+        [streak.get(n.id), lastRest.get(n.id)].join("/")).join(",")
       : undefined;
     if (boundary && failed.has(boundary)) return false;
     const incoming = parents.get(node.id) ?? [];
     const length = 1 + Math.max(0, ...incoming.map(parent =>
-      parent.connections.length === 1 ? streak.get(parent.id)! : 0));
+      recovery || parent.connections.length === 1 ? streak.get(parent.id)! : 0));
+    // At a merge the path with the oldest rest decides whether all paths qualify.
+    const previous = recovery && incoming.length ? Math.min(...incoming.map(p => lastRest.get(p.id)!)) : 0;
+    const due = restDue(config, node.layer, previous);
     for (const kind of options[index]!) {
+      if (due && kind !== "rest") continue;
       if (service(kind) ? incoming.some(parent => service(parent.kind)) : length > 3) continue;
       node.kind = kind;
+      lastRest.set(node.id, kind === "rest" ? node.layer : previous);
       streak.set(node.id, service(kind) ? 0 : length);
       if (place(index + 1)) return true;
     }

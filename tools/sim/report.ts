@@ -1,6 +1,6 @@
 import { startingShips } from "../../src/content/ships";
 /** An automated playtest: every starting loadout against every enemy, with no screen. */
-import { dreadnought, enemies } from "../../src/content/enemies";
+import { dreadnought, enemies, scrapperTender } from "../../src/content/enemies";
 import { portShields } from "../../src/content/modules/shields";
 import { portThrusters } from "../../src/content/modules/thrusters";
 import { portWeapons } from "../../src/content/modules/weapons";
@@ -202,7 +202,7 @@ function elites(): string[] {
 
 export function report(): string {
   const lines: string[] = [];
-  for (const enemy of enemies.filter(({ challenge }) => challenge < 3)) {
+  for (const enemy of [...enemies.filter(({ challenge }) => challenge < 3), scrapperTender]) {
     const all = fights(enemy);
     lines.push(`${enemy.name} (challenge ${enemy.challenge}), ${all.length} battles`, "");
     lines.push("| Weapon | Won | Seconds | Hull lost | Fuel burnt |", "| --- | --- | --- | --- | --- |");

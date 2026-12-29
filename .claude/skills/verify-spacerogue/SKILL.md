@@ -17,6 +17,8 @@ Prints `Ready to drive.` or what is missing. It changes nothing.
 
 ## Launch and drive
 
+By default the driver clicks New Game before the test starts. Pass `home: true` in the options to stay at the home screen and exercise `game.at.tutorial`, `game.at.options` and `game.at.newGame` manually. The mirrored run is available before clicking New Game, so verify the visible menu with screenshots.
+
 Write a script outside the repository and run it with `node` from the repository root. `play` starts its own dev server (port 5190, or `VERIFY_PORT`) and its own Chrome, and stops both.
 
 ```js

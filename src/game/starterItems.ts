@@ -1,6 +1,6 @@
 /** D47: each offer brings one item. Sometimes it suits the ship's gun; when it doesn't, the hull makes up for it. */
 import type { Rng } from "./rng";
-import { cargoCapacity, cellsOf, maxHull, moduleOnShip, type Effect, type Item, type Ship } from "./ship";
+import { cargoOverflow, cellsOf, maxHull, moduleOnShip, type Effect, type Item, type Ship } from "./ship";
 
 /** Extra hull for a ship whose item works no better on it than on any other. */
 export const compensation = 3;
@@ -11,6 +11,13 @@ const modulesOf = (ship: Ship) => ship.installed.map((owned) => moduleOnShip(shi
 function helps(ship: Ship, effect: Effect): boolean {
   const modules = modulesOf(ship);
   switch (effect.kind) {
+    case "harmonizer": return modules.some(m => m.type === "shield");
+    case "charts": return modules.some(m => m.type === "weapon" && !!m.vulnerableSeconds);
+    case "trace": return modules.some(m => m.type === "weapon" && !!(m.vulnerableSeconds || m.slow || m.stun || m.brownout || m.weakSeconds));
+    case "microCharge": return modules.some(m => m.type === "weapon" && m.energyPerShot > 0 && cellsOf(m.shape).length === 1);
+    case "focus": return modules.some(m => m.type === "weapon" && !m.ammoPerShot);
+    case "gel": return modules.some(m => m.type === "weapon" && !!m.overheat);
+    case "breech":
     case "kineticWeapons": return modules.some((m) => m.type === "weapon" && m.ammoPerShot > 0);
     case "energyWeapons": return modules.some((m) => m.type === "weapon" && m.energyPerShot > 0);
     case "overheatStacks": return modules.some((m) => m.type === "weapon" && !!m.overheat);
@@ -35,7 +42,7 @@ export function addStarterItems(offers: readonly Ship[], pool: readonly Item[], 
     const fits = pool.filter((item) => !taken.has(item.id) &&
       // A part the item can't act on rules it out, and so does a hold too small for the starting fuel.
       item.effects.every((effect) => effect.kind === "maxHull" || helps(ship, effect)) &&
-      cargoCapacity({ ...ship, items: [{ uid: ship.nextUid, item }] }) >= fuel);
+      !cargoOverflow({ ...ship, items: [{ uid: ship.nextUid, item }] }, { fuel, ammo: 0, goods: [] }));
     if (!fits.length) return ship;
     const item = rng.pick(fits as [Item, ...Item[]]);
     taken.add(item.id);

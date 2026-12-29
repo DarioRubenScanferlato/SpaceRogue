@@ -2,9 +2,10 @@ import { betaRun } from "../content/run";
 import { describe, expect, it } from "vitest";
 import { defaultRun } from "../content/run";
 import { dataCore, ore, scrap } from "../content/tradeGoods";
-import { marketOffer, type Bonus, type Shop } from "./port";
+import { upgradeShip, marketOffer, type Bonus, type Shop } from "./port";
 import { applyAction, createRun, travelCost, type RunAction, type RunState } from "./run";
 import {
+  baseModule,
   buildShip,
   cargoCapacity,
   cargoUsed,
@@ -209,14 +210,23 @@ describe("buying", () => {
     expect(() => act(state, { type: "buyModule", index: 0 })).toThrow("Already bought");
   });
 
-  it("applies an item as soon as it is bought, and undoes it when sold", () => {
+  it("sells items in shops and only allows unpaid discards away from shops", () => {
     const bought = act(docked(), { type: "buyItem", index: 0 });
     expect(cargoCapacity(shipOf(bought))).toBe(60);
     expect(shipOf(bought).hull).toBe(17);
-    const sold = act(bought, { type: "sellItem", uid: 4 });
-    expect(sold.credits).toBe(30);
-    expect(cargoCapacity(shipOf(sold))).toBe(45);
+    expect(() => act(bought, { type: "dumpItem", uid: 4 })).toThrow("Sell");
+    const sale = { type: "sellItem", uid: 4 } as const;
+    const sold = act(bought, sale);
+    expect(sold.credits).toBe(bought.credits + Math.floor(itemById("cargo-netting").price / 2));
     expect(shipOf(sold).hull).toBe(20);
+    expect(() => act(sold, sale)).toThrow("don't own");
+    const rest: RunState = { ...bought, stage: { name: "rest", ship: shipOf(bought) } };
+    expect(() => act(rest, sale)).toThrow("no shop");
+    const dropped = act(rest, { type: "dumpItem", uid: 4 });
+    expect(dropped.credits).toBe(bought.credits);
+    expect(cargoCapacity(shipOf(dropped))).toBe(45);
+    expect(shipOf(dropped).hull).toBe(20);
+    expect(() => act(dropped, { type: "dumpItem", uid: 4 })).toThrow("don't own");
   });
 
   it("fills cargo exactly and rejects one unit more", () => {
@@ -286,9 +296,9 @@ describe("rearranging", () => {
     expect(() => act(docked(), { type: "dump", what: "ore", units: 1 })).toThrow("aren't carrying");
   });
 
-  it("won't sell something whose loss would leave no hull", () => {
+  it("won't discard an item whose loss would leave no hull", () => {
     const braced = { ...testShip(), hull: 3, items: [{ uid: 9, item: itemById("reinforced-ribs") }] };
-    expect(() => act(docked({}, 0, braced), { type: "sellItem", uid: 9 })).toThrow("hull couldn't take it");
+    expect(() => act(docked({}, 0, braced), { type: "sellItem", uid: 9 })).toThrow("hull would not survive");
   });
 
   it("sells a module for half its price", () => {
@@ -350,9 +360,9 @@ describe("upgrading", () => {
       return moduleOnShip(ship, reactor);
     };
     const once = act(docked({ credits: 150 }), { type: "upgradeModule", uid: 1 });
-    expect(reactorOf(once)).toMatchObject({ energyPerSecond: 4, energyCap: 14 });
+    expect(reactorOf(once)).toMatchObject({ energyPerSecond: 3.5, energyCap: 14 });
     const twice = act(once, { type: "upgradeModule", uid: 1 });
-    expect(reactorOf(twice)).toMatchObject({ energyPerSecond: 5, energyCap: 16 });
+    expect(reactorOf(twice)).toMatchObject({ energyPerSecond: 4, energyCap: 16 });
     expect(() => act(twice, { type: "upgradeModule", uid: 1 })).toThrow("all 2 upgrades");
     expect(twice.credits).toBe(50);
   });
@@ -580,6 +590,13 @@ describe("restricted cargo bays", () => {
     expect(() => act(bladdered(0, 45), buy("ammo", 1))).toThrow("cargo space");
   });
 
+  it("cannot put a ship mod in spare magazine space", () => {
+    const bonus = { kind: "item", item: itemById("overclocked-coils") } as const;
+    const ship = holding("ammo-magazine");
+    expect(() => take(offering(bonus, { fuel: 45 }, ship))).toThrow(/cargo/i);
+    expect(shipOf(take(offering(bonus, { fuel: 44 }, ship))).items).toHaveLength(1);
+  });
+
   it("holds only ammo in a magazine, up to exactly full", () => {
     expect(act(magazined(45, 25), buy("ammo", 5)).ammo).toBe(30);
     expect(() => act(magazined(45, 25), buy("ammo", 6))).toThrow("cargo space");
@@ -646,4 +663,135 @@ it("lets cargo and items be thrown away on the way, but not modules moved", () =
   expect(dropped.stage.ship.items).toEqual([]);
   expect(dropped.stage.ship.hull).toBeLessThanOrEqual(maxHull(dropped.stage.ship));
   expect(() => applyAction(betaRun, travelling, { type: "stowModule", uid: ship.installed[0]!.uid })).toThrow("aren't docked");
+});
+
+it("allows discards before the free bonus and at the gate without enabling a refit", () => {
+  const run = createRun(betaRun, 1);
+  if (run.stage.name !== "pickShip") throw Error();
+  const ship = run.stage.offers[0]!;
+  const bonus = applyAction(betaRun, run, { type: "pickShip", designId: ship.design.id });
+  const gate: RunState = { ...run, stage: { name: "station", lane: "dealer", ship } };
+  for (const state of [bonus, gate]) {
+    expect(applyAction(betaRun, state, { type: "dump", what: "fuel", units: 1 }).fuel).toBe(state.fuel - 1);
+    const after = applyAction(betaRun, state, { type: "dumpItem", uid: ship.items[0]!.uid });
+    expect(after.stage).toMatchObject({ name: state.stage.name, ship: { items: [] } });
+    expect(() => applyAction(betaRun, state, { type: "stowModule", uid: ship.installed[0]!.uid })).toThrow();
+  }
+});
+
+describe("beta combat mod purchases", () => {
+  function offer(id: string, ship = testShip()) {
+    const state = docked({ credits: 100 }, 0, ship);
+    if (state.stage.name !== "port") throw new Error("Expected port");
+    const goods = betaRun.port.items.find(item => item.id === id)!;
+    state.stage.shop = { ...shop, items: [{ goods, price: goods.price, bought: false, discounted: false }] };
+    return state;
+  }
+  const buy = { type: "buyItem", index: 0 } as const;
+
+  it("reserves ten cargo units for Weak-point charts", () => {
+    const state = offer("weak-point-charts");
+    expect(() => act({ ...state, fuel: 35 }, buy)).toThrow(/cargo/i);
+    const exact = act({ ...state, fuel: 34 }, buy);
+    expect(cargoCapacity(shipOf(exact))).toBe(35);
+    expect(cargoUsed(shipOf(exact), exact)).toBe(35);
+  });
+
+  it("rejects a second unique mod and a refit that would destroy the ship", () => {
+    const first = shipOf(act(offer("heat-reclamator"), buy));
+    expect(() => act(offer("heat-reclamator", first), buy)).toThrow(/one per ship/i);
+    expect(() => act(offer("micro-capacitors", { ...testShip(), hull: 3 }), buy)).toThrow(/hull/);
+  });
+});
+
+describe("module refits", () => {
+  it("uses the same form for a reward, an event grant and a configured discount", () => {
+    const action = { type: "upgradeModule", uid: 2 } as const;
+    const eventGrant = upgradeShip(testShip(), 2, config.port.maxUpgrades);
+    const reward = act(docked({ credits: 0 }, 1), action);
+    const discounted = { ...config, port: { ...config.port, prices: { ...config.port.prices, upgrade: 25 } } };
+    const paid = applyAction(discounted, docked({ credits: 25 }), action);
+    expect(() => applyAction(discounted, docked({ credits: 24 }), action)).toThrow("Costs 25");
+    expect(paid.credits).toBe(0);
+    expect(reward.stage).toMatchObject({ freeUpgrades: 0 });
+    for (const result of [paid, reward]) expect(shipOf(result)).toEqual(eventGrant);
+    expect(baseModule(eventGrant.installed[1]!)).toMatchObject({ name: "Rapid pulse", cooldownSeconds: 2.6 });
+  });
+
+  it("keeps a packed refit on installation and preserves missing hull", () => {
+    const ship = testShip();
+    ship.stowed.push({ uid: ship.nextUid++, module: moduleById("hull-bracing"), upgrades: 0 });
+    ship.hull -= 3;
+    const packed = upgradeShip(ship, 4, 2);
+    expect(packed.hull).toBe(17);
+    const fitted = act(docked({}, 0, packed), { type: "placeModule", uid: 4, x: 0, y: 2, rotation: 0 });
+    expect(shipOf(fitted).hull).toBe(28);
+    expect(upgradeShip(shipOf(fitted), 4, 2).hull).toBe(36);
+    expect(ship.stowed[0]!.upgrades).toBe(0);
+  });
+});
+
+describe("beta shop repairs", () => {
+  const damaged = (credits: number) => docked({ credits }, 0, { ...testShip(), hull: 15 });
+  const buy = (run: RunState, amount: number) => applyAction(betaRun, run, { type: "buyRepair", amount });
+  it("charges for each point and spends the exact remainder for a full repair", () => {
+    const partial = buy(damaged(15), 2);
+    expect(partial.credits).toBe(9);
+    expect(shipOf(partial).hull).toBe(17);
+    const full = buy(partial, 3);
+    expect(full.credits).toBe(0);
+    expect(shipOf(full).hull).toBe(20);
+    expect(() => buy(full, 1)).toThrow("maximum hull");
+  });
+  it("refuses short payment, excess points and invalid quantities", () => {
+    expect(() => buy(damaged(14), 5)).toThrow("Costs 15");
+    for (const n of [0, -1, 0.5, 6]) expect(() => buy(damaged(40), n)).toThrow();
+    expect(() => buy(applyAction(betaRun, damaged(40), { type: "undock" }), 1)).toThrow();
+  });
+  it("spends the credits otherwise available for a weapon upgrade", () => {
+    const start = damaged(betaRun.port.prices.upgrade);
+    const upgrade = { type: "upgradeModule", uid: 2 } as const;
+    expect(applyAction(betaRun, start, upgrade).credits).toBe(0);
+    expect(() => applyAction(betaRun, buy(start, 1), upgrade)).toThrow("Costs");
+  });
+});
+
+describe("ship mods in shared cargo", () => {
+  const item = itemById("overclocked-coils");
+  const buy = { type: "buyItem", index: 0 } as const;
+
+  it("charges one shared unit on purchase and returns it on sale or discard", () => {
+    const state = docked({ fuel: 44, credits: item.price });
+    if (state.stage.name !== "port") throw Error();
+    state.stage.shop = { ...shop, items: [{ goods: item, price: item.price, discounted: false, bought: false }] };
+    expect(() => act({ ...state, fuel: 45 }, buy)).toThrow(/cargo/i);
+    const bought = act(state, buy);
+    expect(bought.credits).toBe(0);
+    expect(cargoUsed(shipOf(bought), bought)).toBe(45);
+    const sold = act(bought, { type: "sellItem", uid: 4 });
+    expect(cargoUsed(shipOf(sold), sold)).toBe(44);
+    const dropped = act(bought, { type: "undock" }, { type: "dumpItem", uid: 4 });
+    expect(cargoUsed(shipOf(dropped), dropped)).toBe(44);
+  });
+
+  it("can turn down an act reward or unload first at a bonus", () => {
+    const full = offering({ kind: "item", item }, { fuel: 45, act: 2 });
+    expect(() => take(full)).toThrow(/cargo/i);
+    expect(shipOf(act(full, { type: "skipActReward" })).items).toHaveLength(0);
+    const freed = act(full, { type: "dump", what: "fuel", units: 1 });
+    expect(shipOf(take(freed)).items).toHaveLength(1);
+  });
+
+  it("checks the resulting capacity and ammo size, including a mod that makes its own room", () => {
+    const net = act(docked({ fuel: 45 }), buy);
+    expect(cargoUsed(shipOf(net), net)).toBe(46);
+    const loaded = { ...net, fuel: 46 };
+    expect(() => act(loaded, { type: "sellItem", uid: 4 })).toThrow(/cargo/i);
+    const map = act(loaded, { type: "undock" });
+    expect(() => act(map, { type: "dumpItem", uid: 4 })).toThrow(/cargo/i);
+    expect(shipOf(act(net, { type: "sellItem", uid: 4 })).items).toHaveLength(0);
+    const bonus = { kind: "item", item: itemById("tungsten-slugs") } as const;
+    expect(() => take(offering(bonus, { fuel: 41, ammo: 2 }))).toThrow(/cargo/i);
+    expect(shipOf(take(offering(bonus, { fuel: 40, ammo: 2 }))).items).toHaveLength(1);
+  });
 });

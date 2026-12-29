@@ -19,7 +19,7 @@ Later-tier modules aim to be 1.3 to 2 times as effective as starting ones, and t
 
 ## Assumed mechanics
 
-The proposals in this file, and in [items](../items.md), [events](../events.md) and [enemies](../enemies.md), rely on these mechanics. Shields, evasion, plating, Overheat, piercing, upkeep, multicast, ramp, breaker and restricted cargo bays are in the game; the rest aren't yet. Those marked "owner's rule" are decided and recorded in [combat](../../design/combat.md), with the questions they leave open. Each of the others can be accepted or rejected on its own.
+The proposals in this file, and in [ship mods](../items.md), [events](../events.md) and [enemies](../enemies.md), rely on these mechanics. Shields, evasion, plating, Overheat, piercing, upkeep, multicast, ramp, breaker and restricted cargo bays are in the game; the rest aren't yet. Those marked "owner's rule" are decided and recorded in [combat](../../design/combat.md), with the questions they leave open. Each of the others can be accepted or rejected on its own.
 
 **Powered modules.** The player decides which modules get energy, and can change that during a battle. A module that needs energy works only while powered. The allocation can happen at interval of 0.5 energy/s
 
@@ -43,7 +43,7 @@ The proposals in this file, and in [items](../items.md), [events](../events.md) 
 
 **Conditional bonus.** A weapon deals extra damage while a condition holds when the shot lands. Conditions used here: the target has no shield points; the target's hull is below half its maximum; your stored energy is at the cap when the volley fires.
 
-**Shields.** A shield module holds shield points, up to its cap. Shield points start each battle full. A hit removes shield points first, one per point of damage; the rest of the hit goes to the hull. While powered and below its cap, a shield restores one point every few seconds, paying energy for each point. Each shield keeps its own points and restores them on its own timer. A hit drains shields in the order they were installed (owner's answer, T95).
+**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](../../design/shield-study.md) for costs and measured results.
 
 **Evasion.** A chance for each incoming shot to miss, rolled with the run's seeded generator. Thrusters and some drones give evasion. Evasion from several sources adds up, to at most 60%. Overheat damage can't miss.
 
@@ -63,7 +63,7 @@ The proposals in this file, and in [items](../items.md), [events](../events.md) 
 
 **Escape.** A new player action, besides energy allocation. Beta only: the alpha has no other action in a fight. A module with an escape charge fills it while powered. When the charge is full, the player can leave the battle. Leaving gives no rewards and keeps the damage taken.
 
-**Maximum hull.** The ship's hull can't be repaired above its maximum. Some modules and items raise or lower the maximum. Raising it also adds the same amount of current hull; lowering it cuts current hull if it is above the new maximum.
+**Maximum hull.** The ship's hull can't be repaired above its maximum. Some modules and ship mods raise or lower the maximum. Raising it also adds the same amount of current hull; lowering it cuts current hull if it is above the new maximum.
 
 **Trade goods.** Cargo with no use on board, such as ore. One unit takes one unit of cargo space. Shops buy it, at 2 credits a unit unless an entry says otherwise. Trade goods can be a single or multiple units. They have different costs and selling prices based on the cost.
 
@@ -83,7 +83,7 @@ The five effects are the owner's, and so are the rules under "How they work" (D2
 
 **How they work.**
 
-- How long an effect lasts is set by the module or item that applies it, so each entry says. For example, a missile can deal 1 damage and Slow one module for 2 seconds.
+- How long an effect lasts is set by the module or ship mod that applies it, so each entry says. For example, a missile can deal 1 damage and Slow one module for 2 seconds.
 - Slow, Stun, Weak and Vulnerable don't stack in strength. Applying one again adds its time to the time left.
 - Brownout stacks. Each one is counted on its own, with its own amount and time: 0.5 a second less for 2 seconds and 2 a second less for 1 second can both run at once.
 - Slow and Stun hit a random module, every module, or a named one, as the entry that applies them says. A named module that isn't there means no effect.

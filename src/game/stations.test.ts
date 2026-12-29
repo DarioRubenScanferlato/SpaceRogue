@@ -1,3 +1,4 @@
+import { maxHull } from "./ship";
 import { expect, it } from "vitest";
 import { betaRun } from "../content/run";
 import { lanes, type Lane } from "./map";
@@ -18,6 +19,8 @@ it("replays three reachable stations with forks inside each lane", () => {
         if (node.lane && map[edge.to]!.lane !== node.lane) throw Error("Crossed lanes");
       }
     }
+    expect(Object.values(map).filter(n => n.kind === "boss").map(n => n.layer)).toEqual([16, 16, 16]);
+    expect(Math.min(...Object.values(map).filter(n => n.lane).map(n => n.layer))).toBe(8);
     expect(forks).toEqual(new Set(lanes));
     expect(reached.size).toBe(Object.keys(map).length);
     expect(Object.values(map).filter(n => !n.connections.length).map(n => n.lane)).toEqual(lanes);
@@ -29,7 +32,7 @@ function arrive(lane: Lane, act = 1, credits = 40, extra = 0) {
   if (run.stage.name !== "pickShip") throw Error();
   let ship = run.stage.offers[0]!;
   for (let i = 0; i < extra; i++) ship = addModule(ship, betaRun.startingModules.weapons[0]);
-  const start = Object.values(run.map).find(n => n.layer === 11 && n.lane === lane)!;
+  const start = Object.values(run.map).find(n => n.layer === betaRun.map.encounterLayers && n.lane === lane)!;
   return applyAction(betaRun, {
     ...run, act, credits, currentNodeId: start.id, stage: { name: "travel", ship },
   }, { type: "travel", to: start.connections[0]!.to });
@@ -82,5 +85,41 @@ it("allows a fight without payment and never advances on loss, draw or repeat", 
     const next = finish("won");
     expect(next.act).toBe(2);
     expect(() => applyAction(betaRun, next, { type: "leaveBattle" })).toThrow();
+  }
+});
+
+it("repairs half the missing hull once after combat on every lane, rounding up", () => {
+  for (const lane of lanes) {
+    const arrival = arrive(lane, 1, 0);
+    const run = lane === "blockade" ? arrival : applyAction(betaRun, arrival, { type: "fightStation" });
+    if (run.stage.name !== "battle") throw Error();
+    const stage = run.stage;
+    // Isolate the station repair from any post-fight ship mod.
+    const ship = { ...stage.ship, items: [] };
+    const max = maxHull(ship);
+    for (const [missing, repaired] of [[0, 0], [1, 1], [4, 2], [5, 3]] as const) {
+      const battle = { ...stage.battle, outcome: "won" as const, hull: max - missing };
+      const next = applyAction(betaRun, { ...run, stage: { ...stage, ship, battle } }, { type: "leaveBattle" });
+      expect(next.stage).toMatchObject({ name: "bonus", repaired, ship: { hull: max - missing + repaired } });
+      expect(applyAction(betaRun, next, { type: "skipActReward" }).stage).toMatchObject({
+        name: "port", ship: { hull: max - missing + repaired },
+      });
+    }
+  }
+});
+
+it("repairs after either station payment before Acts 2 and 3, never after the final exit", () => {
+  for (const lane of ["dealer", "smugglers"] as const) {
+    for (const act of [1, 2, 3]) {
+      const run = arrive(lane, act, 40, lane === "dealer" ? 2 : 0);
+      if (run.stage.name !== "station") throw Error();
+      const max = maxHull(run.stage.ship);
+      const ship = { ...run.stage.ship, hull: max - 5 };
+      const next = pay({ ...run, stage: { ...run.stage, ship } }, ship.stowed.map(m => m.uid));
+      expect(next.credits).toBe(lane === "dealer" ? 40 : 0);
+      expect(next.stage).toMatchObject(act === 3
+        ? { name: "victory", ship: { hull: max - 5 } }
+        : { name: "bonus", repaired: 3, ship: { hull: max - 2 } });
+    }
   }
 });

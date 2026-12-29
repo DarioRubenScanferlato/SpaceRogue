@@ -39,10 +39,17 @@ export function kindTag({ kind, status }: Task): string {
 }
 
 /** Every figure is a share of a session at list prices, so each is marked as an estimate. */
+export const tokenCount = (tokens: number) =>
+  new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(tokens);
+
+export const dollars = (usd: number) => (usd > 0 && usd < 0.005 ? "<$0.01" : `$${usd.toFixed(2)}`);
+
+/** A bar whose length is this amount's share of the largest one beside it. */
+export const costBar = (usd: number, largest: number) =>
+  `<span class="bar" aria-hidden="true"><span style="width:${largest ? (100 * usd) / largest : 0}%"></span></span>`;
+
 export function money({ tokens, usd }: Cost): string {
-  const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(tokens);
-  const dollars = usd < 0.005 ? "<$0.01" : `$${usd.toFixed(2)}`;
-  return `<span class="cost" title="Estimated from this machine's logs at API list prices">${count} tokens · ${escape(dollars)}<sup>est</sup></span>`;
+  return `<span class="cost" title="Estimated from this machine's logs at API list prices">${tokenCount(tokens)} tokens · ${escape(dollars(usd))}<sup>est</sup></span>`;
 }
 
 export const costOf = (task: Task) => costByTask(tracker.stretches).get(task.id);
@@ -59,7 +66,7 @@ export const taskLink = (task: Task) =>
 
 export function taskItems(tasks: readonly Task[], empty: string): string {
   if (tasks.length === 0) return `<p class="muted">${empty}</p>`;
-  return `<ul class="rows">${tasks.map((task) => `<li>${taskLink(task)} ${kindTag(task)} ${badge(task)}</li>`).join("")}</ul>`;
+  return `<ul class="rows">${tasks.map((task) => `<li>${taskLink(task)} ${kindTag(task)} ${task.status !== "done" && task.priority !== "normal" ? `<span class="tag">${task.priority} priority</span>` : ""} ${badge(task)}</li>`).join("")}</ul>`;
 }
 
 /** Done, then in progress or review, then the rest. The numbers beside it say the same. */

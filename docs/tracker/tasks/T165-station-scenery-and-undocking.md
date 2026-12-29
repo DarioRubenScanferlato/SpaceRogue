@@ -3,7 +3,7 @@ id: T165
 title: Procedural station scenery and undocking
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [D45]
 version: beta
 ---
@@ -27,6 +27,10 @@ Ports look like stations.
 ## Done when
 
 Played in a browser.
+
+## Owner note
+
+its horrible but we have a new task to improve it
 
 ## Progress log
 

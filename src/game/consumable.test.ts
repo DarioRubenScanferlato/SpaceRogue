@@ -1,7 +1,10 @@
+import { ore, scrap } from "../content/tradeGoods";
+import { openShop } from "./port";
+import { Rng } from "./rng";
 import { describe, expect, it } from "vitest";
 import { consumables } from "../content/consumables";
 import { betaRun, defaultRun } from "../content/run";
-import { createBattle, stepBattle, type Enemy } from "./battle";
+import { outputRate, shieldPoints, createBattle, stepBattle, type Enemy } from "./battle";
 import { advanceBattle, applyAction, createRun, type RunState } from "./run";
 import { buildShip, cargoUsed, jumpCost, moduleOnShip, type Consumable } from "./ship";
 
@@ -33,11 +36,11 @@ describe("battle supplies", () => {
     const bonus = applyAction(betaRun, run, { type: "pickShip", designId: run.stage.offers[1]!.design.id });
     const port = applyAction(betaRun, bonus, { type: "takeBonus", index: 0 });
     if (port.stage.name !== "port") throw new Error();
-    const state = { ...port, stage: { ...port.stage, ship }, credits: 6, fuel: 44 };
+    const state = { ...port, stage: { ...port.stage, ship, shop: { ...port.stage.shop, supply: consumables[0] } }, credits: 6, fuel: 44 };
     const buy = { type: "buyConsumable", id: "flask" } as const;
     expect(defaultRun.port.consumables).toBeUndefined();
     expect(defaultRun.port.items.some(item => ["plating-weave", "bounty-licence", "hair-trigger-relays", "load-bearing-spine"].includes(item.id))).toBe(false);
-    expect(consumables.map(c => c.id)).toEqual(["flask", "chaff", "thermite", "primer"]);
+    expect(consumables.map(c => c.id)).toEqual(["flask", "chaff", "thermite", "primer", "patch-kit", "phoenix-foam", "cold-snap", "decoy-crate", "pressure-valve", "exit-interview"]);
     expect(() => applyAction(defaultRun, state, buy)).toThrow(/does not sell/);
     expect(() => applyAction(betaRun, { ...state, credits: 5 }, buy)).toThrow();
     expect(() => applyAction(betaRun, { ...state, fuel: 45 }, buy)).toThrow(/space/);
@@ -67,7 +70,9 @@ describe("battle supplies", () => {
   });
 
   it("plants three Overheat through shields and deals 3, 2, 1", () => {
-    const { battle } = use(fight(), "thermite");
+    const run = fight();
+    run.stage.battle.enemy.shieldPoints = 4;
+    const { battle } = use(run, "thermite");
     battle.enemy.weapons[0]!.cooldownSteps = 500;
     let current = battle;
     for (const remaining of [47, 45, 44]) {
@@ -80,6 +85,7 @@ describe("battle supplies", () => {
 
   it("restores every shield without spending energy and refuses a wasted primer", () => {
     const state = fight();
+    for (const shield of state.stage.battle.shields) shield.points = shield.capacity;
     expect(() => use(state, "primer")).toThrow(/refill/);
     for (const shield of state.stage.battle.shields) shield.points = 0;
     const { battle } = use(state, "primer");
@@ -117,4 +123,107 @@ it("replays a mid-fight use at the same step, keeping the second charge for late
   };
   expect(play()).toEqual(play());
   expect(carried.consumables).toHaveLength(2);
+});
+
+it("stocks occasional repeatable supplies and rerolls only the outfit shelves", () => {
+  const seen = new Set<string>();
+  const run = createRun(betaRun, 1);
+  for (let seed = 0; seed < 150; seed++) {
+    const rng = new Rng(seed);
+    const stage = openShop(betaRun.port, ship, rng);
+    const { supply } = stage.shop;
+    seen.add(supply?.id ?? "none");
+    expect(openShop(betaRun.port, ship, new Rng(seed)).shop).toEqual(stage.shop);
+    const state = { ...run, stage, rngState: rng.state, credits: 100, fuel: 1 };
+    const other = consumables.find(c => c.id !== supply?.id)!;
+    expect(() => applyAction(betaRun, state, { type: "buyConsumable", id: other.id })).toThrow(/does not sell/);
+    if (supply) {
+      const buy = { type: "buyConsumable", id: supply.id } as const;
+      const twice = applyAction(betaRun, applyAction(betaRun, state, buy), buy);
+      expect(twice.consumables).toEqual([supply, supply]);
+      expect(twice.credits).toBe(100 - supply.price * 2);
+    }
+    const next = applyAction(betaRun, state, { type: "reroll" });
+    if (next.stage.name !== "port") throw Error();
+    expect(next.stage.shop.goods).toEqual(stage.shop.goods);
+    expect(next.stage.shop.supply).toEqual(openShop(betaRun.port, ship, rng).shop.supply);
+  }
+  expect(seen).toEqual(new Set(["none", ...consumables.map(c => c.id)]));
+});
+
+describe("reviewed one-use supplies", () => {
+  it("only patches damaged hull on the map, up to maximum", () => {
+    const run = fight();
+    const patch = { type: "useConsumable", id: "patch-kit" } as const;
+    expect(() => applyAction(betaRun, run, patch)).toThrow(/map/);
+    const map = { ...run, stage: { name: "travel", ship } } as const;
+    expect(() => applyAction(betaRun, map, patch)).toThrow(/full/);
+    for (const hull of [10, 19]) {
+      const after = applyAction(betaRun, { ...map, stage: { name: "travel", ship: { ...ship, hull } } }, patch);
+      expect(after.stage).toMatchObject({ ship: { hull: Math.min(hull + 5, 20) } });
+      expect(cargoUsed(ship, after)).toBe(cargoUsed(ship, run) - 2);
+    }
+  });
+
+  it("repairs immediately and adds heat without resetting an existing tick", () => {
+    const run = fight();
+    expect(() => use(run, "phoenix-foam")).toThrow(/full/);
+    Object.assign(run.stage.battle, { hull: 13, heat: 2, heatWait: 1 });
+    const { battle, next } = use(run, "phoenix-foam");
+    expect(battle).toMatchObject({ hull: 18, heat: 3, heatWait: 1 });
+    expect(() => use(next, "phoenix-foam")).toThrow(/do not have/);
+    run.stage.battle.hull = 19;
+    expect(use(run, "phoenix-foam").battle.hull).toBe(20);
+  });
+
+  it("removes up to four stacks without draining stores and cuts generation for exactly two seconds", () => {
+    const run = fight();
+    expect(() => use(run, "cold-snap")).toThrow(/Overheat/);
+    Object.assign(run.stage.battle, { heat: 6, heatWait: 5 });
+    const { battle, next } = use(run, "cold-snap");
+    expect(battle).toMatchObject({ heat: 2, heatWait: 5 });
+    expect(battle.reactors.map(r => r.energy)).toEqual(run.stage.battle.reactors.map(r => r.energy));
+    battle.enemy.weapons[0]!.cooldownSteps = 500;
+    let current = battle;
+    for (let i = 0; i < 20; i++) {
+      expect(current.reactors.every(r => outputRate(r) === 0)).toBe(true);
+      current = stepBattle(current).state;
+    }
+    expect(current.reactors.every(r => outputRate(r) > 0)).toBe(true);
+    expect(() => use(next, "cold-snap")).toThrow(/do not have/);
+    run.stage.battle.heat = 3;
+    expect(use(run, "cold-snap").battle).toMatchObject({ heat: 0, heatWait: 0 });
+  });
+
+  it("spends the chosen good and diverts every shot in only the next volley", () => {
+    const run = { ...fight(), goods: [{ good: ore, units: 2 }, { good: scrap, units: 1 }] };
+    const decoy = { type: "useConsumable", id: "decoy-crate", good: "scrap" } as const;
+    expect(() => use(run, "decoy-crate")).toThrow(/trade good/);
+    expect(() => applyAction(betaRun, { ...run, goods: [] }, decoy)).toThrow(/trade good/);
+    const after = applyAction(betaRun, run, decoy);
+    expect(after.goods).toEqual([{ good: ore, units: 2 }]);
+    expect(() => applyAction(betaRun, after, decoy)).toThrow(/do not have/);
+    if (after.stage.name !== "battle") throw Error();
+    const first = stepBattle(after.stage.battle);
+    expect(first.events.flatMap(e => e.type === "shot" ? [!!e.missed] : [])).toEqual([true, true, true, true]);
+    expect(stepBattle(first.state).events.filter(e => e.type === "shot" && !e.missed)).toHaveLength(4);
+  });
+
+  it("trades only whole points, spending at most three across shield and reactor boundaries", () => {
+    const run = fight();
+    const original = run.stage.battle;
+    for (const shield of original.shields) shield.points = shield.capacity;
+    for (const r of original.reactors) r.energy = r.energyCap - 0.99;
+    expect(() => use(run, "pressure-valve")).toThrow(/shield points/);
+    for (const room of [2, 5, 8]) {
+      for (const r of original.reactors) r.energy = r.energyCap - room / 2;
+      const { battle, next } = use(run, "pressure-valve");
+      const points = Math.min(3, Math.floor(room / 2));
+      expect(shieldPoints(original) - shieldPoints(battle)).toBe(points);
+      expect(battle.reactors.reduce((sum, r) => sum + r.energyCap - r.energy, 0)).toBe(room - 2 * points);
+      expect(() => use(next, "pressure-valve")).toThrow(/do not have/);
+    }
+    for (const s of original.shields) s.points = 0;
+    expect(() => use(run, "pressure-valve")).toThrow(/shield points/);
+  });
 });

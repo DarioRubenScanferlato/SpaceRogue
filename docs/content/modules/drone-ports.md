@@ -8,6 +8,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Version: Beta
 - Cost: 22 credits
 - Trade-off: Extra damage on top of the weapons, paid in a drone unit at launch and energy upkeep.
@@ -22,6 +23,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Version: Beta
 - Cost: 28 credits
 - Trade-off: Stops one enemy shot every few seconds, best against big hits and Overheat, for a drone unit, energy upkeep and 3 cells.
@@ -36,6 +38,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 36 credits
 - Trade-off: Repairs hull in battle, but the upkeep is the highest of any drone and launching takes a drone unit. Expensive in credits.
@@ -48,8 +51,9 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 ### Ember drone port
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Steady Overheat damage that skips plating, but shields block it, and it costs a drone unit and energy upkeep.
 - Type: Drone port
@@ -61,8 +65,9 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 ### Needle drone port
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 20 credits
 - Trade-off: Small damage that goes through shields, for a drone unit at launch and energy upkeep.
 - Type: Drone port
@@ -76,6 +81,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Rare
 - Cost: 24 credits
 - Trade-off: No upkeep, but the launch costs the most drone units of any port, the many small hits are weak against plating, and it takes 4 cells.
 - Type: Drone port
@@ -87,7 +93,10 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 ### Shield tender port
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 2
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Restores shield points without the shield's own energy price, but needs a shield module installed, and costs upkeep and a drone unit.
 - Type: Drone port
@@ -100,6 +109,8 @@ Drone ports have no starting module. Each port launches one drone, as described 
 ### Salvage drone port
 
 - Status: Proposed
+- Review: Rejected
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Pays credits and fuel after a win, but spends energy and a drone unit in battle without helping win it.
 - Type: Drone port
@@ -107,11 +118,12 @@ Drone ports have no starting module. Each port launches one drone, as described 
 - Shape: `# / #` (2 cells)
 - Stats: No effect in battle. After a battle won in which the drone worked for at least 10 seconds, +5 credits and +3 fuel (fuel only if there is cargo space). Launch 1 drone unit. Upkeep 1 energy a second.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** make it 1 scrap every 5 unshielded damage the enemy takes
 
 ### Decoy drone port
 
 - Status: Proposed
+- Rarity: Uncommon
 - Cost: 20 credits
 - Trade-off: Evasion and one sure miss each battle, paid in a drone unit at launch and energy upkeep.
 - Type: Drone port
@@ -124,6 +136,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 ### Hunter drone port
 
 - Status: Proposed
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Weak early in a fight and strong once the enemy is hurt, for a drone unit, upkeep and 3 cells.
 - Type: Drone port
@@ -140,6 +153,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Pin drone port
 
 - Status: Proposed
+- Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Keeps the enemy Vulnerable without a weapon slot, for a drone unit, energy upkeep and 2 cells.
 - Type: Drone port

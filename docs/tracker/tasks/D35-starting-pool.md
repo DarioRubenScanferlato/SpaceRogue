@@ -10,7 +10,7 @@ version: alpha
 
 ## Question
 
-Which of the proposed [Kestrel and Manta](../../content/ship-reviews.md#kestrel) and [Ember needle and Split beam](../../content/modules/weapons.md#starting-weapon-proposals-t111) should join the starting pool? T111 keeps three random offers.
+Which of the proposed [Kestrel and Manta](../../content/ships.md) and [Ember needle and Split beam](../../content/modules/weapons.md#starting-weapon-proposals-t111) should join the starting pool? T111 keeps three random offers.
 
 ## Suggested answer
 

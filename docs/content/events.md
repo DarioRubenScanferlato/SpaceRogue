@@ -20,7 +20,9 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 **Battles from events.** Some outcomes start a battle with an enemy from [enemies](enemies.md). It plays like a battle node and gives that enemy's normal rewards.
 
-**Module rewards.** An outcome that gives a module offers one random later-tier module of the stated type. If it doesn't fit on the grid, the player can turn it down. The player can remove or sell modules at a port.
+**Module rewards.** An outcome that gives a module offers one random later-tier module of the stated type. The player can leave it, install it in a free spot or pack it if the deck is full and the hold has space (T209). The player can remove or sell modules at a port.
+
+**Sealed crates (T209).** The ship reserves the required cargo until entering a shop, including the port between acts. Delivery pays automatically. Opening the crates instead gives credits and as much ammunition as fits. There is no trap or contraband.
 
 **Fuel to hold position.** Some choices cost fuel to keep the ship steady while working. This is an event cost, separate from travel.
 
@@ -68,43 +70,31 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 ### Sealed crates
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: Reserve cargo space for a larger payout at the next shop or take ammo and a smaller payment now.
-- Situation: A courier at a beacon asks you to carry 8 sealed crates to the next shop.
-- Choices:
-  - **Carry them.** Needs 8 free cargo space. The crates fill it until you reach a shop, where you get 24 credits.
-  - **Open them.** Needs 8 free cargo space for a moment. Take 10 ammo and 6 credits. Discard the crates and give up the delivery fee.
-  - **Refuse.** Nothing happens.
+- Situation and choices: [Sealed crates](events-in-game.md#sealed-crates).
 
 > **Owner comment:** I like the idea, but I would remove the trap and the contraband
 
 ### Stranded pilot
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: Fuel for credits or a module, with the payoff uncertain unless the player sells the fuel outright.
-- Situation: A pilot in a crippled shuttle asks for 6 fuel to reach a station.
-- Choices:
-  - **Give 6 fuel.** 50%: they wire you 16 credits. 30%: they hand over a later-tier thruster, shield or utility module. 20%: thanks, and nothing else.
-  - **Sell them 6 fuel.** 100%: +10 credits.
-  - **Leave.** Nothing happens.
+- Situation and choices: [Stranded pilot](events-in-game.md#stranded-pilot).
 
 > **Owner comment:** _none yet_
 
 ### Wired weapon rack
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: A free weapon, paid for with a hull risk or with fuel spent to make it safe.
-- Situation: A wreck holds an intact weapon rack, wired with charges.
-- Choices:
-  - **Grab it fast.** 65%: gain a later-tier weapon. 35%: the charges go off; lose 6 hull and get nothing.
-  - **Disarm it.** Costs 4 fuel. 90%: gain a later-tier weapon. 10%: lose 3 hull and get nothing.
-  - **Leave.** Nothing happens.
+- Situation and choices: [Wired weapon rack](events-in-game.md#wired-weapon-rack).
 
 > **Owner comment:** _none yet_
 
@@ -123,13 +113,13 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 ### Research outpost
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: More energy for the rest of the run in exchange for faster fuel burn, with a chance of losing energy cap instead; or fuel for credits.
 - Situation: Scientists offer to tune your reactor in exchange for test data.
 - Choices:
-  - **Let them tune it.** 70%: total reactor output +0.5 energy a second for the rest of the run, but reactors burn fuel faster (seconds per fuel × 0.8). 30%: botched; -2 energy cap for the rest of the run, and they pay you 10 credits.
+  - **Let them tune it.** On success (70%), the first installed reactor gains 0.5 energy per second and all reactors burn fuel faster (seconds per fuel × 0.8). On failure (30%), the first installed reactor loses 2 energy capacity and the scientists pay you 10 credits. The changes last for the run. If the affected reactor is removed, the next installed reactor inherits the full output bonus or storage penalty (D54).
   - **Sell them sensor logs.** Costs 2 fuel. 100%: +10 credits.
   - **Leave.** Nothing happens.
 
@@ -340,7 +330,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 - Status: Proposed
 - Review: Approved
 - Cost: Not sold
-- Trade-off: Reserve six cargo units and follow a marked route for payment, or take an advance and give up the item.
+- Trade-off: Reserve six cargo units and follow a marked route for payment, or take an advance and give up the ship mod.
 - Situation and choices: [Approved in T131](../design/encounters.md#passenger).
 
 > **Owner comment:** _none yet_
@@ -360,7 +350,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 - Status: Proposed
 - Review: Approved
 - Cost: Not sold
-- Trade-off: Risk damage for a module, spend scrap on an upgrade or risk combat for an item.
+- Trade-off: Risk damage for a module, spend scrap on an upgrade or risk combat for a ship mod.
 - Situation and choices: [Approved in T131](../design/encounters.md#derelict-tender).
 
 > **Owner comment:** _none yet_

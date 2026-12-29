@@ -14,9 +14,10 @@ function rules(event: GameEvent) {
 }
 
 it("rewrites all 24 beta situations without changing actions, odds or effects", () => {
-  expect(betaRun.events).toHaveLength(24);
-  expect(betaRun.events.map(rules)).toEqual(defaultRun.events.map(rules));
-  for (const [i, event] of betaRun.events.entries()) {
+  const originals = betaRun.events.slice(0, defaultRun.events.length);
+  expect(originals).toHaveLength(24);
+  expect(originals.map(rules)).toEqual(defaultRun.events.map(rules));
+  for (const [i, event] of originals.entries()) {
     expect(event.situation, event.id).not.toBe(defaultRun.events[i]!.situation);
   }
   for (const act of betaRun.laterActs!) {

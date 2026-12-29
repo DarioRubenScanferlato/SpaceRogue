@@ -3,7 +3,7 @@ id: T164
 title: Show damage on generated hulls
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [D44]
 version: beta
 ---

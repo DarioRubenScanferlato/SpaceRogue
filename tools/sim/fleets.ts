@@ -11,7 +11,7 @@ export function fleetReport() {
     if (run.stage.name !== "pickShip") throw Error("No starter fleet");
     for (const [act, config] of [betaRun, ...betaRun.laterActs!].entries()) {
       for (const base of config.enemies) {
-        if (act && base.challenge === 1) continue;
+        if (!config.fightRatings.includes(base.challenge) && config.eliteRating !== base.challenge) continue;
         const variant = generateEnemy(base, seed);
         if (!variant.frame) continue;
         for (const enemy of [base, variant]) {

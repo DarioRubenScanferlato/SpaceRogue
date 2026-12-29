@@ -5,7 +5,7 @@ import { insideHull, pressureHull } from "./hull";
 import { Rng } from "./rng";
 import { applyAction, createRun } from "./run";
 import { purchaseDestination } from "./port";
-import { canPlace, canRearrange, firstPlacement, buildShip, cargoCapacity, cellsOf, maxHull, extendGrid, extensionSpots, type Ship } from "./ship";
+import { canPlace, canRearrange, firstPlacement, buildShip, cargoOverflow, cellsOf, maxHull, extendGrid, extensionSpots, type Ship } from "./ship";
 import { generateStarter } from "./starters";
 
 function positions(ship: Ship) {
@@ -57,12 +57,12 @@ it("reserves only vacant beta edge cells and preserves their location as the dec
   let guarded = 0;
   for (let seed = 0; seed < 30; seed++) {
     const beta = createRun(betaRun, seed);
-    const alpha = createRun({ ...defaultRun, map: betaRun.map }, seed);
-    expect(beta.map).toEqual(alpha.map);
-    if (beta.stage.name !== "pickShip" || alpha.stage.name !== "pickShip") throw Error();
+    const unreserved = createRun({ ...betaRun, reservedDecks: false }, seed);
+    expect(beta.map).toEqual(unreserved.map);
+    if (beta.stage.name !== "pickShip" || unreserved.stage.name !== "pickShip") throw Error();
     for (const [i, ship] of beta.stage.offers.entries()) {
-      expect(alpha.stage.offers[i]!.design.reserved).toBeUndefined();
-      expect(ship.installed).toEqual(alpha.stage.offers[i]!.installed);
+      expect(unreserved.stage.offers[i]!.design.reserved).toBeUndefined();
+      expect(ship.installed).toEqual(unreserved.stage.offers[i]!.installed);
       for (const m of ship.installed) expect(canPlace(ship, m.uid, m.module, m.x, m.y, m.rotation)).toBe(true);
       if (!ship.design.reserved) continue;
       guarded++;
@@ -108,7 +108,7 @@ it("gives each beta offer its own item, applied once to the ship that is picked"
     for (const ship of offers) {
       expect(ship.items).toHaveLength(1);
       expect(ship.hull).toBe(maxHull(ship));
-      expect(cargoCapacity(ship)).toBeGreaterThanOrEqual(betaRun.startingFuel);
+      expect(cargoOverflow(ship, run)).toBe(0);
     }
     const picked = applyAction(betaRun, run, { type: "pickShip", designId: offers[1]!.design.id });
     if (picked.stage.name !== "bonus") throw new Error("Expected the port bonus");
@@ -120,7 +120,7 @@ it("gives each beta offer its own item, applied once to the ship that is picked"
 it("fits cannons on isolated wings without opening the gap to other modules", () => {
   const part = (id: string) => betaRun.port.modules.find(m => m.id === id)!;
   const gun = { ...part("needle-laser"), shape: ["##"] };
-  for (const [seed, width] of [[1, 3], [26, 2]] as const) {
+  for (const [seed, width] of [[79, 3], [141, 2]] as const) {
     const { stage } = createRun(betaRun, seed);
     if (stage.name !== "pickShip") throw Error();
     const ship = stage.offers[0]!;
@@ -143,7 +143,7 @@ it("fits cannons on isolated wings without opening the gap to other modules", ()
 });
 
 it("prefers an intact second bay when the first wing has only a single slot left", () => {
-  const { stage } = createRun(betaRun, 1);
+  const { stage } = createRun(betaRun, 79);
   if (stage.name !== "pickShip") throw Error();
   const ship = stage.offers[0]!;
   const installed = ship.installed.map(m => m.module.type === "weapon" ? { ...m, x: 1, y: 0 } : m);

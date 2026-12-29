@@ -8,6 +8,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The most capacity per cell, but the least capacity. Cargo space against ship space.
 - Type: Cargo bay
@@ -20,6 +22,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The middle bay in capacity and cells. Cargo space against ship space.
 - Type: Cargo bay
@@ -32,6 +36,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The most capacity, but the most cells and the least capacity per cell. Cargo space against ship space.
 - Type: Cargo bay
@@ -44,6 +50,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: 16 credits
 - Trade-off: Fits in one spare cell, but adds little room, and credits spent here don't buy the fuel or ammo to fill it.
 - Type: Cargo bay
@@ -57,6 +65,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 2
+- Rarity: Common
 - Cost: 30 credits
 - Trade-off: A lot of room for fuel, ammo or trade goods, for 4 grid cells that a weapon or shield could use.
 - Type: Cargo bay
@@ -70,6 +80,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: 16 credits
 - Trade-off: Cheap, dense room that only fuel can use; ammo and trade goods still compete for the rest.
 - Type: Cargo bay
@@ -83,6 +95,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Common
 - Cost: 18 credits
 - Trade-off: Speeds up kinetic weapons, but only while it holds enough ammo, and that ammo costs credits. Useless without a kinetic weapon.
 - Type: Cargo bay
@@ -96,6 +110,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Uncommon
 - Cost: 30 credits
 - Trade-off: Adds both cargo space and maximum hull, but takes 4 cells and costs more than either alone.
 - Type: Cargo bay
@@ -109,6 +125,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Uncommon
 - Cost: 20 credits
 - Trade-off: Makes trade goods pay better, but only if the player fills cargo space with goods instead of fuel or ammo.
 - Type: Cargo bay
@@ -122,6 +140,8 @@ Three cargo bays are starting modules. The others add capacity on top of the sta
 
 - Status: In game
 - Review: Approved
+- Rating: 3
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: A dense bay, but the extra mass makes every jump cost more fuel.
 - Type: Cargo bay
@@ -138,6 +158,9 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Feed hopper
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
+- Rarity: Rare
 - Cost: 22 credits
 - Trade-off: Saves ammo for a kinetic ship, but the room it adds takes nothing else.
 - Type: Cargo bay
@@ -147,3 +170,72 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: +20 cargo space, ammo only. Every fourth kinetic shot costs no ammo.
 
 > **Owner comment:** _none yet_
+
+## Review batch 05
+
+### Corner locker
+
+- Status: Proposed
+- Review: Approved
+- Rating: 2
+- Batch: 05
+- Rarity: Common
+- Cost: 15 credits
+- Trade-off: Spend a corner that could carry a thruster to fit six more fuel or goods.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `#`
+- Archetype: Small frame
+- Stats: Holds 8 cargo. Holds 14 instead if two perpendicular sides face outside the deck. Occupied cells still count as deck.
+
+> **Owner comment:** _none yet_
+
+### Rail freight cradle
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Legendary
+- Cost: 48 credits
+- Trade-off: Turn a long weapon lane into 49 cargo for a trade route. Sell or unload the surplus before filling the lane with guns.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `##`
+- Archetype: Large frame
+- Stats: Provides 22 cargo. Each uninterrupted empty cell extending the long axis in either direction adds 9, up to three cells. Recheck capacity after refitting.
+
+> **Owner comment:** change to +3 for any empty cell in general
+
+## Review batch 07
+
+### Loose freight
+
+- Status: Proposed
+- Review: Approved
+- Rating: 3
+- Batch: 07
+- Rarity: Common
+- Cost: 15 credits
+- Trade-off: An empty cell carries freight. Install a gun there and you may need to unload before leaving.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Holds 18 cargo, plus 3 for every empty deck cell.
+
+> **Owner comment:** _none yet_
+
+### Powder room
+
+- Status: Proposed
+- Review: Approved
+- Rating: 2
+- Batch: 07
+- Rarity: Uncommon
+- Cost: 36 credits
+- Trade-off: Leave room for rounds and put the hold on the gun line, or fill it with goods and buy ammo later.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Holds 40 cargo. At battle start gain 2 ammo per weapon it touches, up to free cargo space.
+
+> **Owner comment:** Legendary items are not about slight economic bonuses. The item's good, but it should be uncommon

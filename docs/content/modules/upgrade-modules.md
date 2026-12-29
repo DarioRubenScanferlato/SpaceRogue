@@ -2,7 +2,7 @@
 
 Batch 02 proposes 15 removable modules for the ship grid (P04, T137). Each takes space that could hold another gun, shield or cargo bay. Moving one changes which neighbours benefit. A paid upgrade stays with the original module even when you move it.
 
-## Proposed placement rules
+## Placement rules (T214, T215)
 
 - Two modules are neighbours when their cells share an edge. Diagonals do not count. Touching the same module along several edges still counts once.
 - Rotate in quarter turns. All exposed edges work, including those inside a corner. Each upgrade affects every eligible neighbour unless the entry specifies a limit. Packed modules have no effect.
@@ -22,8 +22,11 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Punch die
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 3
 - Batch: 02
+- Rarity: Common
 - Cost: 18 credits
 - Type: Upgrade module
 - Tier: Later
@@ -35,8 +38,11 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Long-cycle governor
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 24 credits
 - Type: Upgrade module
 - Tier: Later
@@ -50,7 +56,9 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 ### Thermal jacket
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 23 credits
 - Type: Upgrade module
 - Tier: Later
@@ -59,28 +67,33 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 - Stats: The first hit of each adjacent weapon's volley that reaches hull applies 1 extra Overheat. This also works on weapons without innate Overheat.
 - Trade-off: Three grid cells buy a heat source without another energy draw. A shield that catches the entire volley prevents the effect.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** the restriction to the first shot is very weakening
 
 ### Salvage breech
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 3
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 21 credits
 - Type: Upgrade module
 - Tier: Later
 - Shape: `##` (2 cells)
 - Archetype: Ammo
-- Stats: Each adjacent ammo weapon returns 1 ammo after every third ammo-consuming volley. Each gun counts separately. Counters reset after combat.
-- Trade-off: Saves cargo space on long routes, but each weapon must have enough ammo to fire three times before it earns anything back.
+- Stats: Every 3rd shot of an adjacent ammo weapon doesn't require ammo. A multi-shot volley counts once. Each gun counts separately. Counters reset after combat.
+- Trade-off: Each gun must fire twice before it can fire for free, even from an empty hold. A free volley does not advance Spare breech.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** Reword to be clearer "Every 3rd shot of an adjecent ammo weapon doesn't require ammo"
 
 ## Shields and movement
 
 ### Field spacer
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
 - Batch: 02
+- Rarity: Common
 - Cost: 20 credits
 - Type: Upgrade module
 - Tier: Later
@@ -93,8 +106,10 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Fast fuse
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 22 credits
 - Type: Upgrade module
 - Tier: Later
@@ -107,8 +122,10 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Vector vanes
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
 - Batch: 02
+- Rarity: Common
 - Cost: 19 credits
 - Type: Upgrade module
 - Tier: Later
@@ -122,8 +139,11 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Copper braid
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 3
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 25 credits
 - Type: Upgrade module
 - Tier: Later
@@ -136,7 +156,9 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 ### Surge inlet
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 20 credits
 - Type: Upgrade module
 - Tier: Later
@@ -149,7 +171,9 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 ### Hot manifold
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Uncommon
 - Cost: 28 credits
 - Type: Upgrade module
 - Tier: Later
@@ -157,12 +181,14 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 - Stats: Each adjacent reactor produces 0.5 more energy per second. It burns a unit of fuel 2 seconds sooner while generating, with a minimum interval of 1 second.
 - Trade-off: A long strip of grid space and higher fuel consumption buy sustained power. Placing it between two reactors doubles both the benefit and the exposure to fuel shortages.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** So convoluted. You should add an upgrade module called turbocharger that increases energy output for increased fuel consumption
 
 ### False floor
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Common
 - Cost: 18 credits
 - Type: Upgrade module
 - Tier: Later
@@ -170,14 +196,16 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 - Stats: Each adjacent cargo bay gains 5 capacity of its existing kind. Removing the upgrade restores normal capacity. Resolve any overflow before leaving port.
 - Trade-off: Gives several small bays more room for supplies, but occupying their shared edge can prevent a larger reactor from fitting.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** Not very convenient when you can just get another cargo hold
 
 ## Combined bonuses
 
 ### Bridge rectifier
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Rare
 - Cost: 30 credits
 - Type: Upgrade module
 - Tier: Later
@@ -191,7 +219,9 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 ### Recoil dynamo
 
 - Status: Proposed
+- Review: Rejected
 - Batch: 02
+- Rarity: Rare
 - Cost: 27 credits
 - Type: Upgrade module
 - Tier: Later
@@ -204,27 +234,33 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 ### Slipstream coil
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 2
 - Batch: 02
+- Rarity: Rare
 - Cost: 26 credits
 - Type: Upgrade module
 - Tier: Later
 - Shape: `## / .#` (3 cells)
-- Stats: Adjacent powered thrusters use 0.5 less energy per second, down to 0.5. When the ship dodges with one of those thrusters active, adjacent rechargeable shields gain 25% of a point of progress. Trigger at most once per second.
+- Stats: Adjacent powered thrusters use 0.5 less energy per second, down to 0.5. When the ship dodges with one of those thrusters active, adjacent rechargeable shields gain 25% of a point of progress. 1 second cooldown.
 - Trade-off: Frees weapon power while the engines run, but investing three cells in a chance to restore shields is risky against infrequent heavy shots.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** Just say 1 second cooldown in the wording
 
 ### Siege cradle
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 02
+- Rarity: Rare
 - Cost: 32 credits
 - Type: Upgrade module
 - Tier: Later
-- Shape: `### / .#.` (4 cells)
+- Shape: `##` (2 cells)
 - Archetype: Heavy hitter
 - Stats: Adjacent weapons with at least a 5-second cooldown gain +2 damage on their first shot per volley. If an adjacent reactor powers that weapon, its volley also costs 2 less energy, down to 0.5. Ammo costs stay unchanged.
-- Trade-off: Four cells can turn one heavy gun into a centrepiece, but fitting a second gun or a cargo bay around the cradle becomes harder.
+- Trade-off: The two-cell strip (D53) fits compact builds. To earn the energy discount, it must touch both the weapon and its assigned reactor.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** Why so large tho

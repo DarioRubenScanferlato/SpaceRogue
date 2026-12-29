@@ -1,28 +1,19 @@
 # Extra deck cells in the middle of an act
 
-A proposal for T155, from P04. Nothing here is in the game. Numbers are first drafts.
+T155 approves a third rest stop choice alongside repair and exploration. The owner removed the scrap price and the per-act cap. The refit uses the visit, so the player gives up that stop’s repair or exploration.
 
 ## Deck refit
 
-Offered at rest stops, as a third choice beside repairing and exploring.
+Choose one legal spot on the hull body to add a permanent deck cell. Preview the location before spending the visit. Keep thin wings clear (T142). Every rest stop can offer a refit, even after two earlier refits in the same act.
 
-| Cost | Gain |
-| --- | --- |
-| 8 scrap and the rest stop | 1 cell, placed where the player wants on the hull body |
+**Worked example.** A 16-cell ship at 14 of 20 hull has one empty cell and needs three adjoining cells for a gun. The player chooses a refit over repair and extends the empty space by one cell. Hull stays at 14 and all scrap stays available for blueprints. The gun still needs a third cell. Pack a neighbouring module or spend another rest stop on a refit.
 
-At most 2 refits an act. The price rises by 4 scrap for each one taken in the run.
-
-It costs a repair and the scrap that blueprints need, so it competes with both.
-
-**Worked example.** A 16-cell ship with 1 free cell wants a 3-cell weapon. It has 9 scrap and 14 of 20 hull. Refit: 8 scrap, one new cell beside the free one, hull stays 14. Now two cells are free: still one short, so the player either waits for a second refit or moves a module to cargo.
-
-**Full deck.** When the body has no legal cell left, the choice reads "Reinforce frame": the same cost gives +3 maximum hull. Cells never go on the thin wings (T142).
+**Full deck.** If the grid is occupied but the body can grow, expansion still works. If no legal location remains, offer “Reinforce frame” for three more maximum hull in place of the extra cell. Show the fallback before the player commits.
 
 ## Against boss modules (T133)
 
-A refit adds one plain cell for scrap, any act. A boss module adds two or three permanent cells after a boss. Once the module moves, other modules may use those cells.
+A refit gives one plain cell. The proposed boss reward includes equipment and adds two or three cells at its first attachment. Moving the equipment leaves those cells in place.
 
-## Open questions
+## Status
 
-- Rest stops, or a shop service?
-- Scrap, or credits?
+The owner approved this design in T155. Implementation is separate.

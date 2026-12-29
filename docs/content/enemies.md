@@ -1,6 +1,6 @@
 # Enemies
 
-Proposed enemies, fought at battle nodes. Entries follow the [proposal format](README.md#proposal-format).
+Live beta enemy templates and owner reviews. Entries follow the [proposal format](README.md#proposal-format).
 
 Besides the common fields, each enemy lists its act, its challenge level, its hull health, its modules and the rewards for beating it.
 
@@ -14,9 +14,9 @@ Shared mechanics, such as shields, evasion, plating, Overheat, piercing and dron
 
 **Behaviour.** Some enemies change when their hull first falls below half, as their entry says.
 
-**Rewards.** The player gets the listed rewards only for winning. Fuel, ammo and trade goods that don't fit in cargo space are lost. A module or item reward is offered, and the player can turn it down.
+**Rewards.** The player gets the listed rewards only for winning. Fuel, ammo and trade goods that don't fit in cargo space are lost. Choose one of three bonuses or skip. Elite equipment occupies one slot. Station encounters use the act reward instead.
 
-**Challenge levels.** Level 1 is weak, level 2 is standard, level 3 is an elite. In act 1 the challenge rating is the level; higher ratings, up to 10, are for acts 2 and 3. A fight's place on the map says which rating it has.
+**Challenge levels.** Level 1 is weak, level 2 is standard, level 3 is an elite. Act 1 uses ratings 1, 2 and 3, with a rating 4 boss. Act 2 uses 5 and 6 on the map with a rating 7 boss. Act 3 uses 8 and 9 with a rating 10 boss. These beta bands describe encounter roles, pending dedicated later-act fleets (T216, T81). A fight's place on the map says which rating it has.
 
 ## Balance targets
 
@@ -26,15 +26,7 @@ These targets are first guesses that the owner hasn't confirmed:
 - A level-2 enemy costs a starting ship about 8 to 12 hull.
 - A level-3 elite needs one or two upgrades to beat safely.
 
-How the numbers were checked: a rough simulation of each fight, 200 seeds each, with a starting ship carrying one starting weapon, no shields and no thrusters. It assumes the weapon always has energy, which holds for one starting weapon on a 3-energy reactor. It uses the mechanics in [modules](modules/README.md#assumed-mechanics). Results are rounded. A 20-second fight with one starting weapon spends about 20 energy, which costs 1 to 2 fuel of reactor burn.
-
-**Upgrades may not fit.** The elite entries name upgrades without checking grid space. Across the 27 starting loadouts, with modules moved and rotated freely, a Slug cannon fits on the Bulwark in 12, and a Slug cannon with a Deflector screen in 2. On the Pathfinder the counts are 23 and 17. On the Hauler both fit every time. Removing or selling a starting module makes more room.
-
-The table covers the enemies that aren't in the game yet. Those that are have their numbers in [enemies in game](enemies-in-game.md).
-
-| Enemy | Level | Hull | Defences | Enemy DPS | Fight time, one starting weapon | Hull lost |
-| --- | --- | --- | --- | --- | --- | --- |
-| Scrapper tender | 2 | 26 | None | 0.33, then 0.5 | 27 to 32 s | 9 to 12 |
+See [live base stats and rewards](enemies-in-game.md) and [campaign survival](../design/recovery-study.md). Act numbers below indicate the first appearance of each template.
 
 ## Level 1
 
@@ -120,6 +112,7 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 - Trade-off: Destroying the Strike drone buys time, but the light gun keeps firing while the port charges its next launch.
 - Act: 2
 - Behaviour: One Strike port with two units and a light gun. No shield. D50 limits this pilot to the Corsair faction pending Act 2 fleet comparisons.
+- Numbers: [Corsair support frigate](enemies-in-game.md#corsair-support-frigate).
 - Controls: [Drone targeting](../design/combat.md#drone-targeting-t82).
 
 > **Owner comment:** Try that variant in one faction first. Give its drone the same two base hull as ours. Shooting it buys time but leaves the frigate firing. Simulate it against Act 2 fleets before widening its availability.
@@ -140,7 +133,7 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 
 ### Scrapper tender
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: The most hull to chew through at this level, so it costs hull and reactor fuel, but pays back the most fuel and a chance at a module.
@@ -190,7 +183,7 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 - Status: In game
 - Review: Approved
 - Cost: Not sold
-- Trade-off: Overheat punishes a ship without shields, so the player must spend credits and grid cells on a shield or Overheat defence. Pays credits, ammo and an item.
+- Trade-off: Overheat punishes a ship without shields, so the player must spend credits and grid cells on a shield or Overheat defence. Pays credits, ammo and a ship mod.
 - Act: 1
 - Challenge level: 3 (elite)
 - Challenge rating: 3 of 10
@@ -199,7 +192,7 @@ The table covers the enemies that aren't in the game yet. Those that are have th
 
 > **Owner comment:** Ok but we need to balance out the challenge ratings since we will have 3 Acts in the beta version
 
-## Act 1 boss
+## Blockade boss
 
 ### Dreadnought
 

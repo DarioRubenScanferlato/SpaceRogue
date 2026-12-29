@@ -2,10 +2,26 @@
 
 <!-- Generated from src/content/enemies.ts by `npm run docs`. Edit that file, not this one. -->
 
-Battle nodes draw from enemies of the appropriate rating. The final node always holds the Dreadnought. [Enemies](enemies.md) holds the proposals and your reviews.
+Battle nodes draw from enemies of the appropriate rating. Each template shows its first available act and base stats. Seeded variants and later acts can change them. Ordinary victories also offer three choices including credits. Station guards do not pay ordinary rewards. A lane can end in a battle or a station. [Enemies](enemies.md) holds the proposals and your reviews.
+
+## Scrapper tender
+
+- First appearance: Act 1
+- Challenge rating: 2 of 10
+- Hull: 26
+- Shields: none
+- Behaviour: Two tow drones. A third launches below half hull. Aim a weapon at a drone to disable it.
+- Rewards: 10 credits, 8 fuel, 30% chance of one of ember-drone-port, needle-drone-port, shield-tender-port
+
+| Weapon | Damage | Shots | Cooldown | Also |
+| --- | --- | --- | --- | --- |
+| Tow drone 1 | 1 | 1 | 6 s | none |
+| Tow drone 2 | 1 | 1 | 6 s | none |
+| Tow drone 3 | 1 | 1 | 6 s | none |
 
 ## Scrap skiff
 
+- First appearance: Act 1
 - Challenge rating: 1 of 10
 - Hull: 16
 - Shields: none
@@ -17,9 +33,10 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Static wisp
 
+- First appearance: Act 1
 - Challenge rating: 1 of 10
 - Hull: 12
-- Shields: 2 points, restores 1 every 10 s
+- Shields: 2 maximum, starts empty, restores 1 every 5 s at 1 energy/s
 - Behaviour: Paired pulses. Each hull hit drains 3 stored energy per reactor.
 - Rewards: 6 credits, 4 ammo
 
@@ -29,6 +46,7 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Cinder moth
 
+- First appearance: Act 1
 - Challenge rating: 1 of 10
 - Hull: 14
 - Shields: none
@@ -40,6 +58,7 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Ore crawler
 
+- First appearance: Act 1
 - Challenge rating: 1 of 10
 - Hull: 16
 - Shields: none
@@ -53,9 +72,10 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Corsair cutter
 
+- First appearance: Act 1
 - Challenge rating: 2 of 10
 - Hull: 24
-- Shields: 3 points, restores 1 every 8 s
+- Shields: 3 maximum, starts empty, restores 1 every 4 s at 1 energy/s
 - Behaviour: Below half hull the autoguns speed up. Finish it quickly.
 - Rewards: 14 credits, 6 ammo
 
@@ -65,6 +85,7 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Lancer interceptor
 
+- First appearance: Act 1
 - Challenge rating: 2 of 10
 - Hull: 18
 - Shields: none
@@ -78,9 +99,10 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Bastion picket
 
+- First appearance: Act 1
 - Challenge rating: 2 of 10
 - Hull: 16
-- Shields: 6 points, restores 1 every 5 s
+- Shields: 6 maximum, starts empty, restores 1 every 3 s at 1 energy/s
 - Behaviour: Firing drops the shield and exposes the core for 3s.
 - Rewards: 15 credits, 3 fuel
 
@@ -90,11 +112,12 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Wooden frigate
 
+- First appearance: Act 1
 - Challenge rating: 3 of 10
 - Hull: 36
 - Shields: none
 - Behaviour: Made of wood: overheat does double. Below half hull the crew panics and the catapult speeds up.
-- Rewards: 25 credits, 6 fuel, one of 2 module(s), or nothing
+- Rewards: 25 credits, 6 fuel, one optional module
 
 | Weapon | Damage | Shots | Cooldown | Also |
 | --- | --- | --- | --- | --- |
@@ -103,11 +126,12 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Pyre carrier
 
+- First appearance: Act 1
 - Challenge rating: 3 of 10
 - Hull: 30
-- Shields: 3 points, restores 1 every 8 s
+- Shields: 3 maximum, starts empty, restores 1 every 4 s at 1 energy/s
 - Behaviour: Below half hull it fires two firebombs at once.
-- Rewards: 22 credits, 8 ammo, one of 1 item(s), or nothing
+- Rewards: 22 credits, 8 ammo, one optional ship mod
 
 | Weapon | Damage | Shots | Cooldown | Also |
 | --- | --- | --- | --- | --- |
@@ -115,9 +139,10 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 
 ## Dreadnought
 
-- Challenge rating: 3 of 10
+- First appearance: Act 1
+- Challenge rating: 4 of 10
 - Hull: 44
-- Shields: 5 points, restores 1 every 4 s
+- Shields: 5 maximum, starts empty, restores 1 every 3 s at 1 energy/s
 - Behaviour: Armoured fortress • Artillery drops the shield for 3s. Overdrive at half hull.
 - At half hull: Emergency overdrive • No shields. Each shot heats both ships and exposes the core.
 - Rewards: 0 credits
@@ -126,3 +151,17 @@ Battle nodes draw from enemies of the appropriate rating. The final node always 
 | --- | --- | --- | --- | --- |
 | Siege battery | 6 | 1 | 9 s | none |
 | Thermal lance | 2 | 1 | 5 s | overheat 2 |
+
+## Corsair support frigate
+
+- First appearance: Act 2
+- Challenge rating: 5 of 10
+- Hull: 30
+- Shields: none
+- Behaviour: Select a weapon, then the drone or hull. Two drone launches available.
+- Rewards: 18 credits, 6 ammo
+
+| Weapon | Damage | Shots | Cooldown | Also |
+| --- | --- | --- | --- | --- |
+| Light gun | 1 | 1 | 5 s | none |
+| Strike drone | 2 | 1 | 3 s | none |

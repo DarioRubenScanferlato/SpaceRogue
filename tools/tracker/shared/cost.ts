@@ -11,6 +11,7 @@ export interface Cost {
 }
 
 export interface Stretch {
+  session?: string;
   from: string;
   /** Empty while the work is still going on. */
   to: string;
@@ -18,10 +19,13 @@ export interface Stretch {
   tasks: string[];
   /** Missing until `npm run cost` has found logs for the stretch. */
   cost?: Cost;
+  /** The same figures for each model. Missing on rows filled in before models were recorded. */
+  models?: Record<string, Cost>;
 }
 
 /** One reply from a model, as the logs count it. */
 export interface Usage {
+  session?: string;
   at: string;
   model: string;
   input: number;
@@ -32,7 +36,7 @@ export interface Usage {
 }
 
 /** US dollars per million tokens: Standard list prices. Sources and assumptions in costs.md. */
-const prices: Record<string, Omit<Usage, "at" | "model">> = {
+const prices: Record<string, Omit<Usage, "at" | "model" | "session">> = {
   "gpt-6.3-astra": { input: 8, output: 40, cacheRead: 0.4, cacheWrite5m: 0, cacheWrite1h: 0 },
   "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2, cacheWrite5m: 10, cacheWrite1h: 16 },
   "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2, cacheWrite5m: 5, cacheWrite1h: 8 },
@@ -42,6 +46,8 @@ const prices: Record<string, Omit<Usage, "at" | "model">> = {
 
 /** Haiku 5.5 charges five times as much for a request whose prompt is longer than this. */
 const haikuLongPrompt = 100_000;
+
+export const unknownModel = "Unknown model";
 
 const parts = ["input", "output", "cacheRead", "cacheWrite5m", "cacheWrite1h"] as const;
 
@@ -60,17 +66,47 @@ export function priceOf(usage: Usage): number {
   return (tier * parts.reduce((sum, part) => sum + usage[part] * price[part], 0)) / 1_000_000;
 }
 
-const row = /^\| *(\d{4}-\d\d-\d\dT[\d:]+Z) *\| *(\d{4}-\d\d-\d\dT[\d:]+Z)? *\|([^|]*)\|([^|]*)\|([^|]*)\|$/;
+const row = /^\| *(\d{4}-\d\d-\d\dT[\d:]+Z) *\| *(\d{4}-\d\d-\d\dT[\d:]+Z)? *\|([^|]*)\|([^|]*)\|([^|]*)\|(?:([^|]*)\|)?(?:([^|]*)\|)?$/;
+
+/** The Models column: `model tokens usd`, one group per model, separated by semicolons. */
+function parseModels(cell: string): Record<string, Cost> {
+  return Object.fromEntries(
+    cell.split(";").flatMap((group) => {
+      const [model, tokens, usd] = group.trim().split(/ +/);
+      return model && tokens && usd ? [[model, { tokens: Number(tokens), usd: Number(usd) }]] : [];
+    }),
+  );
+}
+
+function formatModels(usages: readonly Usage[]): string {
+  return [...new Set(usages.map(({ model }) => model))]
+    .sort()
+    .map((model) => {
+      const { tokens, usd } = figures(usages.filter((usage) => usage.model === model));
+      return `${model} ${tokens} ${usd.toFixed(4)}`;
+    })
+    .join("; ");
+}
+
+function figures(usages: readonly Usage[]): Cost {
+  return {
+    tokens: usages.reduce((sum, usage) => sum + parts.reduce((all, part) => all + usage[part], 0), 0),
+    usd: usages.reduce((sum, usage) => sum + priceOf(usage), 0),
+  };
+}
 
 function parseRow(line: string): Stretch | undefined {
   const match = row.exec(line.trim());
   if (!match) return undefined;
-  const [, from = "", to = "", tasks = "", tokens = "", usd = ""] = match;
+  const [, from = "", to = "", tasks = "", tokens = "", usd = "", cell = "", session = ""] = match;
+  const models = parseModels(cell);
   return {
     from,
     to,
+    ...(session.trim() && { session: session.trim() }),
     tasks: tasks.match(/\b[TDP]\d+\b/g) ?? [],
     ...(tokens.trim() && usd.trim() ? { cost: { tokens: Number(tokens), usd: Number(usd) } } : {}),
+    ...(Object.keys(models).length ? { models } : {}),
   };
 }
 
@@ -83,21 +119,34 @@ export function parseCosts(text: string): Stretch[] {
  * it had, so numbers survive on a machine without the logs.
  */
 export function fillCosts(text: string, usages: readonly Usage[]): string {
-  return text
-    .split("\n")
-    .map((line) => {
-      const stretch = parseRow(line);
-      if (!stretch) return line;
-      const from = Date.parse(stretch.from);
-      const to = stretch.to ? Date.parse(stretch.to) : Infinity;
-      const inside = usages.filter(({ at }) => Date.parse(at) >= from && Date.parse(at) < to);
-      if (inside.length === 0) return line;
-      if (!inside.every(hasPrice)) return `| ${stretch.from} | ${stretch.to} | ${stretch.tasks.join(" ") || "-"} |  |  |`;
-      const tokens = inside.reduce((sum, usage) => sum + parts.reduce((all, part) => all + usage[part], 0), 0);
-      const usd = inside.reduce((sum, usage) => sum + priceOf(usage), 0);
-      return `| ${stretch.from} | ${stretch.to} | ${stretch.tasks.join(" ") || "-"} | ${tokens} | ${usd.toFixed(4)} |`;
-    })
-    .join("\n");
+  const lines = text.split("\n");
+  const windows = lines.flatMap((line, index) => {
+    const stretch = parseRow(line);
+    if (!stretch) return [];
+    return [{ stretch, index, from: Date.parse(stretch.from), to: stretch.to ? Date.parse(stretch.to) : Infinity,
+      replies: [] as Usage[] }];
+  });
+  // An explicit session wins over a legacy time-only row. Within either group
+  // a newer start supersedes an earlier interval that was left open.
+  windows.sort((a, b) => Number(!!b.stretch.session) - Number(!!a.stretch.session) || b.from - a.from);
+  for (const usage of usages) {
+    const at = Date.parse(usage.at);
+    const owner = windows.find(({ stretch, from, to }) =>
+      from <= at && at < to && (!stretch.session || stretch.session === usage.session));
+    owner?.replies.push(usage);
+  }
+  for (const { stretch, index, replies } of windows) {
+    if (!replies.length) continue;
+    const prefix = `| ${stretch.from} | ${stretch.to} | ${stretch.tasks.join(" ") || "-"} |`;
+    const tag = stretch.session ? ` ${stretch.session} |` : "";
+    if (!replies.every(hasPrice)) {
+      lines[index] = prefix + "  |  |" + (tag ? "  |" + tag : "");
+      continue;
+    }
+    const { tokens, usd } = figures(replies);
+    lines[index] = `${prefix} ${tokens} | ${usd.toFixed(4)} | ${formatModels(replies)} |${tag}`;
+  }
+  return lines.join("\n");
 }
 
 const add = (a: Cost, b: Cost, share = 1): Cost => ({ tokens: a.tokens + b.tokens * share, usd: a.usd + b.usd * share });
@@ -117,3 +166,6 @@ export function sumCosts(costs: readonly (Cost | undefined)[]): Cost | undefined
   const known = costs.filter((cost) => cost !== undefined);
   return known.length ? known.reduce((sum, cost) => add(sum, cost), { tokens: 0, usd: 0 }) : undefined;
 }
+
+export const providerOf = (model: string): string =>
+  model.startsWith("claude-") ? "Anthropic" : model.startsWith("gpt-") ? "OpenAI" : unknownModel;

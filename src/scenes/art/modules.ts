@@ -14,6 +14,7 @@ const accents: Record<Module["type"], Ramp> = {
   cargoBay: "cyan",
   thrusters: "green",
   utility: "purple",
+  booster: "orange",
   dronePort: "cyan",
 };
 
@@ -109,7 +110,7 @@ function weapon(c: Pixels, module: Weapon): void {
 }
 
 const cores: Record<string, Ramp> = {
-  "lean-burner": "orange", "surge-core": "ice", "breeder-core": "green", "blast-core": "red", "deep-well-core": "purple",
+  "overdrive-core": "orange", "lean-burner": "orange", "surge-core": "ice", "breeder-core": "green", "blast-core": "red", "deep-well-core": "purple",
 };
 
 function reactor(c: Pixels, module: Module): void {
@@ -125,6 +126,14 @@ function reactor(c: Pixels, module: Module): void {
     part(c, "hull", box(Math.min(px, centre[0]) - 3, py - 3, Math.abs(px - centre[0]) + 6, 6, 2), { depth: 1 });
     part(c, "hull", disc(px, py, 5), { depth: 1 });
     glow(c, px, py, 3, colour);
+  }
+  if (module.id === "overdrive-core") {
+    for (const x of [9, 73]) {
+      part(c, "brown", box(x, 6, 14, 20, 3));
+      for (const y of [9, 15, 21]) paint(c, ramps.orange[2], box(x + 2, y, 10, 2));
+    }
+    part(c, "steel", box(11, 22, 10, 32, 3));
+    glow(c, 16, 48, 5, "red");
   }
   const rings = module.id === "twin-loop-core" ? [-19, 19] : [0];
   for (const offset of rings) {
@@ -143,6 +152,16 @@ function reactor(c: Pixels, module: Module): void {
 function shield(c: Pixels, module: Extract<Module, { type: "shield" }>): void {
   const row = mainRow(module.shape);
   const { left, width, middle } = row;
+  if (typeof module.restores === "object") {
+    part(c, "hull", box(left + 6, middle - 5, width - 12, 10, 3));
+    for (const x of [left + 16, left + 48, left + 80]) {
+      part(c, "steel", disc(x, middle, 13));
+      part(c, "hull", disc(x, middle, 10), { depth: 1 });
+      paint(c, ramps.cyan[2], without(disc(x, middle, 9), disc(x, middle, 7)));
+      glow(c, x, middle, 4, "ice");
+    }
+    return;
+  }
   const colour: Ramp = module.mirror ? "ice"
     : module.siphon ? "green"
     : module.restores === "onFuel" ? "orange"
@@ -334,10 +353,51 @@ function utility(c: Pixels, module: Utility): void {
 
 function drawing(c: Pixels, module: Module): void {
   switch (module.type) {
+    case "booster": {
+      for (const [i, j] of cellsIn(module.shape)) {
+        const x = i * 32 + 16, y = j * 32 + 16;
+        const kind = module.boost.kind;
+        const tint = kind === "salvage" || kind === "vanes" ? "green" : kind === "coil" ? "cyan" :
+          kind === "governor" || kind === "spacer" || kind === "fuse" ? "ice" : "orange";
+        part(c, "steel", box(x - 12, y - 11, 24, 22, 4));
+        for (const d of [-1, 1]) {
+          part(c, "hull", box(x + d * 11 - 2, y - 4, 4, 8, 1));
+          part(c, tint, box(x - 4, y + d * 9 - 1, 8, 2, 0));
+        }
+        part(c, "hull", disc(x, y, 7));
+        glow(c, x, y, 4, tint);
+        if (kind === "spacer" || kind === "coil") {
+          part(c, tint, disc(x, y, 7));
+          part(c, "hull", disc(x, y, 5));
+          glow(c, x, y, kind === "coil" ? 4 : 2, tint);
+        } else if (kind === "vanes") {
+          for (const d of [-4, 2]) for (let r = -5; r <= 5; r++)
+            part(c, tint, box(x + d + 2 - Math.abs(r), y + r, 3, 1, 0));
+        } else if (kind === "fuse" || kind === "braid") {
+          for (const d of [-4, 4]) part(c, tint, box(x + d - 1, y - 6, 3, 12, 1));
+          part(c, kind === "braid" ? tint : "steel", box(x - 3, y - 1, 7, 3, 1));
+        } else {
+          part(c, tint, box(x - 6, y - 1, 12, 3, 1));
+          part(c, tint, box(x - 1, y - 6, 3, 12, 1));
+        }
+      }
+      return;
+    }
     case "dronePort": {
       const row = mainRow(module.shape);
       const x = row.left + row.width / 2, y = row.middle;
-      const tint = module.action.kind === "strike" ? "orange" : module.action.kind === "guard" ? "ice" : "green";
+      const action = module.action;
+      if (action.kind === "strike" && action.piercing) {
+        part(c, "steel", box(7, 5, 18, 54, 4));
+        for (const i of [15, 47]) {
+          part(c, "hull", disc(16, i, 9));
+          glow(c, 16, i, 5, "cyan");
+        }
+        part(c, "ice", box(14, 21, 4, 22, 1));
+        return;
+      }
+      const tint = action.kind === "strike" ? (action.overheat ? "red" : "orange")
+        : action.kind === "shield" ? "cyan" : action.kind === "guard" ? "ice" : "green";
       for (const dx of [-16, 16]) {
         part(c, "steel", box(x + dx - 5, y - 11, 10, 22, 3));
         glow(c, x + dx, y, 4, tint);
@@ -345,6 +405,10 @@ function drawing(c: Pixels, module: Module): void {
       part(c, "hull", disc(x, y, 11));
       part(c, "steel", disc(x, y, 8));
       glow(c, x, y, 6, tint);
+      if (action.kind === "shield") {
+        part(c, "ice", box(x - 7, y - 2, 14, 4, 1));
+        part(c, "ice", box(x - 2, y - 7, 4, 14, 1));
+      }
       for (const [i, j] of row.others) part(c, "steel", box(i * 32 + 7, j * 32 + 7, 18, 18, 4));
       return;
     }

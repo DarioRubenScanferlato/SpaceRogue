@@ -10,6 +10,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 16 credits
 - Trade-off: Evasion costs a steady energy drain, which the reactor pays for in fuel, and 2 grid cells.
 - Type: Thrusters
@@ -23,6 +24,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 30 credits
 - Trade-off: Strong evasion, but the upkeep competes with weapons for energy and burns fuel, and it takes 4 grid cells.
 - Type: Thrusters
@@ -36,6 +38,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 10 credits
 - Trade-off: Small, free evasion that still takes a grid cell and credits that could buy fuel.
 - Type: Thrusters
@@ -49,6 +52,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Saves fuel on every jump, but does nothing in battle and takes 3 grid cells a weapon or shield could use.
 - Type: Thrusters
@@ -62,6 +66,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Rare
 - Cost: 34 credits
 - Trade-off: Saves the most fuel on jumps, but takes 6 grid cells and many credits, and does nothing in battle.
 - Type: Thrusters
@@ -75,6 +80,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 14 credits
 - Trade-off: High evasion at the start of a battle, paid in fuel every battle whether it helps or not.
 - Type: Thrusters
@@ -88,6 +94,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Evasion that costs no energy, but burns fuel directly for as long as it is powered.
 - Type: Thrusters
@@ -101,6 +108,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 20 credits
 - Trade-off: A way out of a losing battle, paid in energy during the fight and in the rewards given up. It saves hull at the cost of credits and fuel.
@@ -115,6 +123,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Every weapon fires sooner, which shortens fights and saves hull, but it takes 3 grid cells and an energy upkeep.
 - Type: Thrusters
@@ -128,6 +137,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Turns dodged shots into damage, but the upkeep competes with weapons for energy and the shape is awkward to fit.
 - Type: Thrusters
@@ -145,6 +155,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 14 credits
 - Trade-off: Evasion that grows with small modules, for a cell and a steady energy drain.
 - Type: Thrusters
@@ -152,5 +163,41 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Shape: `#` (1 cell)
 - Archetype: Small frame
 - Stats: 8% evasion for each one-cell module installed, this one included, at most 24%, while powered. Upkeep 1 energy a second.
+
+> **Owner comment:** _none yet_
+
+## Review batch 05
+
+### Twin exhaust
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Uncommon
+- Cost: 23 credits
+- Trade-off: A straight hull edge saves energy on evasive builds but can displace an efficient cargo layout.
+- Type: Thrusters
+- Tier: Later
+- Shape: `##`
+- Archetype: Small frame
+- Stats: 2 energy per second buys 5 evasion. Gain 5 more if both cells expose the same long side to space.
+
+> **Owner comment:** _none yet_
+
+## Review batch 07
+
+### Kickback jets
+
+- Status: Proposed
+- Review: Rejected
+- Rating: 1
+- Batch: 07
+- Rarity: Uncommon
+- Cost: 20 credits
+- Trade-off: Give up a gun mounting position and reactor power to dodge more shots.
+- Type: Thrusters
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Give 15% evasion for 1 energy/s. Touch a weapon to double the evasion.
 
 > **Owner comment:** _none yet_

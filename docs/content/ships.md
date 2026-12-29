@@ -1,75 +1,48 @@
-# Starting ships and reference hulls
+# Starting ships
 
-<!-- Generated from src/content/ships.ts by `npm run docs`. Edit that file, not this one. -->
+<!-- Generated from src/content/wikiFleet.ts by `npm run docs`. Edit that file, not this one. -->
 
-Every run generates three new hulls and their deck layouts. The five ships below are fixed benchmarks for historical simulations and are no longer starting options. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.
+Every run generates three new hulls and their deck layouts. These are the three beta offers for seed 1. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.
 
 In a grid, `#` is a cell a module can use and `.` is empty.
 
-## Bulwark
+## Winter Keel-3B
 
-Thick armour on a cramped frame.
+Planar wedge   •   16 deck cells
 
-- Hull: 30
-- Ship space: 14 cells
-
-```text
-.####.
-######
-.####.
-```
-
-## Pathfinder
-
-Middling armour and room to grow.
-
-- Hull: 22
+- Hull: 28
 - Ship space: 16 cells
 
 ```text
-..##..
+####..
 ######
 ######
-..##..
 ```
 
-## Hauler
+## Marrow Claw-6X
 
-Thin plating around a roomy frame.
+Barge box   •   21 deck cells
 
-- Hull: 15
-- Ship space: 24 cells
+- Hull: 19
+- Ship space: 21 cells
 
 ```text
-######
-######
-######
-######
+..###..
+#######
+#######
+.####..
 ```
 
-## Kestrel
+## Plumb Loom-3A
 
-A broad lower deck under stout armour.
+Hunchback   •   20 deck cells
 
-- Hull: 26
-- Ship space: 15 cells
-
-```text
-.####.
-######
-#####.
-```
-
-## Manta
-
-Wide wings around two long decks.
-
-- Hull: 18
+- Hull: 23
 - Ship space: 20 cells
 
 ```text
-##..##
-######
-######
-##..##
+#####
+#####
+#####
+#####
 ```

@@ -2,6 +2,9 @@
 import { costsPath, parseCosts, type Stretch } from "./cost.ts";
 import { slugOf } from "./wiki.ts";
 
+export const priorities = ["high", "normal", "low"] as const;
+type Priority = (typeof priorities)[number];
+
 export const statuses = ["todo", "in_progress", "in_review", "blocked", "done"] as const;
 export type Status = (typeof statuses)[number];
 
@@ -38,6 +41,7 @@ export interface Task {
   epic: string;
   kind: Kind;
   status: Status;
+  priority: Priority;
   dependsOn: string[];
   /** Empty when the task belongs to no version yet. */
   version: string;
@@ -57,6 +61,7 @@ export interface Tracker {
 
 export interface NewDoc {
   type: "task" | "epic";
+  priority?: Priority;
   title: string;
   epic: string;
   kind: Kind;
@@ -66,7 +71,7 @@ export interface NewDoc {
 }
 
 /** A file for a new task or epic, under the next free id. */
-export function newDoc({ epics, tasks }: Tracker, { type, title, epic, kind, version, about }: NewDoc) {
+export function newDoc({ epics, tasks }: Tracker, { type, title, epic, kind, version, priority, about }: NewDoc) {
   const name = title.trim().replace(/\s+/g, " ");
   if (!name) throw new Error("Give it a title");
   const prefix = type === "epic" ? "E" : { build: "T", decision: "D", playtest: "P" }[kind];
@@ -82,6 +87,7 @@ export function newDoc({ epics, tasks }: Tracker, { type, title, epic, kind, ver
   const meta = [`id: ${id}`, `title: ${name}`];
   if (type === "task") {
     meta.push(`epic: ${epic}`, `kind: ${kind}`, "status: todo", "depends_on: []");
+    if (priority && priority !== "normal") meta.push(`priority: ${priority}`);
     if (version) meta.push(`version: ${version}`);
   }
   const body =
@@ -143,6 +149,15 @@ function parseList(value = ""): string[] {
 /** Numeric where the ids are: T2 comes before T10. */
 export const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, "en", { numeric: true });
 
+export function byPriority(a: Task, b: Task): number {
+  return priorities.indexOf(a.priority) - priorities.indexOf(b.priority) || byId(a, b);
+}
+
+/** Shared by the owner dashboard and the work-on-ready skill. */
+export function readyBuilds(tasks: readonly Task[]): Task[] {
+  return tasks.filter(task => task.kind === "build" && shownStatus(tasks, task) === "ready").sort(byPriority);
+}
+
 export function readTracker(files: readonly SourceFile[]): Tracker {
   const problems: string[] = [];
   const versions: Version[] = [];
@@ -171,6 +186,8 @@ export function readTracker(files: readonly SourceFile[]): Tracker {
       epics.push({ id, title, body, path });
       continue;
     }
+    const priority = priorities.find(value => value === (meta.priority ?? "normal"));
+    if (!priority) problems.push(`${id}: priority must be one of ${priorities.join(", ")}`);
     const status = statuses.find((candidate) => candidate === meta.status);
     const kind = kinds.find((candidate) => candidate === meta.kind);
     if (!status) problems.push(`${id}: status must be one of ${statuses.join(", ")}`);
@@ -181,6 +198,7 @@ export function readTracker(files: readonly SourceFile[]): Tracker {
       epic: meta.epic ?? "",
       kind: kind ?? "build",
       status: status ?? "todo",
+      priority: priority ?? "normal",
       dependsOn: parseList(meta.depends_on),
       version: meta.version ?? "",
       body,

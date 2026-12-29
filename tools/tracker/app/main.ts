@@ -3,7 +3,7 @@ import { illustrateWiki } from "./art";
 import { formatList, newDoc, respond, section, setMeta, type Ask, type Status } from "../shared/task";
 import { reviews, setComment, setRating, setReview } from "../shared/wiki";
 import { change, create, drafts, editable, files, load, locked, saveDraft, tracker } from "./store";
-import { docs, epicPage, graph, newPage, overview, queue, queued, taskList, taskPage, trace, versionPage, view, wiki } from "./views";
+import { costsPage, docs, epicPage, graph, newPage, overview, queue, queued, taskList, taskPage, trace, versionPage, view, wiki } from "./views";
 
 const container = document.querySelector<HTMLElement>("#view")!;
 const notice = document.querySelector<HTMLElement>("#notice")!;
@@ -34,6 +34,7 @@ function render(): void {
     graph,
     new: newPage,
     tasks: taskList,
+    costs: costsPage,
     task: () => taskPage(path),
     epic: () => epicPage(path),
     version: () => versionPage(path),
@@ -139,10 +140,11 @@ container.addEventListener("input", (event) => {
 
 container.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement & HTMLSelectElement;
-  const { status, epic, depend, title, view: key, new: field, version: versionOf } = input.dataset;
+  const { status, priority, epic, depend, title, view: key, new: field, version: versionOf } = input.dataset;
   // The type and kind decide which fields the new form shows.
   if (field === "type" || field === "kind") render();
   else if (versionOf) void act(() => change(taskPath(versionOf), (text) => setMeta(text, "version", input.value)), `${versionOf} updated`);
+  else if (priority) void act(() => change(taskPath(priority), text => setMeta(text, "priority", input.value === "normal" ? "" : input.value)), `${priority} priority saved`);
   else if (status) void act(() => change(taskPath(status), (text) => setMeta(text, "status", input.value)), `${status} updated`);
   else if (epic) void act(() => change(taskPath(epic), (text) => setMeta(text, "epic", input.value)), `${epic} moved`);
   else if (depend && input.value) {
@@ -161,7 +163,7 @@ async function createNew(): Promise<void> {
   const { id, path, text } = newDoc(tracker, { ...view.draft, epic: view.draft.epic || tracker.epics[0]?.id || "" });
   await create(path, text);
   const page = view.draft.type === "epic" ? "epic" : "task";
-  view.draft = { ...view.draft, title: "", about: "" };
+  view.draft = { ...view.draft, title: "", about: "", priority: "normal" };
   location.hash = `#/${page}/${id}`;
 }
 

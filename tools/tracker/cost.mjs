@@ -7,8 +7,14 @@ import { createServer } from "vite";
 
 const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, appType: "custom", logLevel: "error" });
-try {
-  const { readUsage } = await server.ssrLoadModule("/tools/tracker/usage.ts");
+async function run() {
+  const { readUsage, sessionTag } = await server.ssrLoadModule("/tools/tracker/usage.ts");
+  if (process.argv[2] === "--session") {
+    const id = process.argv[3] || process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID;
+    if (!id) throw new Error("Provide your current session ID after --session.");
+    console.log(sessionTag(id));
+    return;
+  }
   const replies = await readUsage(root, homedir());
   const { costsPath, fillCosts, parseCosts, sumCosts, hasPrice } = await server.ssrLoadModule("/tools/tracker/shared/cost.ts");
   const path = join(root, costsPath);
@@ -22,6 +28,10 @@ try {
       ? "No project logs found. The table is unchanged."
       : `${costsPath}: about $${(total?.usd ?? 0).toFixed(2)} in all.`,
   );
+}
+
+try {
+  await run();
 } finally {
   await server.close();
 }

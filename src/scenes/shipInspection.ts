@@ -1,5 +1,5 @@
 import type { Scene } from "phaser";
-import { cellsOf, coveredCells, maxHull, type Ship } from "../game/ship";
+import { baseModule, cellsOf, coveredCells, maxHull, type Ship } from "../game/ship";
 import { panelSize } from "./art/installedModule";
 import { cellPixels } from "./art/modules";
 import { fittedTexture, hullTexture, moduleTexture } from "./art/textures";
@@ -14,8 +14,8 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
   const cells = cellsOf(design.grid);
   const free = cells.length - installed.flatMap(coveredCells).length;
   const counts = new Map<string, number>();
-  for (const { module, upgrades } of installed) {
-    const name = module.name + (upgrades ? " +" + upgrades : "");
+  for (const item of installed) {
+    const name = baseModule(item).name;
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const lines = Math.max(1, Math.ceil(counts.size / 2));
@@ -41,7 +41,7 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
     const covered = coveredCells(item);
     const col = Math.min(...covered.map(c => c.x));
     const row = Math.min(...covered.map(c => c.y));
-    const key = design.deck ? fittedTexture(scene, item.module, item.rotation, design.deck.seed)
+    const key = design.deck ? fittedTexture(scene, baseModule(item), item.rotation, design.deck.seed)
       : moduleTexture(scene, item.module, item.rotation);
     panel.add(scene.add.image(left + col * cell, top + row * cell, key)
       .setOrigin(0).setScale(cell / (design.deck ? panelSize : cellPixels)));
@@ -64,5 +64,6 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
       panel.setVisible(true);
     },
     hide() { panel.setVisible(false); },
+    destroy() { panel.destroy(); },
   };
 }

@@ -3,7 +3,7 @@ id: T160
 title: Give ships more room in combat against a procedural sky
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [T25, T158]
 version: beta
 ---

@@ -1,6 +1,8 @@
 import type { NodeKind } from "../game/map";
 import type { ModuleType } from "../game/ship";
 
+// Render at two physical pixels per logical unit, including after a window resize.
+export const renderScale = 2;
 export const viewport = { width: 1280, height: 720 };
 
 export const fontFamily = '"Chakra Petch", system-ui, sans-serif';
@@ -11,7 +13,7 @@ export const colors = {
   connection: 0x1e5567,
   route: 0x6ec7ff,
   text: "#f1ead9",
-  mutedText: "#8fb4c2",
+  mutedText: "#acd0dc",
   panel: 0x0e2c39,
   emptyCell: 0x134050,
   track: 0x134050,
@@ -39,6 +41,7 @@ export const moduleStyles: Record<ModuleType, { label: string; color: number }> 
   shield: { label: "Shield", color: 0x27edff },
   cargoBay: { label: "Cargo bay", color: 0x4aa3e8 },
   thrusters: { label: "Thrusters", color: 0x4fe3b4 },
+  booster: { label: "Upgrade module", color: 0xffd76a },
   dronePort: { label: "Drone port", color: 0xff90ce },
   utility: { label: "Utility", color: 0xad98ef },
 };

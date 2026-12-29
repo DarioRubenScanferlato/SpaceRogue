@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readTracker, shownStatus } from "../../../../tools/tracker/shared/task.ts";
+import { readTracker, readyBuilds } from "../../../../tools/tracker/shared/task.ts";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const owner = git("worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
@@ -32,9 +32,8 @@ if (process.argv[2] === "--ack") {
     }
   } else console.log("First scan. Review existing owner feedback and recent document history.");
   console.log("Ready builds");
-  for (const task of tracker.tasks) {
-    if (task.kind === "build" && shownStatus(tracker.tasks, task) === "ready")
-      console.log(task.id, task.version || "-", task.title, task.path);
+  for (const task of readyBuilds(tracker.tasks)) {
+    console.log(task.id, task.version || "-", `[${task.priority}]`, task.title, task.path);
   }
   console.log("Review token", token);
 }

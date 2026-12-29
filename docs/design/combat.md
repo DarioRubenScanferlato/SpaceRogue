@@ -12,41 +12,49 @@ The first slice of combat is built: one enemy, weapons and reactors. This file r
 
 **Reactors.** A ship can have more than one reactor. A module is assigned to only one reactor, which is a small penalty for stacking reactors.
 
+**Research outpost (D54, T209).** The first installed reactor gets the entire output bonus or storage penalty for the run. On removal the change transfers to the next installed reactor. Successful tuning speeds fuel burn on every reactor.
+
 **Act 1 balance (T99).** Every starting reactor can sustain its starting weapon. Adding a shield, thruster or second weapon should force allocation choices during ordinary early fights on every hull. Check whether stored energy lasts through the fight even when demand exceeds production.
 
 **Stored energy.** Stored energy covers the difference when demand exceeds generation. A surplus builds up when the modules take little. Stored energy doesn't carry into the next fight: each starts from the reactor's starting energy.
 
 **Assigning modules.** The player assigns modules to reactors only when there is more than one, and only outside combat, such as at a port or a rest stop. An energy bonus or penalty applies to the reactor it is connected to.
 
-**Drones.** A drone port launches a drone for one drone unit. Drone units are not ammo. Units are bought at shops or found in random events. Each launch consumes one unit permanently (T32). The beta sells Strike, Guard and Repair ports and units. Each unit takes three cargo spaces. A powered port charges at its upkeep rate until it spends four energy, then launches. Losing power pauses the drone. Restoring power resumes it without another launch. In the alpha, drones can't be targeted, by either side. Targeting comes in the beta, after which a drone can be destroyed and its port can launch another. Drones can attack, heal or give other bonuses.
+**Drones.** A drone port launches a drone for one drone unit. Drone units are not ammo. Units are bought at shops or found in random events. Each launch consumes one unit permanently (T32). The beta sells Strike, Guard, Repair, Ember, Needle and Shield tender ports and units. Each unit takes three cargo spaces. A powered port charges at its upkeep rate until it spends four energy, then launches. Losing power pauses the drone. Restoring power resumes it without another launch. In the alpha, drones can't be targeted, by either side. Targeting comes in the beta, after which a drone can be destroyed and its port can launch another. Drones can attack, heal or give other bonuses.
 
 The rule that combat resolves automatically, with the player only allocating energy, is in [AGENTS.md](../../AGENTS.md#combat).
 
 **Edges.** With no fuel a reactor stops producing, and stored energy can still be spent. If neither side can hurt the other, the battle ends with no rewards. When both sides fire at once, the player's shot resolves first. The port warns when you leave without a weapon.
 
-**Shields.** Each shield keeps its own points. A hit takes its damage from one of the shields that are up, picked at random, until targeting comes in the beta. What that shield can't stop goes on to another.
+**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](shield-study.md) for costs and measured results.
+
+The listed time is for one point at full power. Divide energy per point by actual power to get the time at lower power. A Deflector needs 3 energy over at least 3 seconds. At 0.5 energy/s it takes 6 seconds. Charging pauses without power, during Stun or at capacity. Idle-charge needs a full store and Fuel-fed spends one fuel for two points. Extra capacity from a Field spacer starts empty.
 
 **Sharing energy.** Alpha powers the cheapest weapons first. In beta (D36), each reactor gives its assigned weapons 0.5 energy per second in seeded rounds until demand or generation runs out. Other modules retain their priority. The player can still allocate stored power manually.
 
 **Draw rates.** Avoid rates that aren't a multiple of 0.5 a second.
 
-**Elites (T101, D34).** Keep the first third of each twelve-step act free of elites. Scatter three or four visible elite battles on distinct steps from five through eleven. Keep a route to the boss that avoids them.
+**Elites (T101, D34).** Keep the first third of each sixteen-jump beta act free of elites. Scatter three or four visible elite battles on distinct steps from seven through fifteen. Keep a route to the boss that avoids them.
 
-**Rewards.** The player picks which rewards to take, and can always jettison cargo to make room. Keep the reward screen uncluttered and replace the separate −1 and −5 controls (T105).
+**Rewards.** The player picks which rewards to take, and can always jettison cargo to make room. Choose supplies only changes which new rewards to accept. Open Ship in the top bar to discard owned ship mods or select a cargo quantity and confirm it after an ordinary win (T105, T183).
 
 **Enemies.** Each has a challenge rating from 1 to 10, where 10 is one of the last enemies of act 3, so act 1 uses 1 to 3. The seed fixes every fight when the run starts, so a Sensor mast can show it. In Act 1 ordinary fights are rated 1 through step five and 2 thereafter. Elites are rated 3. In the beta, fights can have several enemy ships.
 
-**Versions.** The alpha has energy allocation only. The beta Escape burner charges only while powered. Once full, it lets the ship leave without rewards, keeping damage and supply costs. It cannot bypass the final boss (T46). The beta Goods tab sells the four [approved consumables](../content/items.md#consumables) from D38. Use them during a fight, including while paused. They free cargo space immediately. A refill that would have no effect leaves the item in cargo. Targeting is still planned for beta.
+**Versions.** The alpha has energy allocation only. The beta Escape burner charges only while powered. Once full, it lets the ship leave without rewards, keeping damage and supply costs. It cannot bypass the final boss (T46). Outfit sometimes offers one of the [approved consumables](../content/items.md#consumables) (D38, T177, T213). Use Patch kit from Ship → Cargo on the map. Use the other supplies during a fight, including while paused. They free cargo space immediately. A refill that would have no effect leaves the consumable in cargo. Targeting is still planned for beta.
 
 **Procedural enemies (T171, beta playtest).** A battle node draws its existing type at the scheduled rating. A separate seed fixes its class, silhouette and battery. The sensor shows class and type. Scrappers pair the skiff and crawler, Arc pairs the wisp and picket, Pyre pairs the moth and carrier, Corsairs pair the cutter and Act 2 support frigate, and Lancers use the interceptor. Family names and paint are provisional.
 
 Light hulls trade durability for faster attacks. Line ships sit in the middle. Heavy ships have more hull and give up some sustained reactor output. Shield recovery or evasion can also vary. Some weapons split one hit across two barrels. Signature effects, half-hull behavior, loot, elite markers and drone stock stay with the original type. The Wooden frigate, scripted guards, ambushes and bosses keep their earlier behavior.
 
-**Enemies have energy.** An enemy has a reactor and energy, like the player. Weapons share output and stored energy equally. A standard reactor sustains the previous firing schedule. For playtesting it stores one second of full demand and runs without player fuel (D27, T93).
+**Enemies have energy.** An enemy has a reactor and energy, like the player. Guns and rechargeable shields share available power in proportion to demand. A shield adds one energy/s to nominal production and one stored energy. It draws one energy/s while charging, so its seconds per point also give its energy cost. A shortage slows both guns and shields. A standard reactor sustains the previous firing schedule. For playtesting it stores one second of full demand and runs without player fuel (D27, T93).
 
 ## Attack warnings
 
 Each gun shows time to impact. Warnings brighten for the last two seconds. Some attacks expose a core after firing. Shields drop and cannot recharge during that opening. Shots gain half their damage, rounded up, before plating. The countdown uses battle time and stops on pause.
+
+**Timed defences (T223, beta playtest).** Set a powered shield or powered evasion drive to zero for two battle seconds. Its row counts down until ready. Restoring allocation starts two seconds of bonus. A shield triples the charge bought by each unit of energy. A drive adds 35 percentage points of evasion while its upkeep is paid, with the usual 60% total cap. Free charge, passive fins, fuel boosters and shields with no energy draw gain nothing.
+
+Pause to move sliders. Only simulated steps count. Cutting power again ends the burst. A partial setting starts the timer too, so give jets their full upkeep. Stun and power shortages waste time in the window. Keep shields on through rapid volleys, use a long windup to reset, or risk the jets against a piercing shot. Releasing power after a hit leaves more for the gun during an exposed core. [Matched results](opening-study.md#timed-defences-t223).
 
 ## Overheat
 
@@ -56,7 +64,7 @@ One second after the first stack lands, deal hull damage equal to the current co
 
 Existing stacks ignore shields, plating and evasion. Resolve ticks before shots on the same step, enemy hull first. Clear all stacks at battle end.
 
-Overheat modifiers keep the one-second clock. Rebalance each affected item and flag the proposal for owner review (D31).
+Overheat modifiers keep the one-second clock. Rebalance each affected ship mod and flag the proposal for owner review (D31).
 
 ## Beta status effects
 
@@ -70,7 +78,7 @@ Either side can be affected. [Status effects](../content/modules/README.md#statu
 
 D39 pauses stunned modules without spending energy or losing charge. Their shields and drones are inactive. Apply Weak and Vulnerable per weapon or drone hit before shields and plating. Round each hit independently. The effects cancel each other and leave Overheat unchanged. All effects expire after battle.
 
-The module or item that applies an effect sets how long it lasts. Slow, Stun, Weak and Vulnerable don't stack in strength, and applying one again adds time. Brownouts stack, each counted on its own. Slow and Stun hit a random module, every module or a named one.
+The module or ship mod that applies an effect sets how long it lasts. Slow, Stun, Weak and Vulnerable don't stack in strength, and applying one again adds time. Brownouts stack, each counted on its own. Slow and Stun hit a random module, every module or a named one.
 
 ## Picks the code made
 
@@ -92,7 +100,7 @@ Destroying the boss wins the run immediately. There is no loot screen or further
 
 Each is a decision in the [tracker](../tracker/README.md).
 
-- Items aren't assigned to reactors today. Which reactor does an item's energy bonus go to?
+- Ship mods aren't assigned to reactors today. Which reactor does a ship mod's energy bonus go to?
 
 ## Beta decisions and playtest priorities
 
@@ -118,8 +126,58 @@ Read the burst icon as damage per hit and the arrows as shots per volley. The cl
 
 The Act 2 Corsair support frigate uses a Strike port alongside its light gun. The port draws from the same reactor. Launching and firing have separate countdowns. The second launch is the last.
 
-Click a weapon on the deck or its name, then click the drone or enemy hull. Each gun remembers its target. A drone has two hull and no shield. Excess damage from the whole volley stays on that drone. When it dies, guns return to the hull. A replacement needs a fresh charge and another unit.
+Click a weapon on the deck or its name, then click the drone or enemy hull. Each gun remembers its target. A drone has two hull and no shield. Excess damage from the whole volley stays on that drone. When it dies, only guns aimed at that drone return to the hull. A replacement needs a fresh charge and another unit.
 
 Enemy anti-drone guns prefer a live drone. Other guns prioritise an active Strike drone whose sustained damage per second exceeds the strongest installed gun at full power. Ties among eligible drones use the battle seed.
 
 ![Aiming the Split beam in a staged Act 2 encounter](pictures/t82-aim.png)
+
+## Approved combat mods (T211)
+
+Count successful Overheat applications across the ship for Slow-burn gel. A shot stopped with shield points remaining does not advance the count, even if Focusing lens strips the last point afterward. The lens bonus never spills into hull. Ember drone hits count toward gel, which adds 0.2 energy per second to its upkeep (T216).
+
+Cold trace extends timed debuffs, leaving stack-based Overheat alone. Apply ship-wide reactor penalties once in installation order. Ballast capacitors fill available storage after start penalties. Heat reclamator (formerly Heat rivets) checks before the damage tick and keeps the stack if there is no room for one full energy.
+
+## One-use supplies (T213)
+
+Phoenix Foam repairs immediately and adds Overheat without restarting its timer. Cold Snap removes stacks and temporarily stops generation while keeping stored energy available. Decoy Crate pauses combat while the player selects one unit of trade goods. The next enemy volley misses, including every projectile. A follow-up volley is a separate attack. Pressure Valve spends only whole shield points for which the full energy gain fits across the ship’s reactors.
+
+Exit Interview (D52) pauses the fight to preview the enemy’s base payout and the cargo each module needs. Mark one gun, shield or active drone port that will fit after spending the supply. Victory packs it before optional loot and replaces only the base credits. Keep bonuses and bounties. If the hold has filled up, keep the credits instead. Escape, defeat and draws give no module. The final boss has no recovery option.
+
+Recovered equipment uses standard player mounts. Guns keep the rolled shot count, damage, cooldown and compatible effects. Enemy-specific firing scripts and charge do not transfer. The preview shows the playable version.
+
+**Pressure Valve playtest.** In 270 paired Act 1 encounters, use the valve once below 2 stored energy with shields left. Ten seeds per enemy, automatic allocation, Fission core, Heavy screen, Cargo pod, 22 hull and 30 fuel. Test a Pulse laser, two Pulse lasers, and Ion cannon plus Pulse laser. In the 240 non-piercing fights, the valve triggered 160 times. Wins fell from 210 to 200 and 110 fights ended with less hull. In the 30 piercing fights it triggered 20 times and both groups won all 30. No paired win finished faster. This tests one activation rule. Try a stronger version before expanding its role.
+
+## Tow drones and support ports (T216)
+
+The Scrapper tender starts with two drones firing three seconds apart. A third launches once, strictly below half hull. Each has two hull and cannot be replaced. Click a weapon, then a numbered drone. That volley cannot spill onto the tender. A win has a seeded 30% chance to offer one Ember, Needle or Shield tender port.
+
+Ember deals no direct damage. Its Overheat needs an exposed hull. Needle pierces shields. Shield tender restores a point to the first incomplete shield in installation order, without consuming its charge. It cannot bank points while all shields are full.
+
+## Support modules (T215)
+
+[Upgrade modules](../content/modules/upgrade-modules.md) apply across shared edges. A Field spacer increases the maximum without changing opening points. Fast fuse triggers on the first loss of a shield’s last point, including a Pressure Valve drain. Charge bonuses stop at a full point and respect the normal restoration conditions.
+
+Vector vanes count active drives only, including fuel and passive thrusters. Apply the ship-wide vane limit before the overall evasion cap. Copper braid reduces energy costs without changing cycle lengths. Slipstream coil links a powered thruster and rechargeable shield touching the same coil. Multiple shots or duplicate coils cannot charge a shield twice during its cooldown.
+
+## Overdrive core and Flywheel barrier (T217)
+
+The [Overdrive core](../content/modules/reactors.md#overdrive-core) counts fixed steps in which it actually produces energy. Each core keeps a separate counter. Full storage with no demand, no fuel left to burn or zero output pauses the counter. Even partial production counts. The cost goes straight to the hull, can end the fight and resets with the next battle. The countdown above the reactor shows remaining production time.
+
+The [Flywheel barrier](../content/modules/shields.md#flywheel-barrier) opens empty and takes no power. Use the weapon’s base cooldown at its current refit before temporary effects, ship mods or adjacent boosters. Each qualifying volley restores points after it fires, even on a miss, once per gun regardless of projectile count. No ammo means no volley. Each barrier caps independently. Decay runs from battle start, including when empty or stunned. On the same step, decay happens before player volleys and enemy fire comes last. A stunned barrier misses the gain. The bar shows current points and the text counts down to the next loss.
+
+See the [paired comparison](shield-study.md#slow-volleys-and-reactor-wear-t217) and [refit catalogue](../content/upgrades.md).
+
+## Fight reward choices (T218)
+
+T218 owner revision pending. Remove the older reward and the text above “Choose one bonus or skip”. The following describes the current build.
+
+After a beta victory outside a station, keep the enemy’s listed payout, including its usual supplies, subject to cargo space. Exit Interview still replaces the base credits only when its marked module fits. Then take one of three different bonuses or skip. The seed fixes the choices at battle start. No reward for escape, a draw or defeat.
+
+Credits are always available. The other slots draw from patching missing hull, fuel and ammo. Higher challenge raises the amounts. An elite always replaces one slot with a module or ship mod. The Scrapper tender retains its existing chance of a drone module. Modules travel packed until the next stop, even if the grid is full. Crates must fit in full after guaranteed loot. Decline supplies or open Ship to free space, then try again.
+
+A station clear leads straight to the stronger three-way act reward, now skippable, without a second payout screen. Paying for passage still counts as a clear. The final station ends the run.
+
+## Playback controls (T239, T242)
+
+Space starts, pauses or resumes. Click Speed to cycle 1×, 2× and 4× or press the corresponding number key. Changing speed leaves pause and the combat step size alone.

@@ -3,7 +3,7 @@ id: T136
 title: Plan a visual polish pass and new fighter silhouette
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [P04]
 version: beta
 ---

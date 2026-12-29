@@ -41,7 +41,7 @@ export const enemies: NonEmpty<Enemy> = [
     note: "Paired pulses. Each hull hit drains 3 stored energy per reactor.",
     challenge: 1,
     hull: 12,
-    shields: { capacity: 2, restoreSeconds: 10 },
+    shields: { capacity: 2, restoreSeconds: 5 },
     drawing: [
       "..##..",
       ".####.",
@@ -91,7 +91,7 @@ export const enemies: NonEmpty<Enemy> = [
     belowHalf: { weapon: "Twin autogun", cooldownSeconds: 4 },
     challenge: 2,
     hull: 24,
-    shields: { capacity: 3, restoreSeconds: 8 },
+    shields: { capacity: 3, restoreSeconds: 4 },
     drawing: [
       "......##",
       "...#####",
@@ -127,7 +127,7 @@ export const enemies: NonEmpty<Enemy> = [
     note: "Firing drops the shield and exposes the core for 3s.",
     challenge: 2,
     hull: 16,
-    shields: { capacity: 6, restoreSeconds: 5 },
+    shields: { capacity: 6, restoreSeconds: 3 },
     drawing: [
       ".####",
       "#####",
@@ -167,7 +167,7 @@ export const enemies: NonEmpty<Enemy> = [
     name: "Pyre carrier",
     challenge: 3,
     hull: 30,
-    shields: { capacity: 3, restoreSeconds: 8 },
+    shields: { capacity: 3, restoreSeconds: 4 },
     belowHalf: { weapon: "Firebomb launcher", shots: 2 },
     note: "Below half hull it fires two firebombs at once.",
     drawing: [
@@ -189,7 +189,7 @@ export const dreadnought: Enemy = {
   name: "Dreadnought",
   challenge: 3,
   hull: 44,
-  shields: { capacity: 5, restoreSeconds: 4 },
+  shields: { capacity: 5, restoreSeconds: 3 },
   drawing: [
     "......####.",
     "...########",
@@ -207,4 +207,17 @@ export const dreadnought: Enemy = {
     overheat: 2, selfHeat: 1, openingSeconds: 2,
   },
   rewards: { credits: 0, fuel: 0 },
+};
+
+/** Beta only. The first pair is already airborne, with a third in reserve. */
+export const scrapperTender: Enemy = {
+  id: "scrapper-tender", name: "Scrapper tender", challenge: 2, hull: 26,
+  drawing: ["...###..", ".######.", "WW######", ".######.", "...###.."],
+  weapons: [3, 0, 0].map((charge, i) => ({
+    name: "Tow drone " + (i + 1), cooldownSeconds: 6, damage: 1, shots: 1,
+    launch: { units: 0, seconds: 4, deployed: i < 2, reserve: i === 2, charge },
+  })),
+  note: "Two tow drones. A third launches below half hull. Aim a weapon at a drone to disable it.",
+  rewards: { credits: 10, fuel: 8, offer: { kind: "module", choices: 1, chance: 0.3,
+    ids: ["ember-drone-port", "needle-drone-port", "shield-tender-port"] } },
 };

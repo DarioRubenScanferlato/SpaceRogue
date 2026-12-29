@@ -25,7 +25,7 @@ import { buildShip, jumpCost, type Module, type Ship } from "./ship";
 const costs: Record<string, number> = {
   "pulse-laser": 3, "ion-cannon": 4, "rail-driver": 5, "twin-pulse": 4, "disruptor": 3, "needle-laser": 1,
   "siege-lance": 9, "plasma-thrower": 3, "ward-hammer": 4, "flash-boiler": 5, "cascade-beam": 3,
-  "deflector-screen": 2, "heavy-screen": 2, "flicker-screen": 2, "pip-screen": 2, "bastion-lattice": 2,
+  "heavy-screen": 2, "flicker-screen": 2, "pip-screen": 2, "bastion-lattice": 2,
   "mirror-veil": 2, "siphon-screen": 3, "hardened-screen": 2,
   "vector-jets": 0.3, "combat-thrusters": 0.7, "feint-jets": 0.3, "micro-jets": 0.3,
   "targeting-array": 0.8, "damage-control": 0.2, "repair-gantry": 3, "ammo-fabricator": 3,
@@ -94,6 +94,10 @@ function withPoints(state: BattleState, total: number): BattleState {
   });
   return { ...state, shields };
 }
+/** Isolate hit effects from the time needed to charge up before the hit. */
+function charged(state: BattleState) {
+  return { ...withPoints(state, Infinity), enemy: { ...state.enemy, shieldPoints: state.enemy.shields?.capacity ?? 0 } };
+}
 const reactor = (state: BattleState) => state.reactors[0]!;
 
 describe("a battle's start", () => {
@@ -114,7 +118,7 @@ describe("a battle's start", () => {
     ship.installed[0]!.upgrades = 1;
     ship.items.push({ uid: 9, item: port.items.find(({ id }) => id === "overclocked-coils")! });
     const state = start(ship);
-    expect(reactor(state)).toMatchObject({ energyPerSecond: 4, energyCap: 14 });
+    expect(reactor(state)).toMatchObject({ energyPerSecond: 3.5, energyCap: 14 });
     expect(weapon(state)).toMatchObject({ cooldownSteps: 24, energyPerShot: 4.8 });
   });
 });
@@ -251,7 +255,7 @@ describe("the port's weapons", () => {
   const firing = (ids: string[], enemy: Enemy, seconds: number, ammo = 0, change?: (ship: Ship) => void) => {
     const ship = shipWith(...ids);
     change?.(ship);
-    return run(start(ship, enemy, 40, ammo), seconds);
+    return run(charged(start(ship, enemy, 40, ammo)), seconds);
   };
 
   it("spend 1 ammo a shot and no energy with a Slug cannon", () => {
@@ -374,7 +378,7 @@ describe("the port's weapons", () => {
 
   it("never restore an Ablative shell", () => {
     const state = start(shipWith("fission-core", "ablative-shell"), idle);
-    expect(shieldPoints(state)).toBe(6);
+    expect(shieldPoints(state)).toBe(4);
     expect(shieldPoints(run(withPoints(state, 0), 60).state)).toBe(0);
   });
 
@@ -382,7 +386,7 @@ describe("the port's weapons", () => {
     const state = start(shipWith("fission-core", "idle-charge-screen"), idle);
     const empty = withPoints(state, 0);
     const full = { ...empty, reactors: [{ ...reactor(empty), energy: reactor(empty).energyCap }] };
-    expect(shieldPoints(run(full, 5).state)).toBe(1);
+    expect(shieldPoints(run(full, 2).state)).toBe(1);
     const drained = { ...empty, fuel: 0, reactors: [{ ...reactor(empty), energy: 0 }] };
     expect(shieldPoints(run(drained, 30).state)).toBe(0);
   });
@@ -392,7 +396,7 @@ describe("the port's weapons", () => {
       const state = start(shipWith("fission-core", "fuel-fed-barrier"), idle, fuel);
       // Nothing else draws, so only the barrier's fuel is spent once the store is full.
       const full = { ...withPoints(state, 0), reactors: [{ ...reactor(state), energy: reactor(state).energyCap }] };
-      const { state: end } = run(full, 12);
+      const { state: end } = run(full, 8);
       return [shieldPoints(end), fuel - end.fuel];
     };
     expect(after(10)).toEqual([2, 1]);
@@ -538,37 +542,46 @@ describe("shields", () => {
     return { ...withPoints(state, 1), reactors: [{ ...reactor(state), energy: stored }] };
   };
 
-  it("start full, with energy set aside once the weapons have theirs", () => {
+  it("start empty, with energy set aside once the weapons have theirs", () => {
     const state = start(shielded());
-    expect(shieldPoints(state)).toBe(2);
+    expect(shieldPoints(state)).toBe(0);
     expect(weapon(state).allocation).toBe(1);
-    expect(shield(state)).toMatchObject({ allocation: 0.5, charge: 0 });
+    expect(shield(state)).toMatchObject({ allocation: 1, charge: 0 });
+  });
+
+  it("fills the first point in six seconds at half power and preserves progress while off", () => {
+    const half = allocate(start(shielded(), idle), 3, 0.5);
+    const paused = allocate(run(half, 5.9).state, 3, 0);
+    const held = run(paused, 2).state;
+    expect(shieldPoints(held)).toBe(0);
+    expect(shield(held).charge).toBeCloseTo(2.95);
+    expect(shieldPoints(run(allocate(held, 3, 0.5), 0.1).state)).toBe(1);
   });
 
   it("take a hit first, and pass the rest of a larger one to the hull", () => {
-    const after = run(start(shielded(), hit(5)), 1);
+    const after = run(charged(start(shielded(), hit(5))), 1);
     expect(shieldPoints(after.state)).toBe(0);
     expect(after.state.hull).toBe(17);
     expect(after.events).toContainEqual(expect.objectContaining({ by: "enemy", damage: 5, absorbed: 2 }));
   });
 
   it("leave the hull alone when a hit is exactly their size", () => {
-    const after = run(start(shielded(), hit(2)), 1).state;
+    const after = run(charged(start(shielded(), hit(2))), 1).state;
     expect([shieldPoints(after), after.hull]).toEqual([0, 20]);
   });
 
   it("restore a point after its cooldown with exactly enough energy", () => {
-    expect(shieldPoints(run(damaged(2, 0), 9.9).state)).toBe(1);
-    const after = run(damaged(2, 0), 10).state;
+    expect(shieldPoints(run(damaged(3, 0), 2.9).state)).toBe(1);
+    const after = run(damaged(3, 0), 3).state;
     expect(shieldPoints(after)).toBe(2);
     expect(shield(after).charge).toBe(0);
     expect(reactor(after).energy).toBeCloseTo(0);
   });
 
   it("don't restore with less than a point's energy", () => {
-    const after = run(damaged(1.99, 0), 60).state;
+    const after = run(damaged(2.99, 0), 60).state;
     expect(shieldPoints(after)).toBe(1);
-    expect(shield(after).charge).toBeCloseTo(1.99);
+    expect(shield(after).charge).toBeCloseTo(2.99);
   });
 
   it("draw nothing while full or switched off", () => {
@@ -580,22 +593,22 @@ describe("shields", () => {
 
   it("keep their own points, and only the one with points missing charges", () => {
     const state = allocate(start(shipWith("fission-core", "deflector-screen", "deflector-screen"), idle), 2, 0.5);
-    expect(shieldPoints(state)).toBe(4);
-    const oneMissing = run(withPoints(state, 3), 5).state;
+    expect(maxShield(state)).toBe(4);
+    const oneMissing = run(withPoints(state, 3), 2).state;
     expect(oneMissing.shields.map(({ charge }) => charge > 0)).toEqual([false, true]);
-    const twoMissing = run(withPoints(state, 2), 10).state;
+    const twoMissing = run(withPoints(state, 2), 4).state;
     expect(twoMissing.shields.map(({ points }) => points)).toEqual([2, 1]);
   });
 
-  it("are drained in the order they were installed", () => {
-    const after = run(start(shipWith("fission-core", "deflector-screen", "deflector-screen"), hit(3)), 1).state;
+  it("pass excess damage to the next active shield in seeded order", () => {
+    const after = run(charged(start(shipWith("fission-core", "deflector-screen", "deflector-screen"), hit(3))), 1).state;
     expect([after.shields.map(({ points }) => points), after.hull]).toEqual([[0, 1], 20]);
   });
 
   it("hold one more point when upgraded", () => {
     const ship = shielded();
     ship.installed.find(({ module }) => module.type === "shield")!.upgrades = 1;
-    expect(shieldPoints(start(ship))).toBe(3);
+    expect(maxShield(start(ship))).toBe(3);
   });
 
   it("can use stored energy for a shield even when weapons take all generation", () => {
@@ -658,7 +671,7 @@ describe("thrusters", () => {
   it("dodge more when upgraded", () => {
     const ship = nimble();
     ship.installed.find(({ module }) => module.type === "thrusters")!.upgrades = 1;
-    expect(drive(start(ship)).evasion).toBe(0.375);
+    expect(drive(start(ship)).evasion).toBe(0.36);
   });
 
   it("leave battles without them off the generator", () => {
@@ -713,14 +726,14 @@ describe("overheat", () => {
 
   it("doesn't catch while the target has a shield point after the shot", () => {
     const ship = shipWith("fission-core", "pulse-laser", "deflector-screen");
-    const state = afterOneShot(start(ship, once({ damage: 1, overheat: 1 })));
+    const state = afterOneShot(charged(start(ship, once({ damage: 1, overheat: 1 }))));
     expect(shieldPoints(state)).toBe(1);
     expect(state.heat).toBe(0);
   });
 
   it("catches from the shot that takes the last shield point, and then ignores shields", () => {
     const ship = shipWith("fission-core", "pulse-laser", "deflector-screen");
-    const state = afterOneShot(start(ship, once({ damage: 2, overheat: 1 })));
+    const state = afterOneShot(charged(start(ship, once({ damage: 2, overheat: 1 }))));
     expect(state.heat).toBe(1);
     const after = run(withPoints(state, 2), 6);
     expect(shieldPoints(after.state)).toBe(2);
@@ -757,7 +770,7 @@ describe("plating", () => {
   });
 
   it("applies to what gets past the shields, and not to what they take", () => {
-    const state = start(laserShip(), { ...plated, shields: { capacity: 2, restoreSeconds: 100 } });
+    const state = charged(start(laserShip(), { ...plated, shields: { capacity: 2, restoreSeconds: 100 } }));
     const after = run(state, 3);
     // 3 damage: 2 to the shields, and the 1 that is left can't go below 1.
     expect(after.state.enemy.hull).toBe(99);
@@ -769,7 +782,7 @@ describe("piercing", () => {
   const screened = { ...idle, plating: 1, shields: { capacity: 2, restoreSeconds: 100 } };
 
   it("leaves shields untouched, and plating still applies", () => {
-    const state = start(laserShip(), screened);
+    const state = charged(start(laserShip(), screened));
     const after = run({ ...state, weapons: [{ ...weapon(state), piercing: true }] }, 3);
     expect(after.state.enemy.shieldPoints).toBe(2);
     expect(after.state.enemy.hull).toBe(98);
@@ -777,7 +790,7 @@ describe("piercing", () => {
 
   it("skips the player's shields", () => {
     const ship = shipWith("fission-core", "pulse-laser", "deflector-screen");
-    const after = run(start(ship, once({ damage: 2, piercing: true })), 1).state;
+    const after = run(charged(start(ship, once({ damage: 2, piercing: true }))), 1).state;
     expect(shieldPoints(after)).toBe(2);
     expect(after.hull).toBe(18);
   });
@@ -818,7 +831,7 @@ describe("a reactor's balance", () => {
 
   it("counts a shield only while it is restoring", () => {
     const state = start(shipWith("fission-core", "pulse-laser", "deflector-screen"));
-    expect(flow(state).users[1]!.rate).toBe(0);
+    expect(flow(withPoints(state, 2)).users[1]!.rate).toBe(0);
     expect(flow(withPoints(state, 1)).users[1]!.rate).toBeGreaterThan(0);
   });
 
@@ -868,7 +881,7 @@ describe("an Ammo magazine", () => {
 describe("shields with a rule of their own", () => {
   const from = (weapon: ReturnType<typeof gun> & { piercing?: boolean; breaker?: boolean }) => ({ ...dummy, weapons: [weapon] });
   const points = (state: BattleState) => state.shields.map((shield) => shield.points);
-  const firstShot = (ids: string[], enemy: Enemy) => run(start(shipWith("fission-core", ...ids), enemy), 1);
+  const firstShot = (ids: string[], enemy: Enemy) => run(charged(start(shipWith("fission-core", ...ids), enemy)), 1);
 
   it("make a Mirror veil hurt the attacker when it stops a whole shot, past shields and plating", () => {
     const armoured = { ...from(gun(2, 1)), plating: 5, shields: { capacity: 3, restoreSeconds: 100 } };
@@ -883,14 +896,14 @@ describe("shields with a rule of their own", () => {
   });
 
   it("win the battle when the mirrored damage is the last", () => {
-    const state = start(shipWith("fission-core", "mirror-veil"), { ...from(gun(1, 1, 2)), hull: 1 });
+    const state = charged(start(shipWith("fission-core", "mirror-veil"), { ...from(gun(1, 1, 2)), hull: 1 }));
     const after = run(state, 1);
     expect(after.state.outcome).toBe("won");
     expect(after.events.filter((event) => event.type === "shot" && event.by === "enemy")).toHaveLength(1);
   });
 
   it("pay a Siphon screen's energy back for each damage it stops, up to the store", () => {
-    const state = start(shipWith("fission-core", "siphon-screen"), from(gun(2, 1)));
+    const state = charged(start(shipWith("fission-core", "siphon-screen"), from(gun(2, 1))));
     const at = (energy: number) => run({ ...state, fuel: 0, reactors: [{ ...reactor(state), energy, fuelLeft: 0 }] }, 1).state;
     expect(reactor(at(1)).energy).toBeCloseTo(3);
     expect(reactor(at(reactor(state).energyCap - 1)).energy).toBeCloseTo(reactor(state).energyCap);
@@ -944,7 +957,7 @@ describe("sharing energy as a fight starts", () => {
 describe("a hit on several shields", () => {
   const two = () => shipWith("fission-core", "deflector-screen", "deflector-screen");
   const shooter: Enemy = { ...dummy, weapons: [gun(1, 1)] };
-  const hitOnce = (seed: number) => run(createBattle(two(), shooter, seed, { fuel: 40, ammo: 0 }), 1).state;
+  const hitOnce = (seed: number) => run(charged(createBattle(two(), shooter, seed, { fuel: 40, ammo: 0 })), 1).state;
 
   it("takes its damage from one of them, picked by the seed", () => {
     const points = Array.from({ length: 30 }, (_, seed) => hitOnce(seed).shields.map((shield) => shield.points).join());
@@ -965,7 +978,7 @@ describe("enemy attack patterns", () => {
     const hits = bare.events.filter(e => e.type === "shot" && e.by === "enemy");
     expect(hits.map(e => e.step)).toEqual([40, 60, 100]);
     const covered = shipWith("fission-core", "pulse-laser", "deflector-screen");
-    expect(run(start(covered, wisp), 4).state.reactors[0]!.energy)
+    expect(run(charged(start(covered, wisp)), 4).state.reactors[0]!.energy)
       .toBeCloseTo(run(start(laserShip(), wisp), 4).state.reactors[0]!.energy + 3);
   });
 
@@ -1047,6 +1060,85 @@ describe("battle items", () => {
     return ship;
   }
 
+  it("counts successful heat applications, never hits that leave shields up", () => {
+    const ship = equip(shipWith("fission-core", "plasma-thrower"), "slow-burn-gel");
+    const state = start(ship, idle);
+    expect(weapon(state).energyPerShot).toBe(4);
+    weapon(state).shots = 3;
+    weapon(state).charge = 4;
+    expect(stepBattle(state).state.enemy.heat).toBe(4);
+    state.enemy.shieldPoints = 2;
+    expect(stepBattle(state).state.enemy.heat).toBe(2);
+  });
+
+  it("charges a single harmonizer penalty across multiple reactors", () => {
+    const ship = shipWith("fission-core", "fission-core", "deflector-screen");
+    const before = powerUp(ship);
+    const after = powerUp(equip(ship, "field-harmonizer"));
+    const total = (p: typeof before) => p.reactors.reduce((a, r) => a + r.energyPerSecond, 0);
+    expect(total(after)).toBe(total(before) - 0.5);
+    expect(after.shields[0]!.cooldownSteps).toBe(Math.round(before.shields[0]!.cooldownSteps * 2 / 3));
+  });
+
+  it("lens costs half an energy per volley and never spills bonus damage onto hull", () => {
+    const state = start(equip(laserShip(), "focusing-lens"));
+    expect(weapon(state).energyPerShot).toBe(3.5);
+    weapon(state).charge = 3.5;
+    for (const [points, shields, hull] of [[5, 1, 100], [3, 0, 100], [1, 0, 98], [0, 0, 97]] as const) {
+      state.enemy.shieldPoints = points;
+      expect(stepBattle(state).state.enemy).toMatchObject({ shieldPoints: shields, hull });
+    }
+  });
+
+  it("micro-capacitors charge a one-cell weapon without draining storage", () => {
+    const ship = equip(shipWith("fission-core", "needle-laser"), "micro-capacitors");
+    const state = start(ship);
+    expect(state.maxHull).toBe(17);
+    weapon(state).allocation = 0;
+    const next = stepBattle(state).state;
+    expect(weapon(next).charge).toBeCloseTo(0.05);
+    expect(reactor(next).energy).toBeGreaterThanOrEqual(reactor(state).energy);
+    expect(weapon(state).charge).toBe(0);
+  });
+
+  it("extends timed debuffs by a quarter and loses two starting energy", () => {
+    const ship = equip(buildShip(design, [moduleById("fission-core"), betaRun.port.modules.find(m => m.id === "painter-laser")!]), "cold-trace");
+    const state = start(ship);
+    expect(reactor(state).energy).toBe(4);
+    weapon(state).charge = weapon(state).energyPerShot;
+    expect(stepBattle(state).state.enemy.vulnerableLeft).toBe(75);
+  });
+
+  it("charts increase Vulnerable only and still cancel Weak", () => {
+    const state = start(equip(laserShip(), "weak-point-charts"));
+    weapon(state).damage = 4;
+    weapon(state).charge = 3;
+    state.enemy.vulnerableLeft = 3;
+    expect(stepBattle(state).state.enemy.hull).toBe(94);
+    state.weakLeft = 3;
+    expect(stepBattle(state).state.enemy.hull).toBe(96);
+  });
+
+  it("reclaims one stack on the fifth second when a whole energy fits", () => {
+    const state = start(equip(laserShip(), "heat-reclamator"), idle, 0);
+    state.step = 49;
+    state.heat = 2;
+    state.heatWait = 5;
+    weapon(state).allocation = 0;
+    reactor(state).energy = 0;
+    const next = stepBattle(state).state;
+    expect([next.heat, reactor(next).energy]).toEqual([1, 1]);
+    reactor(state).energy = reactor(state).energyCap;
+    expect(stepBattle(state).state.heat).toBe(2);
+  });
+
+  it("ballast uses whole tens of cargo and caps the bonus at five", () => {
+    const ship = equip(shipWith("fission-core", "cargo-pod", "pulse-laser"), "ballast-capacitors");
+    const initial = (fuel: number) => reactor(start(ship, idle, fuel)).energy;
+    // The capacitor itself is one unit of cargo.
+    expect([initial(8), initial(9), initial(10), initial(60)]).toEqual([6, 7, 7, Math.min(11, reactor(start(ship)).energyCap)]);
+  });
+
   it("Plating weave charges each jump and stops one per hit, with a one-damage floor", () => {
     const ship = equip(laserShip(), "plating-weave");
     expect(jumpCost(ship, 2)).toBe(3);
@@ -1104,7 +1196,7 @@ describe("Slow", () => {
   });
 
   it("replays the same random target and includes shield restoration", () => {
-    const initial = start(laserShip(), { ...dummy, shields: { capacity: 5, restoreSeconds: 1 }, weapons: [gun(1, 8)] });
+    const initial = charged(start(laserShip(), { ...dummy, shields: { capacity: 5, restoreSeconds: 1 }, weapons: [gun(1, 8)] }));
     Object.assign(initial.weapons[0]!, { charge: 3, slow: { seconds: 1, target: "random" } });
     const first = stepBattle(initial).state;
     expect(stepBattle(initial).state).toEqual(first);
@@ -1316,7 +1408,7 @@ describe("beta status modules", () => {
   });
 
   it("make the attacker Weak when the Damper screen absorbs", () => {
-    const state = start(ship("damper-screen"), { ...dummy, weapons: [gun(1, 0.1)] });
+    const state = charged(start(ship("damper-screen"), { ...dummy, weapons: [gun(1, 0.1)] }));
     expect(stepBattle(state).state.enemy.weakLeft).toBe(20);
   });
 
@@ -1344,21 +1436,21 @@ describe("overclock", () => {
 
   it("restores twice as fast for twice the energy, and every third point costs 1 hull", () => {
     const fast = toggle(emptied(), true);
-    expect(fast.shields[0]).toMatchObject({ cooldownSteps: 40, energyPerShot: 8, allocation: 2 });
-    const two = run(fast, 8).state;
+    expect(fast.shields[0]).toMatchObject({ cooldownSteps: 20, energyPerShot: 4, allocation: 2 });
+    const two = run(fast, 4).state;
     expect([two.shields[0]!.points, two.hull]).toEqual([2, fast.hull]);
-    const three = run(two, 4).state;
+    const three = run(two, 2).state;
     expect([three.shields[0]!.points, three.hull]).toEqual([3, fast.hull - 1]);
   });
 
   it("switches at the next charge cycle and keeps the count", () => {
     const charging = run(emptied(), 2).state;
     const waiting = toggle(charging, true);
-    expect(waiting.shields[0]).toMatchObject({ cooldownSteps: 80, overclock: { on: false, pending: true } });
+    expect(waiting.shields[0]).toMatchObject({ cooldownSteps: 40, overclock: { on: false, pending: true } });
     expect(toggle(waiting, false).shields[0]!.overclock!.pending).toBeUndefined();
-    const switched = run(waiting, 6).state;
-    expect(switched.shields[0]).toMatchObject({ points: 1, cooldownSteps: 40, overclock: { on: true, points: 0 } });
-    const counted = run(switched, 4).state;
+    const switched = run(waiting, 2).state;
+    expect(switched.shields[0]).toMatchObject({ points: 1, cooldownSteps: 20, overclock: { on: true, points: 0 } });
+    const counted = run(switched, 2).state;
     expect(toggle(toggle(counted, false), true).shields[0]!.overclock!.points).toBe(1);
   });
 
@@ -1366,10 +1458,166 @@ describe("overclock", () => {
     const state = toggle(emptied(), true);
     state.hull = 1;
     state.shields[0]!.overclock!.points = 2;
-    expect(run(state, 4).state.outcome).toBe("lost");
+    expect(run(state, 2).state.outcome).toBe("lost");
   });
 
   it("is refused on a module without it", () => {
     expect(() => toggle(start(shipWith("fission-core", "deflector-screen")), true)).toThrow("no overclock");
+  });
+});
+
+describe("cold starts on both sides (T203)", () => {
+  it("only starts disposable protection full and leaves the emergency trigger armed", () => {
+    for (const module of betaRun.port.modules) {
+      if (module.type !== "shield") continue;
+      const b = start(buildShip(design, [startingModules.reactors[0], module]), idle);
+      expect(b.shields[0], module.name).toMatchObject({
+        points: module.id === "ablative-shell" ? module.capacity : 0, charge: 0,
+      });
+    }
+  });
+
+  it("splits limited enemy power between gun and shield and stops spending on a full shield", () => {
+    const b = start(laserShip(), { ...idle, shields: { capacity: 1, restoreSeconds: 2 } });
+    expect(b.enemy.shieldPoints).toBe(0);
+    b.enemy.reactor.energy = 0;
+    b.enemy.reactor.energyPerSecond = 1;
+    b.enemy.weapons[0]!.cooldownSteps = 30;
+    expect(enemyShotSeconds(b.enemy, b.enemy.weapons[0]!)).toBe(5);
+    const half = run(b, 2).state;
+    expect(half.enemy.shieldCharge).toBeCloseTo(10);
+    expect(half.enemy.weapons[0]!.charge).toBeCloseTo(10);
+    const full = run(half, 2).state;
+    expect(full.enemy.shieldPoints).toBe(1);
+    expect(run(full, 1).events).toContainEqual(expect.objectContaining({ type: "shot", by: "enemy", step: 50 }));
+  });
+});
+
+describe("Overdrive core and Flywheel barrier", () => {
+  const part = (id: string) => betaRun.port.modules.find(m => m.id === id)!;
+  const core = part("overdrive-core");
+  const barrier = part("flywheel-barrier");
+  const ion = moduleById("ion-cannon");
+  if (ion.type !== "weapon") throw Error("Ion cannon missing");
+
+  it("counts generation time, not stored energy, and charges direct hull damage each interval", () => {
+    const ship = buildShip(design, [core, ion, barrier]);
+    const initial = start(ship, idle);
+    const before = run(initial, 14.9).state;
+    expect(before.hull).toBe(20);
+    expect(before.reactors[0]!.wear?.remaining).toBe(1);
+    expect(initial.reactors[0]!.wear?.remaining).toBe(150);
+    const after = stepBattle(before).state;
+    expect(after.hull).toBe(19);
+    expect(after.shields[0]!.points).toBeGreaterThan(0);
+    expect(run(after, 15).state.hull).toBe(18);
+    expect(stepBattle({ ...before, hull: 1 }).state).toMatchObject({ hull: 0, outcome: "lost" });
+    expect(run(start(ship, idle, 0), 30).state.hull).toBe(20);
+  });
+
+  it("pauses while capped, resumes its partial interval and keeps reactors independent", () => {
+    const ship = buildShip(design, [core, core, ion]);
+    const initial = start(ship, idle);
+    const paused = applyBattleAction(initial, { type: "allocate", uid: 3, energyPerSecond: 0 });
+    const full = run(paused, 30).state;
+    expect(full.reactors.map(r => r.wear?.remaining)).toEqual([138, 138]);
+    const resumed = applyBattleAction(full, { type: "allocate", uid: 3, energyPerSecond: 0.5 });
+    expect(run(resumed, 13.7).state.hull).toBe(20);
+    expect(run(resumed, 13.8).state.hull).toBe(19);
+  });
+
+  it("grants points per actual volley, drains on the battle clock and skips dry guns", () => {
+    const gun = { ...ion, energyPerShot: 0, ammoPerShot: 1, shots: 3, damage: 1 };
+    const ship = buildShip(design, [core, gun, barrier]);
+    const initial = start(ship, idle, 40, 1);
+    expect(initial.shields[0]).toMatchObject({ points: 0, allocation: 0 });
+    expect(() => applyBattleAction(initial, { type: "allocate", uid: 3, energyPerSecond: 0.5 })).toThrow(/no energy/);
+    const fired = run(initial, 5).state;
+    expect(shieldPoints(fired)).toBe(2);
+    expect(shieldPoints(run(fired, 0.9).state)).toBe(2);
+    expect(shieldPoints(run(fired, 1).state)).toBe(1);
+    expect(shieldPoints(run(fired, 5).state)).toBe(0);
+    expect(shieldPoints(run(start(ship, idle, 40, 0), 5).state)).toBe(0);
+  });
+
+  it("rewards a missed volley, but skips a stunned barrier without shifting its decay clock", () => {
+    const ship = buildShip(design, [core, ion, barrier]);
+    const initial = start(ship, { ...idle, evasion: 1 });
+    const before = run(initial, 4.9).state;
+    const miss = stepBattle(before);
+    expect(miss.events).toContainEqual(expect.objectContaining({ missed: true }));
+    expect(shieldPoints(miss.state)).toBe(2);
+    const stunned = { ...before, shields: before.shields.map(s => ({ ...s, points: 1, stunLeft: 20 })) };
+    expect(shieldPoints(stepBattle(stunned).state)).toBe(1);
+    expect(shieldPoints(run(stunned, 1.1).state)).toBe(0);
+  });
+
+  it("uses base cooldown before mods, caps each copy and protects against same-step hits", () => {
+    const quick = { ...ion, cooldownSeconds: 4.9, energyPerShot: 0, ammoPerShot: 1 };
+    expect(shieldPoints(run(start(buildShip(design, [core, quick, barrier]), idle, 40, 5), 5).state)).toBe(0);
+    const accelerated = { ...buildShip(design, [core, ion, barrier]),
+      items: [{ uid: 4, item: port.items.find(i => i.id === "overclocked-coils")! }] };
+    const fast = start(accelerated, idle);
+    expect(fast.weapons[0]!.cooldownSteps).toBe(40);
+    expect(shieldPoints(run(fast, 4).state)).toBe(2);
+    const slow = { ...quick, cooldownSeconds: 6 };
+    const fleet = buildShip(design, [core, slow, slow, slow, barrier, barrier]);
+    const full = run(start(fleet, { ...idle, weapons: [gun(1, 6)] }, 40, 6), 6).state;
+    expect(full.shields.map(s => s.points).sort()).toEqual([3, 4]);
+    expect(full.hull).toBe(20);
+  });
+});
+
+describe("defensive power timing", () => {
+  function waiting(seconds: number) {
+    const initial = start(shipWith("fission-core", "pulse-laser", "deflector-screen", "vector-jets"), idle);
+    return run(allocate(allocate(initial, 3, 0), 4, 0), seconds).state;
+  }
+  const both = (state: BattleState) => allocate(allocate(state, 3, 1), 4, 0.5);
+
+  it("requires two full seconds at zero and ignores paused slider changes", () => {
+    const early = both(waiting(1.9));
+    const tapped = both(allocate(allocate(early, 3, 0), 4, 0));
+    const after = run(tapped, 1).state;
+    expect(after.shields[0]!.charge).toBeCloseTo(1);
+    expect(evasionOf(after)).toBeCloseTo(0.25);
+    expect(run(early, 1).state).toEqual(after);
+  });
+
+  it("triples paid charge and caps evasion for exactly twenty steps, then expires", () => {
+    const ready = waiting(2);
+    const first = run(both(ready), 1).state;
+    expect(shieldPoints(first)).toBe(1);
+    expect(evasionOf(first)).toBe(0.6);
+    const last = run(first, 1).state;
+    expect(shieldPoints(last)).toBe(2);
+    expect(evasionOf(last)).toBe(0.6);
+    expect(evasionOf(stepBattle(last).state)).toBe(0.25);
+    expect(run(both(JSON.parse(JSON.stringify(ready))), 2).state).toEqual(last);
+    expect(ready.shields[0]!.restSteps).toBe(20);
+  });
+
+  it("finishes a point on the impact step and leaves passive shields alone", () => {
+    const ship = shipWith("fission-core", "pulse-laser", "deflector-screen", "idle-charge-screen");
+    const initial = start(ship, { ...dummy, weapons: [gun(1, 3)] });
+    const primed = run(allocate(initial, 3, 0), 2).state;
+    expect(primed.shields[1]).not.toHaveProperty("restSteps");
+    const impact = run(allocate(primed, 3, 1), 1);
+    expect(impact.state.hull).toBe(initial.hull);
+    expect(impact.events).toContainEqual(expect.objectContaining({ by: "enemy", absorbed: 1 }));
+    expect(impact.state.shields[0]!.charge).toBe(0);
+  });
+
+  it("cannot dodge or recharge without supply, or resume a burst after cutting power", () => {
+    const ready = both(waiting(2));
+    const dry = { ...ready, fuel: 0, reactors: ready.reactors.map(r => ({ ...r, energy: 0, fuelLeft: 0 })) };
+    const after = stepBattle(dry).state;
+    expect(after.shields[0]!.charge).toBe(0);
+    expect(evasionOf(after)).toBe(0);
+    const active = stepBattle(ready).state;
+    const cut = stepBattle(allocate(allocate(active, 3, 0), 4, 0)).state;
+    const back = stepBattle(both(cut)).state;
+    expect(back.shields[0]!.charge).toBeCloseTo(0.4);
+    expect(evasionOf(back)).toBe(0.25);
   });
 });

@@ -4,6 +4,14 @@ Proposed weapons. [Modules](README.md) covers the fields and the mechanics these
 
 Five weapons are starting modules. The others are found or bought later. Starting energy weapons aim for 1 damage per second against unarmoured hull, including Overheat.
 
+## Plasma weapons (T156, T245)
+
+Planned for beta. A Plasma weapon stores the energy you give it until its own store is full. You decide when to fire. Release early to catch an exposed core, or wait for more charge and a harder hit. The energy stored at release determines damage. Each weapon adds its own effect.
+
+The existing Plasma thrower still fires automatically. Its name alone does not give it this mechanic.
+
+## Weapon comparison
+
 The first later weapons at a glance. Damage per second (DPS) is the average, before shields, evasion and plating.
 
 | Weapon | Kind | Damage × shots | Cooldown | DPS | Energy per second | Ammo per second | Cells | Cost |
@@ -20,6 +28,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: Small and quick-firing, but weak against plating. Ship space against energy.
 - Type: Weapon (energy)
@@ -32,6 +41,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The middle weapon in size and damage per hit. Ship space against energy.
 - Type: Weapon (energy)
@@ -44,6 +54,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The biggest hits, but the longest shape. Big hits ignore most plating but waste damage on nearly dead targets. Ship space against energy.
 - Type: Weapon (energy)
@@ -56,6 +67,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 24 credits
 - Trade-off: More damage than any starting weapon and a bonus shot when energy is full, but the highest energy drain of any weapon here, which the reactor pays for in fuel.
 - Type: Weapon (energy, multicast, conditional)
@@ -69,6 +81,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 28 credits
 - Trade-off: High damage and no energy, but every shot costs ammo, which costs credits and takes cargo space that fuel could use.
 - Type: Weapon (kinetic, conditional)
@@ -82,6 +95,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 24 credits
 - Trade-off: Strong against unshielded targets and good for per-shot bonuses, but weak against plating and shields, and it uses ammo from cargo.
 - Type: Weapon (kinetic, multicast, conditional)
@@ -95,6 +109,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 24 credits
 - Trade-off: Shields can block the delayed half of the damage from an isolated shot.
 - Type: Weapon (energy, Overheat)
@@ -108,6 +123,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Goes straight through shields, but no better than a starting weapon against an unshielded target, and it uses ammo from cargo.
 - Type: Weapon (kinetic, piercing)
@@ -121,6 +137,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Strips shields fast, but is only a starting-grade weapon against hull, so it is worth its energy and cells only against shielded enemies.
 - Type: Weapon (energy, breaker)
@@ -134,6 +151,7 @@ The first later weapons at a glance. Damage per second (DPS) is the average, bef
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Gets stronger the longer it fires without a break, so it rewards keeping energy for it; cutting its power to feed a shield or thruster resets it. It also takes 4 cells.
 - Type: Weapon (energy, ramp)
@@ -151,6 +169,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 30 credits
 - Trade-off: Hits as hard as your shields are full, so it needs shield cells and the energy to restore them, which the reactor pays for in fuel.
 - Type: Weapon (energy, conditional)
@@ -165,6 +184,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 18 credits
 - Trade-off: Fits a spare cell and ignores plating's worst, but each shot is tiny: credits and energy for little damage unless other modules boost it.
 - Type: Weapon (energy)
@@ -179,6 +199,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 32 credits
 - Trade-off: The biggest single hit, but it takes 5 cells, waits 9 seconds, and wastes damage on a nearly dead enemy.
 - Type: Weapon (energy)
@@ -193,6 +214,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Version: Beta
 - Cost: 24 credits
 - Trade-off: Slows the enemy's weapons, but does little damage and every shot costs ammo and the cargo space it takes.
@@ -208,6 +230,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 28 credits
 - Trade-off: Stops an enemy weapon for a moment, but deals almost no damage for its energy and 3 cells.
@@ -223,6 +246,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 26 credits
 - Trade-off: Starves the enemy's reactor, so it saves hull in a long fight, at a low damage for its cells and energy.
@@ -238,6 +262,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Version: Beta
 - Cost: 22 credits
 - Trade-off: Makes every other hit count for more, but is nearly useless as the only weapon: energy and cells that only pay off beside damage.
@@ -253,6 +278,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 28 credits
 - Trade-off: Strong on a target with Overheat and weak otherwise, so it needs a second Overheat module's cells and energy.
 - Type: Weapon (energy, conditional)
@@ -269,6 +295,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold. Starting weapon.
 - Trade-off: Deals most of its damage after a delay. A shield can prevent Overheat, so pairing it with a shield breaker costs grid space and power.
 - Type: Weapon (energy, Overheat)
@@ -282,6 +309,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold. Starting weapon.
 - Trade-off: Saves grid space for a second weapon. Plating reduces each hit separately, so a fight against armour can cost extra fuel and hull.
 - Type: Weapon (energy, multicast)
@@ -295,6 +323,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Rare
 - Cost: 28 credits
 - Trade-off: Spend stored energy and take Overheat to fire before a dangerous volley. With no other heat sources, a single stack wears off before the next shot.
 - Type: Weapon (energy)
@@ -310,6 +339,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Cash out heat for an immediate knockout or leave the gun unpowered to let a large stack burn. A shield can absorb the whole cash-out.
 - Type: Weapon (energy)
@@ -324,6 +354,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Leave cargo room by carrying one round for a burst or buy more ammo for sustained fire. A faster gun can spend that last round first.
 - Type: Weapon (kinetic)
@@ -338,6 +369,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Rare
 - Cost: 29 credits
 - Trade-off: Split reactor output between this gun and shields. Against slow artillery, waiting for another hit can cost more hull than the bonus saves.
 - Type: Weapon (energy)
@@ -352,6 +384,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Uncommon
 - Cost: 23 credits
 - Trade-off: Time a low-cost volley against a nearly empty shield. Plating blunts both hits and a larger gun may break the shield first.
 - Type: Weapon (energy)
@@ -359,5 +392,121 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Shape: `##` (2 cells)
 - Archetype: Rapid fire
 - Stats: Two hits of 1 every 2 seconds for 4 energy. If the first hit removes the last shield point, the second deals 4 instead. Resolve evasion separately.
+
+> **Owner comment:** _none yet_
+
+## Review batch 05
+
+### Clearway gun
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Common
+- Cost: 18 credits
+- Trade-off: Leave a cell vacant to divert energy to shields. A full grid needs twice the power per shot.
+- Type: Weapon
+- Tier: Later
+- Shape: `##`
+- Archetype: Ammo
+- Stats: Deals 3 damage every 3 seconds for 4 energy and 1 ammo. Costs only 2 energy if the first cell beyond either short end is an empty deck cell.
+
+> **Owner comment:** _none yet_
+
+### Crossdeck rifle
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Rare
+- Cost: 36 credits
+- Trade-off: Spend a gap and ammo for burst damage. Filling the gap conserves ammunition for another weapon.
+- Type: Weapon
+- Tier: Later
+- Shape: `# / #`
+- Archetype: Heavy hitter
+- Stats: Deals 5 damage every 5 seconds for 9 energy. If a separate installed weapon sits across exactly one empty cell in line with either end, fire a second hit for 3 damage and 1 ammo. Skip that hit if empty.
+
+> **Owner comment:** _none yet_
+
+### Negative space
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Unique
+- Cost: Reward only
+- Trade-off: Leave a connected channel unbuilt for a heavy strike or fill it with shields and storage. The energy bill stays the same.
+- Type: Weapon
+- Tier: Later
+- Shape: `## / #.`
+- Archetype: Large frame
+- Stats: Every 6 seconds spend 10 energy to deal 4 damage. If the missing corner is an empty deck cell, flood outward through edge-connected empty cells. Each cell including the corner adds 1 damage, up to 6 extra. Outside space never counts.
+
+> **Owner comment:** _none yet_
+
+## Review batch 07
+
+### Hot riveter
+
+- Status: Proposed
+- Review: Rejected
+- Rating: 1
+- Batch: 07
+- Rarity: Common
+- Cost: 16 credits
+- Trade-off: A spare cell buys a small gun. A scarce reactor edge buys a fire starter for the same power.
+- Type: Weapon
+- Tier: Later
+- Shape: `#` (1 cell)
+- Stats: Deals 2 damage every 3 s for 3 energy. Touch a reactor to add 2 Overheat.
+
+> **Owner comment:** _none yet_
+
+### Broadside
+
+- Status: Proposed
+- Review: Approved
+- Rating: 2
+- Batch: 07
+- Rarity: Rare
+- Cost: 28 credits
+- Trade-off: Line up guns to save ammo, or break the row to fit a larger reactor.
+- Type: Weapon
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Fires one 3-damage shell every 4 s for 1 ammo. Fire one extra shell at no cost per other weapon sharing a row with it.
+
+> **Owner comment:** _none yet_
+
+### Backdraft
+
+- Status: Proposed
+- Review: Approved
+- Rating: 3
+- Batch: 07
+- Rarity: Legendary
+- Cost: 38 credits
+- Trade-off: Make space for exhaust beside the cannon to burn hull. Running the thruster for evasion competes for firing power.
+- Type: Weapon
+- Tier: Later
+- Shape: `###` (3 cells)
+- Stats: Deals 6 damage every 5 s for 10 energy. Touch a thruster to add 4 Overheat.
+
+> **Owner comment:** _none yet_
+
+### Last gun
+
+- Status: Proposed
+- Review: Approved
+- Rating: 5
+- Batch: 07
+- Rarity: Unique
+- Cost: 52 credits
+- Trade-off: Clear four cells and pack your other guns for a heavy shot. Packed guns take cargo and a stun silences the entire ship.
+- Type: Weapon
+- Tier: Later
+- Shape: `## / ##` (4 cells)
+- Stats: Deals 8 damage every 6 s for 15 energy. Double the damage if this is the only weapon on the deck.
 
 > **Owner comment:** _none yet_

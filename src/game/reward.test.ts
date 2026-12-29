@@ -39,6 +39,22 @@ function won(fuel: number, enemy: Enemy = skiff): { state: RunState; config: Run
 const dump = (state: RunState, what: string, units: number) => applyAction(defaultRun, state, { type: "dump", what, units });
 
 describe("throwing cargo away after a win", () => {
+  it("removes an item only after winning and applies the hull change once", () => {
+    const { state, config } = won(10);
+    if (state.stage.name !== "battle") throw Error();
+    const item = config.port.items.find(i => i.id === "reinforced-ribs")!;
+    const stage = { ...state.stage, ship: { ...state.stage.ship, items: [{ uid: 9, item }] } };
+    const drop = { type: "dumpItem", uid: 9 } as const;
+    const battle = { ...stage.battle, hull: 6 };
+    const remove = (b: typeof battle) => applyAction(config, { ...state, stage: { ...stage, battle: b } }, drop);
+    expect(() => remove({ ...battle, outcome: undefined })).toThrow("after a win");
+    expect(() => remove({ ...battle, hull: 5 })).toThrow("hull would not survive");
+    const after = remove(battle);
+    expect(after.credits).toBe(state.credits);
+    expect(after.stage).toMatchObject({ ship: { items: [] }, battle: { hull: 1 } });
+    expect(applyAction(config, after, { type: "leaveBattle" }).stage).toMatchObject({ ship: { hull: 1 } });
+  });
+
   it("makes room for a reward, without counting as fuel burnt", () => {
     // 45 of 45: there is no room for the reward.
     const { state } = won(45);
@@ -97,4 +113,32 @@ describe("leaving a reward behind", () => {
       "cargo room",
     );
   });
+});
+
+it("reserves shared space for a mod after supplies, or allows declining the prize", () => {
+  const { config, state } = won(45);
+  if (state.stage.name !== "battle") throw Error();
+  const prize = { kind: "item", item: config.port.items.find(i => i.id === "overclocked-coils")! } as const;
+  const full = { ...state, stage: { ...state.stage, offer: [prize] } };
+  const leave = ["fuel", "ore"];
+  expect(battleReport(full).offer?.[0]?.reason).toMatch(/cargo/);
+  expect(() => applyAction(config, full, { type: "leaveBattle", take: 0, leave })).toThrow(/cargo/);
+  expect(applyAction(config, full, { type: "leaveBattle" }).stage).toMatchObject({ ship: { items: [] } });
+  const freed = dump(full, "fuel", 1);
+  expect(battleReport(freed).offer?.[0]?.reason).toMatch(/cargo/);
+  expect(battleReport(freed, leave).offer?.[0]?.reason).toBeUndefined();
+  const taken = applyAction(config, freed, { type: "leaveBattle", take: 0, leave });
+  expect(taken.stage).toMatchObject({ ship: { items: [{ item: prize.item }] } });
+});
+
+it("uses the remaining battle fuel when discarding a capacity mod after victory", () => {
+  const { config, state } = won(46);
+  if (state.stage.name !== "battle") throw Error();
+  const item = config.port.items.find(i => i.id === "cargo-netting")!;
+  const ship = { ...state.stage.ship, items: [{ uid: 9, item }] };
+  const full = { ...state, stage: { ...state.stage, ship } };
+  const drop = { type: "dumpItem", uid: 9 } as const;
+  expect(() => applyAction(config, full, drop)).toThrow(/cargo/i);
+  const after = applyAction(config, dump(full, "fuel", 1), drop);
+  expect(after.stage).toMatchObject({ ship: { items: [] }, battle: { fuel: 45 } });
 });

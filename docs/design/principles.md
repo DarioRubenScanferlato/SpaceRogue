@@ -4,7 +4,7 @@
 
 The player is rewarded for:
 
-- **Choices that work together.** Modules and items picked to synergise.
+- **Choices that work together.** Modules and ship mods picked to synergise.
 - **Managing resources and stats well.**
 - **Picking the right strategy in a battle.** Energy allocation now. Targeting comes in a later version.
 - **Picking the right route.**
@@ -25,3 +25,7 @@ Suggestions, not the owner's rules. Use them to test a proposal against the rule
 - Can bad luck be prepared for: a second source, a way round, or a cheaper option?
 
 How this shapes module content: [archetypes](archetypes.md).
+
+## Proposal feedback (T219, T220)
+
+Prefer bonuses the player can understand in one sentence and use in ordinary fights. The owner found the grid and ship mod batches too complicated and situational. Start with one visible condition and a clear payoff. For example, the owner suggested three cargo per empty cell anywhere on the deck. The original Rail freight cradle remains rejected.

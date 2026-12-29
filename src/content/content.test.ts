@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { maxAllocation, powerUp } from "../game/battle";
 import { baseModule, buildShip, moduleOnShip, cellsOf, fitModules, hasRoomFor, type Module } from "../game/ship";
 import { portModules } from "./modules";
-import { defaultRun } from "./run";
+import { betaRun, defaultRun } from "./run";
 
 const { startingModules, startingFuel, port } = defaultRun;
 
@@ -96,7 +96,7 @@ describe("energy a second", () => {
     const odd = all.flatMap((module) =>
       [0, 1, 2].flatMap((upgrades) => {
         const rate = draws(baseModule({ uid: 1, module, upgrades }));
-        return rate === undefined || Number.isInteger(rate * 2) ? [] : [`${module.name} +${upgrades}: ${rate}`];
+        return rate === undefined || Math.abs(rate * 2 - Math.round(rate * 2)) < 1e-9 ? [] : [`${module.name} +${upgrades}: ${rate}`];
       }),
     );
     expect(odd).toEqual([]);
@@ -112,4 +112,27 @@ describe("energy a second", () => {
       expect(halves, module.name).toBeCloseTo(Math.round(halves), 9);
     }
   });
+});
+
+it("gives every eligible beta module two distinct mechanical refits on the original footprint", () => {
+  const stock = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules];
+  for (const module of stock) {
+    const fixed = module.type === "booster" || module.type === "dronePort" || module.id === "sensor-mast";
+    let last = module;
+    for (const upgrades of [1, 2]) {
+      const current = baseModule({ module, uid: 1, upgrades });
+      if (fixed) {
+        expect(current).toBe(module);
+        continue;
+      }
+      expect(current, module.id).toMatchObject({ rank: upgrades, id: module.id, type: module.type, price: module.price, shape: module.shape });
+      expect(current.name, module.id).not.toBe(last.name);
+      expect({ ...current, rank: undefined, name: "" }, module.id).not.toEqual({ ...last, rank: undefined, name: "" });
+      if (current.type === "weapon" && module.type === "weapon") {
+        expect(current.energyPerShot / current.cooldownSeconds, current.name).toBeLessThanOrEqual(module.energyPerShot / module.cooldownSeconds + 1e-9);
+        expect({ ...current, rank: undefined, name: "", damage: 0 }).not.toEqual({ ...last, rank: undefined, name: "", damage: 0 });
+      }
+      last = current;
+    }
+  }
 });

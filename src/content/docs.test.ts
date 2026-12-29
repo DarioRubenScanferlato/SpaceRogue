@@ -1,12 +1,11 @@
 import { expect, it } from "vitest";
-import { baseModule, cellsOf, type Shape } from "../game/ship";
+import { baseModule, canUpgrade, cellsOf, type Shape } from "../game/ship";
 import type { EventChoice } from "../game/event";
-import { dreadnought, enemies } from "./enemies";
-import { events } from "./events";
+import { betaRun } from "./run";
+import { courierEvents, events } from "./events";
 import { startingModules } from "./modules";
-import { portShields } from "./modules/shields";
-import { portThrusters } from "./modules/thrusters";
-import { startingShips } from "./ships";
+import { describeEffect, moduleNotes, moduleStats } from "../scenes/stats";
+import { starterExamples, enemyExamples } from "./wikiFleet";
 
 // Writes the generated catalogues in docs/content from the content files.
 // `npm test` fails while they are out of date. `npm run docs` rewrites them.
@@ -19,6 +18,10 @@ function terms(choice: EventChoice): string {
     const odds = choice.outcomes.length > 1 ? `${outcome.weight}%: ` : "";
     const gains = outcome.effects.map(effect => {
       switch (effect.kind) {
+        case "module": return effect.pool === "weapon" ? "later weapon" : "later thruster, shield or utility";
+        case "tuning": return describeEffect(effect);
+        case "delivery": return `carry ${effect.space} crates for ${effect.payout} credits at the next shop`;
+        case "ammo": return `up to ${effect.amount} ammo`;
         case "fuel": case "credits": return `+${effect.amount} ${effect.kind}`;
         case "goods": return `+${effect.units} ${effect.good.name}`;
         case "repair": return `repair up to ${effect.hull} hull`;
@@ -30,7 +33,7 @@ function terms(choice: EventChoice): string {
     });
     return odds + (gains.join(", ") || "no change");
   });
-  return (price ? `Pay ${price}. ` : "") + results.join(". ");
+  return (choice.cargoRequired ? `Needs ${choice.cargoRequired} cargo. ` : "") + (price ? `Pay ${price}. ` : "") + results.join(". ");
 }
 
 const generatedNote = (source: string) =>
@@ -41,8 +44,8 @@ const inlineShape = (shape: Shape) => `\`${shape.join(" / ")}\``;
 const table = (header: string[], rows: (string | number)[][]) =>
   [header, header.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
-it("keeps docs/content/ships.md in step with src/content/ships.ts", async () => {
-  const ships = startingShips.map((design) =>
+it("keeps docs/content/ships.md in step with src/content/wikiFleet.ts", async () => {
+  const ships = starterExamples().map((design) =>
     [
       `## ${design.name}`,
       design.description,
@@ -51,9 +54,9 @@ it("keeps docs/content/ships.md in step with src/content/ships.ts", async () => 
     ].join("\n\n"),
   );
   const markdown = [
-    "# Starting ships and reference hulls",
-    generatedNote("src/content/ships.ts"),
-    "Every run generates three new hulls and their deck layouts. The five ships below are fixed benchmarks for historical simulations and are no longer starting options. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.",
+    "# Starting ships",
+    generatedNote("src/content/wikiFleet.ts"),
+    "Every run generates three new hulls and their deck layouts. These are the three beta offers for seed 1. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.",
     "In a grid, `#` is a cell a module can use and `.` is empty.",
     ...ships,
   ].join("\n\n");
@@ -111,13 +114,14 @@ it("keeps docs/content/starting-modules.md in step with src/content/modules.ts",
 });
 
 it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", async () => {
-  const entries = [...enemies, dreadnought].map((enemy) =>
+  const entries = enemyExamples().map(({ enemy, act }) =>
     [
       `## ${enemy.name}`,
       [
+        `- First appearance: Act ${act}`,
         `- Challenge rating: ${enemy.challenge} of 10`,
         `- Hull: ${enemy.hull}`,
-        `- Shields: ${enemy.shields ? `${enemy.shields.capacity} points, restores 1 every ${enemy.shields.restoreSeconds} s` : "none"}`,
+        `- Shields: ${enemy.shields ? `${enemy.shields.capacity} maximum, starts empty, restores 1 every ${enemy.shields.restoreSeconds} s at 1 energy/s` : "none"}`,
         ...(enemy.plating ? [`- Plating: ${enemy.plating}`] : []),
         ...(enemy.evasion ? [`- Evasion: ${round(enemy.evasion * 100)}%`] : []),
         ...(enemy.note ? [`- Behaviour: ${enemy.note}`] : []),
@@ -128,7 +132,11 @@ it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", 
           ...(enemy.rewards.ammo ? [`${enemy.rewards.ammo} ammo`] : []),
           ...(enemy.rewards.goods ?? []).map(({ good, units }) => `${units} ${good.name.toLowerCase()}`),
           ...(enemy.rewards.offer
-            ? [`one of ${enemy.rewards.offer.choices} ${enemy.rewards.offer.kind}(s), or nothing`]
+            ? enemy.rewards.offer.chance !== undefined
+              ? [`${enemy.rewards.offer.chance * 100}% chance of one of ${enemy.rewards.offer.ids?.join(", ")}`]
+              : enemy.rewards.offer.kind === "item"
+                ? [enemy.rewards.offer.choices === 1 ? "one optional ship mod" : `one of ${enemy.rewards.offer.choices} ship mods, or nothing`]
+                : [`one optional module`]
             : []),
         ].join(", ")}`,
       ].join("\n"),
@@ -147,14 +155,14 @@ it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", 
   const markdown = [
     "# Enemies in the game",
     generatedNote("src/content/enemies.ts"),
-    "Battle nodes draw from enemies of the appropriate rating. The final node always holds the Dreadnought. [Enemies](enemies.md) holds the proposals and your reviews.",
+    "Battle nodes draw from enemies of the appropriate rating. Each template shows its first available act and base stats. Seeded variants and later acts can change them. Ordinary victories also offer three choices including credits. Station guards do not pay ordinary rewards. A lane can end in a battle or a station. [Enemies](enemies.md) holds the proposals and your reviews.",
     ...entries,
   ].join("\n\n");
   await expect(`${markdown}\n`).toMatchFileSnapshot("../../docs/content/enemies-in-game.md");
 });
 
 it("keeps docs/content/events-in-game.md in step with src/content/events.ts", async () => {
-  const entries = events.map((event) =>
+  const entries = [...events, ...courierEvents].map((event) =>
     [
       `## ${event.name}`,
       event.situation,
@@ -174,23 +182,22 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-it("lists both upgrades of every available shield and thruster", async () => {
-  const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
-  const rows = [...portShields, ...portThrusters].map(module => [
+it("lists both forms of every upgradeable module", async () => {
+  const stock = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules];
+  const rows = stock.filter(canUpgrade).map(module => [
     module.name,
     ...[0, 1, 2].map(upgrades => {
       const current = baseModule({ module, uid: 1, upgrades });
-      if (current.type === "shield") return current.emergency?.points ?? current.capacity;
-      if (current.type !== "thrusters") throw Error("Expected thrusters");
-      const small = current.perSmallModule;
-      return small ? `${percent(small.evasion)} per one-cell module, max ${percent(small.max)}` : percent(current.evasion!);
+      const stats = moduleStats(current).filter(stat => stat.label !== "Grid cells").map(stat => stat.label + " " + stat.text);
+      if (current.type === "weapon") stats.push(current.energyPerShot ? `${current.energyPerShot} energy/volley` : `${current.ammoPerShot} ammo/volley`);
+      return [upgrades ? `**${current.name}**` : "", ...stats, moduleNotes(current)].filter(Boolean).join(" · ");
     }),
   ]);
   const markdown = [
-    "# Shield and thruster upgrades",
-    generatedNote("src/content/modules/ and src/game/ship.ts"),
-    "Each upgrade adds half the original bonus. Shield gains round up to whole points. Emergency bubble shows points on activation. Micro-jets count one-cell modules. Ship evasion stops at 60% even when the listed bonuses add up to more.",
-    table(["Module", "Base", "First upgrade", "Second upgrade"], rows),
+    "# Module upgrades",
+    generatedNote("src/content/modules/upgrades.ts"),
+    "Both steps keep the same footprint and sell price. Stats exclude neighbouring modules and ship mods. Evasion caps at 60%.",
+    table(["Module", "Stock", "First upgrade", "Second upgrade"], rows),
   ].join("\n\n");
   await expect(`${markdown}\n`).toMatchFileSnapshot("../../docs/content/upgrades.md");
 });

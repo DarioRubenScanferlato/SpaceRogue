@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isAllowed, listFiles, readPicture, saveFile } from "./files";
 import { historyRef, lockReason } from "./git";
-import { depths, needsPlaying, newDoc, ownerQueue, readTracker, respond, section, setBody, setMeta, setSection, shownStatus, type SourceFile } from "./shared/task";
+import { depths, needsPlaying, newDoc, ownerQueue, readyBuilds, readTracker, respond, section, setBody, setMeta, setSection, shownStatus, type SourceFile } from "./shared/task";
 import { parseEntries, setComment, setRating, setReview } from "./shared/wiki";
 
 const page = `# Things
@@ -87,6 +87,32 @@ const task = (id: string, status: string, dependsOn = "") =>
 const epic: SourceFile = { path: "docs/tracker/epics/E1.md", text: "---\nid: E1\ntitle: One\n---\n", version: "", readOnly: false };
 
 describe("tasks", () => {
+  it("ranks only eligible builds by priority and then numeric ID", () => {
+    const ranked = (id: string, priority: string, status = "todo", needs = "", kind = "build") => {
+      const file = task(id, status, needs);
+      return { ...file, text: setMeta(setMeta(file.text, "kind", kind), "priority", priority) };
+    };
+    const tracker = readTracker([epic, ranked("T1", "low"), ranked("T10", "high"), ranked("T2", "high"),
+      task("T3", "todo"), ranked("T4", "high", "todo", "T1"), ranked("T5", "high", "in_progress"),
+      ranked("T6", "high", "todo", "", "decision"), ranked("T7", "high", "todo", "", "playtest"),
+      ranked("T8", "high", "done"), ranked("T9", "normal"), ranked("T11", "high", "blocked"),
+      ranked("T12", "high", "in_review")]);
+    expect(tracker.problems).toEqual([]);
+    expect(readyBuilds(tracker.tasks).map(t => t.id)).toEqual(["T2", "T10", "T3", "T9", "T1"]);
+    expect(readTracker([epic, ranked("T1", "urgent")]).problems[0]).toContain("priority");
+  });
+
+  it("persists new task priority and clears it without changing the spec", () => {
+    const draft = { type: "task", title: "Test", epic: "E1", kind: "build", version: "", about: "Keep me" } as const;
+    const tracker = readTracker([epic]);
+    const high = newDoc(tracker, { ...draft, priority: "high" });
+    const file = { ...high, version: "", readOnly: false };
+    expect(readTracker([epic, file]).tasks[0]?.priority).toBe("high");
+    const cleared = setMeta(high.text, "priority", "");
+    expect(cleared).toBe(newDoc(tracker, draft).text);
+    expect(readTracker([epic, { ...file, text: cleared }]).tasks[0]?.priority).toBe("normal");
+  });
+
   it("is ready only once every dependency is done", () => {
     const { tasks } = readTracker([epic, task("T1", "done"), task("T2", "todo", "T1"), task("T3", "todo", "T1, T2")]);
     expect(tasks.map((each) => shownStatus(tasks, each))).toEqual(["done", "ready", "waiting"]);

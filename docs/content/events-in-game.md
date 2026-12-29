@@ -243,3 +243,43 @@ A scientist wants to test a lightning rod on a moving hull.
 | Carry the rod | 60%: full energy next battle, +8 credits. 40%: lose 4 hull |
 | Sell a test shot | Pay 2 ammo. +7 credits |
 | Leave | no change |
+
+## Sealed crates
+
+A courier has eight crates for the next shop. One has asked to sit by a window.
+
+| Choice | Price and odds |
+| --- | --- |
+| Carry them | Needs 8 cargo. carry 8 crates for 24 credits at the next shop |
+| Open them | Needs 8 cargo. up to 10 ammo, +6 credits |
+| Refuse | no change |
+
+## Stranded pilot
+
+A pilot needs six fuel to reach the station. She has been rowing for an hour.
+
+| Choice | Price and odds |
+| --- | --- |
+| Give fuel | Pay 6 fuel. 50%: +16 credits. 30%: later thruster, shield or utility. 20%: no change |
+| Sell fuel | Pay 6 fuel. +10 credits |
+| Leave | no change |
+
+## Research outpost
+
+Tuning lasts the whole run. Their last test ship is still visible through the ceiling.
+
+| Choice | Price and odds |
+| --- | --- |
+| Tune the reactor | 70%: First reactor +0.5/s · all burn fuel 25% faster. 30%: First reactor -2 storage · this run, +10 credits |
+| Sell sensor logs | Pay 2 fuel. +10 credits |
+| Leave | no change |
+
+## Wired weapon rack
+
+A wreck still has a loaded weapon rack. Someone wired the release to a bomb.
+
+| Choice | Price and odds |
+| --- | --- |
+| Grab it fast | 65%: later weapon. 35%: lose 6 hull |
+| Disarm it | Pay 4 fuel. 90%: later weapon. 10%: lose 3 hull |
+| Leave | no change |

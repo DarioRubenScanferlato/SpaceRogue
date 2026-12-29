@@ -1,8 +1,8 @@
 # Boss modules that extend the grid
 
-A proposal for T133, from P04 and [run start](run-start.md). It would replace the doubled bonus after a boss. Nothing here is in the game.
+The owner confirmed in T133 that three special grid-expanding modules must replace the current inter-act rewards. The module designs below are proposals. The current inter-act reward draws from credits, maximum hull, cells and upgrades. A special module cannot appear until T181 is implemented. Act 3 ends the run.
 
-Choose one of three modules after a boss. The first attachment permanently extends the deck for this run (T133). Module effects and values are proposals.
+At the reward port after Act 1 or 2, offer all three modules together. Choose at most one. This replaces the entire doubled bonus offer. Keep the starting port bonus unchanged. The [three exits](hyperjump.md) already lead to the same reward port, whether the player won a fight or paid for passage. Preserve that route rule when implementing T181. The first attachment permanently extends the deck for this run (T133). Module effects and values are proposals.
 
 | Module | Shape | What it does |
 | --- | --- | --- |
@@ -43,3 +43,17 @@ Attached    Battery moved    Pair reused
 ```
 
 Here + marks a vacant, permanent cell. Ordinary restrictions on cargo capacity, power and legal departure still apply.
+
+## Placement examples for T181
+
+The bunker can span three consecutive cells above a full deck. Rotate it once for a vertical strip. The L-shaped reactor has four orientations. Here V marks the cells it adds and # marks the original deck.
+
+```text
+Above       Right side    Invalid corner
+.VV.        ####V         ....VV
+.V..        ####VV        ....V.
+####                      ####..
+####                      ####..
+```
+
+The left example has one shared edge. The right example touches only at a corner, so confirmation is disabled. None of the three drawings fills the missing corner of the L. Preview and cancellation leave the deck, inventory and reward choice unchanged. After confirmation a second attachment in the next act may use the extended edge, but the first module cannot grant its cells again.

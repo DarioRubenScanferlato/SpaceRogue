@@ -1,3 +1,5 @@
+import { renderScale } from "./theme";
+import { explain } from "./keywords";
 import type { Scene } from "phaser";
 import { rotate, type Module, type Rotation } from "../game/ship";
 import type { Stat } from "./stats";
@@ -21,7 +23,13 @@ export function scope(scene: Scene, x: number, y: number, width: number, height:
 }
 
 export function addText(scene: Scene, x: number, y: number, text: string, size: number, color: string = colors.text) {
-  return scene.add.text(x, y, text, { fontFamily, fontSize: size, color });
+  return scene.add.text(x, y, text, { resolution: renderScale, fontFamily, fontSize: size, color,
+    shadow: { offsetX: 0, offsetY: 0, blur: 4, color: "#04101a", fill: true } });
+}
+
+/** Only descriptive copy opts in. A name like Flicker screen conveys no rule. */
+export function addDescription(...args: Parameters<typeof addText>) {
+  return explain(addText(...args));
 }
 
 /** A button that can look unavailable. It still takes clicks, so the rules can say why. */
@@ -42,14 +50,10 @@ export function addButton(
   background.on("pointerover", () => background.setStrokeStyle(2, colors.route));
   background.on("pointerout", () => background.setStrokeStyle(1, border));
   background.on("pointerdown", onClick);
-  const caption = addText(
-    scene,
-    area.x + area.width / 2,
-    area.y + area.height / 2,
+  const caption = scene.add.text(area.x + area.width / 2, area.y + area.height / 2,
     label.length <= 24 ? label.toUpperCase() : label,
-    13,
-    !available ? colors.mutedText : primary ? "#21120a" : colors.text,
-  ).setFontFamily(mono).setOrigin(0.5);
+    { resolution: renderScale, fontFamily: mono, fontSize: 13, color: !available ? colors.mutedText : primary ? "#21120a" : colors.text },
+  ).setOrigin(0.5);
   if (caption.width > area.width - 8) caption.setScale((area.width - 8) / caption.width);
   return background;
 }
@@ -99,7 +103,8 @@ export function addStatBars(
       { value: stat.value, color },
       ...gain,
     ]);
-    addText(scene, x + labelWidth + barWidth + 8, top, changed ? `${stat.text} > ${next.text}` : stat.text, 13);
+    const label = addText(scene, x + labelWidth + barWidth + 8, top, changed ? `${stat.text} → ${next.text}` : stat.text, 13);
+    if (label.width > valueWidth - 8) label.setScale((valueWidth - 8) / label.width);
   });
   return y + stats.length * 20;
 }

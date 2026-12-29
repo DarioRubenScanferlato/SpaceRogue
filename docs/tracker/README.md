@@ -2,7 +2,7 @@
 
 The versions, epics and tasks of the game. Each task file holds the current spec, so read the file, not a copy of it.
 
-Run `npm run tracker` and open the address it prints. **My queue** shows each question, suggestion and answer box together. Answer any card directly. A shared decision appears once and lists the tasks it unblocks. Keep builds that only await a decision on `todo` with that dependency. Use `blocked` for a separate obstacle and put the complete question under `## Needs from you`. The page also shows progress, the dependency graph, the task list, these docs and the content wiki, and writes your edits straight to the files. **+ New** adds a task or an epic.
+Run `npm run tracker` and open the address it prints. **My queue** shows each question, suggestion and answer box together. Answer any card directly. A shared decision appears once and lists the tasks it unblocks. Keep builds that only await a decision on `todo` with that dependency. Use `blocked` for a separate obstacle and put the complete question under `## Needs from you`. The page also shows progress, the dependency graph, the task list, what the work cost, these docs and the content wiki, and writes your edits straight to the files. **+ New** adds a task or an epic.
 
 ## Your edits and branches
 
@@ -50,6 +50,10 @@ version: alpha
 | `status` | `todo`, `in_progress`, `in_review` (waiting on the owner), `blocked` or `done` |
 | `depends_on` | Ids of tasks that must be done first |
 | `version` | The id of a file in `versions/`. Left out when the task belongs to none yet. |
+
+Set **Priority** on a new task, in the task list or on an open task’s page (T247). The optional frontmatter field accepts `priority: high`, `normal` or `low`. Selecting Normal removes the field. Closing a task hides the control and reopening restores the saved choice.
+
+Ready to build and the work-on-ready skill rank eligible builds High first, then Normal, then Low, with lower task IDs first for ties. The task list ranks within each epic. Priority never bypasses dependencies or makes owner work eligible.
 
 The page shows a `todo` task as Ready when everything it depends on is done, and as Waiting otherwise.
 

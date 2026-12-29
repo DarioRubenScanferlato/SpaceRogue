@@ -21,8 +21,10 @@ const everyModule: Module[] = [
 /** Bars share one scale per stat: the best upgraded module in the game fills it. */
 const scales = new Map<string, number>();
 for (const module of everyModule) {
-  for (const { label, value } of rawStats(baseModule({ uid: 0, module, upgrades: runConfig.port.maxUpgrades }))) {
-    scales.set(label, Math.max(value, scales.get(label) ?? 0));
+  for (let upgrades = 0; upgrades <= runConfig.port.maxUpgrades; upgrades++) {
+    for (const { label, value } of rawStats(baseModule({ uid: 0, module, upgrades }))) {
+      scales.set(label, Math.max(value, scales.get(label) ?? 0));
+    }
   }
 }
 
@@ -48,18 +50,19 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
       const ramp = module.trait?.kind === "ramp" ? module.trait : undefined;
       // An upgrade raises the first hit, and the ramp's limit stays where it is.
       const best = ramp ? Math.max(ramp.max, module.damage) : module.damage;
-      const damage = perSecond(best * module.shots);
+      const damage = perSecond(best * module.shots + (module.firstHit ?? 0));
       const range = (first: number, last: number) => (ramp ? `${first} to ${last}` : `${last}`);
+      const ammoRate = perSecond(module.ammoPerShot * (1 - 1 / (module.freeEvery ?? Infinity)));
       const use: Omit<Stat, "max"> =
         module.ammoPerShot > 0
-          ? { label: "Ammo/s", value: perSecond(module.ammoPerShot), text: `${perSecond(module.ammoPerShot)}`, isCost: true }
+          ? { label: "Ammo/s", value: ammoRate, text: `${ammoRate}`, isCost: true }
           : { label: "Energy used/s", value: perSecond(module.energyPerShot), text: `${perSecond(module.energyPerShot)}`, isCost: true };
       return [
-        { label: "Damage/s", value: damage, text: range(perSecond(module.damage * module.shots), damage) },
+        { label: "Damage/s", value: damage, text: range(perSecond(module.damage * module.shots + (module.firstHit ?? 0)), damage) },
         {
           label: "Damage/hit",
-          value: best,
-          text: module.shots > 1 ? `${module.damage} x ${module.shots}` : range(module.damage, best),
+          value: best + (module.firstHit ?? 0),
+          text: module.firstHit ? `${module.damage + module.firstHit} first${module.shots > 1 ? " / " + module.damage + " rest" : ""}` : module.shots > 1 ? `${module.damage} x ${module.shots}` : range(module.damage, best),
         },
         { label: "Cooldown", value: module.cooldownSeconds, text: `${module.cooldownSeconds} s`, isCost: true },
         use,
@@ -69,11 +72,11 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
     case "shield": {
       const energyRate = module.restores ? 0 : module.energyPerPoint / module.restoreSeconds;
       return [
-        { label: "Shield points", value: module.capacity, text: `${module.capacity}` },
+        { label: "Shield cap", value: module.capacity, text: module.emergency ? "Triggered" : `${module.capacity} point${module.capacity === 1 ? "" : "s"}` },
         {
-          label: "Restore",
+          label: "Time / point",
           value: module.restoreSeconds,
-          text: module.restores === "never" ? "never" : `${module.restoreSeconds} s a point`,
+          text: typeof module.restores === "object" ? "on volley" : module.restores === "never" ? "never" : `${module.restoreSeconds} s`,
           isCost: true,
         },
         {
@@ -91,12 +94,13 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
       return module.evasion === undefined
         ? [cells]
         : [
-            { label: "Evasion", value: module.evasion, text: `${Math.round(module.evasion * 100)}%` },
+            { label: module.vanes ? "Base evasion" : "Evasion", value: module.evasion, text: `${Math.round(module.evasion * 100)}%` },
             ...(module.upkeep === undefined
               ? []
               : [{ label: "Energy used/s", value: module.upkeep, text: `${module.upkeep}`, isCost: true }]),
             cells,
           ];
+    case "booster":
     case "dronePort":
     case "utility":
       return [cells];
@@ -105,6 +109,20 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
 
 /** What a module does that bars can't show. */
 export function moduleNotes(module: Module): string {
+  if (module.type === "booster") {
+    const b = module.boost;
+    switch (b.kind) {
+      case "spacer": return `Adjacent shields gain ${b.capacity} capacity. Fill the extra space during battle.`;
+      case "fuse": return `Adjacent rechargeable shields gain ${b.progress * 100}% charge on their first break each fight.`;
+      case "vanes": return `+${b.evasion * 100}% evasion for each active adjacent thruster. +${b.limit * 100}% per ship at most.`;
+      case "braid": return `Adjacent guns save ${b.gun} energy per volley and shields save ${b.shield} per point. Minimum cost 0.5. Energy only.`;
+      case "coil": return `Adjacent thrusters save ${b.discount} energy/s (min 0.5). With one powered, dodges charge adjacent shields ${b.progress * 100}%. ${b.seconds} second cooldown.`;
+      case "punch": return `Adjacent guns deal +${b.damage} on the first shot of each volley. A miss spends the bonus.`;
+      case "governor": return `Adjacent guns at ${b.threshold}s or more fire ${b.seconds}s sooner. Faster guns start ${b.start * 100}% charged.`;
+      case "salvage": return "Every 3rd shot of an adjacent ammo weapon doesn't require ammo. Each gun counts separately.";
+      case "siege": return `Adjacent guns at ${b.threshold}s or more gain +${b.damage} first-shot damage. Touch their reactor too for −${b.discount} energy per volley.`;
+    }
+  }
   const notes = "effects" in module ? (module.effects ?? []).map(describeEffect) : [];
   if (module.type === "weapon" && module.slow) {
     const { target, seconds } = module.slow;
@@ -113,6 +131,17 @@ export function moduleNotes(module: Module): string {
   }
   if (module.type === "weapon" && module.vulnerableSeconds) {
     notes.push(`Vulnerable raises weapon and drone hits on the enemy by 25% for ${module.vulnerableSeconds}s. Hits add time.`);
+  }
+  if (module.type === "reactor" && module.hullDamageSeconds) {
+    notes.push(`Costs 1 hull every ${module.hullDamageSeconds}s of generation. Pauses when idle.`);
+  }
+  if (module.type === "shield" && typeof module.restores === "object") {
+    const { points, minCooldown, decaySeconds } = module.restores;
+    notes.push(`Starts empty. +${points} after each volley with a base cooldown of ${minCooldown}s or more. Loses 1 every ${decaySeconds}s.`);
+  } else if (module.type === "shield" && module.restores !== "never") {
+    notes.push(module.energyPerPoint
+      ? `Starts empty. ${module.energyPerPoint} energy per point. Less power slows charging`
+      : "Starts empty");
   }
   if (module.type === "shield" && module.overclock) {
     const { restoreSeconds, energyPerPoint, hullEvery } = module.overclock;
@@ -136,7 +165,9 @@ export function moduleNotes(module: Module): string {
   if (module.type === "weapon" && module.trait) notes.push(describeTrait(module.trait));
   if (module.type === "dronePort") {
     const { action, launchEnergy, upkeep } = module;
-    const job = action.kind === "strike" ? `Deals ${action.damage} damage` :
+    const job = action.kind === "shield" ? "Restores 1 missing shield point" :
+      action.kind === "strike" ? (action.overheat ? `Applies ${action.overheat} Overheat to unshielded hull` :
+        `Deals ${action.damage}${action.piercing ? " piercing" : ""} damage`) :
       action.kind === "guard" ? "Blocks the next shot" : `Restores 1 hull (max ${action.limit})`;
     notes.push(`${job} every ${action.seconds}s. Launch: 1 drone unit and ${launchEnergy} energy. Upkeep: ${upkeep}/s.`);
   }
@@ -152,7 +183,7 @@ export function moduleNotes(module: Module): string {
     notes.push(repeats ? `Burns 1 fuel every ${seconds} s` : `Works for the first ${seconds} s of a fight, for 1 fuel`);
   }
   if (module.type === "thrusters" && module.feint) notes.push(`After an enemy misses, your next shot deals +${module.feint}`);
-  if (module.type === "shield" && module.restores === "never") notes.push("Never restores in a fight");
+  if (module.type === "shield" && module.restores === "never") notes.push(module.emergency ? "Starts empty" : "Starts full. No recharge");
   if (module.type === "shield" && module.restores === "onFuel") notes.push("Restores on fuel: 1 for every 2 points");
   if (module.type === "shield" && module.restores === "atStoreCap") notes.push("Restores only while energy is at the cap");
   if (module.type === "shield" && module.emergency) {
@@ -172,12 +203,16 @@ export function moduleNotes(module: Module): string {
     const shorter = Math.round((1 - module.feed.cooldownFactor) * 100);
     notes.push(`With ${module.feed.ammo} ammo aboard, ammo weapons have ${shorter}% shorter cooldowns`);
   }
+  if (module.type === "shield" && !notes.length) notes.push("Shield points absorb damage before it reaches the hull");
   return notes.join(". ");
 }
 
 export function describeEffect(effect: Effect): string {
   const signed = (amount: number) => (amount > 0 ? `+${amount}` : `${amount}`);
   switch (effect.kind) {
+    case "tuning": return effect.output
+      ? `First reactor +${effect.output}/s · all burn fuel ${Math.round((1 / effect.fuelFactor - 1) * 100)}% faster`
+      : `First reactor ${effect.capacity} storage · this run`;
     case "maxHull":
       return `${signed(effect.amount)} maximum hull`;
     case "scan":
@@ -190,6 +225,22 @@ export function describeEffect(effect: Effect): string {
       return `+${effect.amount} plating`;
     case "licence":
       return `+${effect.credits} credits per win, enemies get +${effect.hull} hull`;
+    case "gel": return `Every ${effect.every} Overheat hits add 1 stack. Heat weapons cost +${effect.energy} energy`;
+    case "harmonizer": return `Shields recharge 50% faster. −${effect.penalty} total energy/s`;
+    case "focus": return `Energy shots strip +${effect.bonus} shield. +${effect.energy} energy per volley`;
+    case "microCharge": return `One-cell modules gain ${effect.rate} free charge/s`;
+    case "trace": return `Timed debuffs last ${Math.round((effect.factor - 1) * 100)}% longer. −${effect.penalty} starting energy`;
+    case "charts": return `Vulnerable increases damage by ${Math.round((effect.factor - 1) * 100)}%`;
+    case "paste": return `After a win repair ${effect.hull} hull for ${effect.cost} credits if damaged and affordable`;
+    case "bond": return `Non-boss win: +${effect.clean} credits if undamaged, +${effect.damaged} otherwise. One per ship`;
+    case "breech": return `Every fourth ammo volley costs 1 less ammo, even across fights. One per ship`;
+    case "cleanShop": return `Leave a map shop without buying or selling: +${effect.credits} credits. One per ship`;
+    case "manifest": return `Hover shops up to ${effect.steps} jumps away to see their stock. One per ship`;
+    case "recycle": return `+1 scrap per ${effect.damage} hull damage across fights if it fits. One per ship`;
+    case "fuelChit": return `On reaching a map shop: +${effect.credits} credits per jump since the last shop. One per ship`;
+    case "clamps": return `After a win: +${effect.units} units of loot goods, or 1 scrap if none. One per ship`;
+    case "reclaim": return `Every ${effect.seconds}s convert 1 Overheat into 1 stored energy if it fits. One per ship`;
+    case "ballast": return `+1 starting energy per ${effect.units} cargo used, up to +${effect.cap}. One per ship`;
     case "precharge":
       return "Weapons start charged, half starting energy (rounded down)";
     case "jumpCost":
@@ -204,6 +255,7 @@ export function describeEffect(effect: Effect): string {
       return `Energy weapons: ${Math.round((1 - effect.cooldownFactor) * 100)}% shorter cooldown, +${effect.energyPerShot} energy a shot`;
     case "kineticWeapons":
       return `Ammo weapons: +${effect.damage} damage. Each ammo takes +${effect.ammoSize} cargo`;
+    case "shieldRate": return `Shield charge time and cost −${Math.round((1 - effect.factor) * 100)}%`;
     case "shieldCapacity":
       return `Each shield holds ${signed(effect.amount)}`;
     case "largeHull":
@@ -211,7 +263,7 @@ export function describeEffect(effect: Effect): string {
     case "salvage":
       return `After a win: +${effect.credits} credits and +${effect.fuel} fuel`;
     case "overheatStacks":
-      return `Overheat shots add ${signed(effect.amount)} stack`;
+      return `Overheat shots add ${signed(effect.amount)} stack` + (effect.interval ? `, ${Math.round(100 * (1 - effect.interval))}% shorter cycles at the same power` : "");
     case "vent":
       return `Once a fight, at a third of your hull: full energy, for ${effect.fuel} fuel`;
     case "tradePrice":
@@ -219,7 +271,7 @@ export function describeEffect(effect: Effect): string {
     case "hampered":
       return `Weapon shots deal +${effect.damage} to an enemy with Slow, Stun or Brownout`;
     case "rhythm":
-      return `Every ${effect.every === 3 ? "third" : `${effect.every}th`} shot of each weapon deals +${effect.damage} damage`;
+      return `Every ${effect.every === 2 ? "second" : effect.every === 3 ? "third" : `${effect.every}th`} shot of each weapon deals +${effect.damage} damage`;
   }
 }
 

@@ -49,7 +49,7 @@ export function encounterEnemy(enemy: Enemy, encounter: string): Enemy {
 }
 
 const factions = {
-  "scrap-skiff": "Scrappers", "ore-crawler": "Scrappers",
+  "scrapper-tender": "Scrappers", "scrap-skiff": "Scrappers", "ore-crawler": "Scrappers",
   "static-wisp": "Arc", "bastion-picket": "Arc",
   "cinder-moth": "Pyre", "pyre-carrier": "Pyre",
   "corsair-cutter": "Corsairs", "corsair-support": "Corsairs",

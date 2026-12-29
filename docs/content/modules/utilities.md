@@ -8,6 +8,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 16 credits
 - Trade-off: A bigger energy store for bursts and the Twin pulse's bonus, but the reactor burns fuel longer to fill it, and it takes 2 cells.
 - Type: Utility
@@ -21,6 +22,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 36 credits
 - Trade-off: Turns energy into hull during a battle, at a steep energy price that the reactor pays in fuel. Expensive in credits and cells.
 - Type: Utility
@@ -34,6 +36,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Pays back credits and fuel after every win, but takes 2 cells that could make the fights themselves shorter.
 - Type: Utility
@@ -47,6 +50,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 30 credits
 - Trade-off: Adds damage to every shot, best with multicast, but its upkeep is high and competes with the weapons it helps.
 - Type: Utility
@@ -60,6 +64,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Reactors burn less fuel, but it takes 3 cells and only pays off over many battles.
 - Type: Utility
@@ -73,6 +78,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Turns energy into ammo during battles, so the reactor's fuel pays for ammo. It also needs free cargo space for the ammo it makes.
 - Type: Utility
@@ -86,6 +92,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 20 credits
 - Trade-off: Better route choices save fuel and hull, but it takes 2 cells and credits that buy nothing in battle.
 - Type: Utility
@@ -99,6 +106,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 22 credits
 - Trade-off: More maximum hull, for 3 grid cells that could hold a weapon or shield.
 - Type: Utility
@@ -112,6 +120,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 18 credits
 - Trade-off: Reduces Overheat damage, but its upkeep and 2 cells are wasted against enemies without Overheat.
 - Type: Utility
@@ -125,6 +134,7 @@ Utilities have no starting module. They change how other resources work rather t
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 14 credits
 - Trade-off: A burst of energy when the hull is low, paid for in fuel every time it fires.
 - Type: Utility
@@ -142,6 +152,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: A bigger pool from every shield, for 2 cells that do nothing without them.
 - Type: Utility
@@ -156,6 +167,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Rapid weapons fire sooner, so they spend energy and fuel faster.
 - Type: Utility
@@ -170,6 +182,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: A bonus that comes around more often with rapid weapons, for 3 cells.
 - Type: Utility
@@ -183,6 +196,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Breech brace
 
 - Status: Proposed
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Heavy weapons hit harder, for 3 cells a second weapon could use.
 - Type: Utility
@@ -197,6 +211,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Rare
 - Cost: 20 credits
 - Trade-off: Turns spare energy into faster heavy shots, so it burns more fuel and needs a reactor with energy to spare.
 - Type: Utility
@@ -211,6 +226,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rarity: Rare
 - Cost: 24 credits
 - Trade-off: Doubles the smallest weapons, but only once 3 one-cell modules are aboard, each costing credits.
 - Type: Utility
@@ -225,6 +241,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: More hull for every big module, but big modules leave less room for anything else.
 - Type: Utility
@@ -239,6 +256,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 26 credits
 - Trade-off: Extra damage against a hampered enemy, for 2 cells that do nothing without an effect to hang it on.
@@ -254,6 +272,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 28 credits
 - Trade-off: Twice the stacks from one-stack weapons, for 2 cells and many credits.
 - Type: Utility
@@ -270,6 +289,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Trade two cells and potential blueprint material for a steadier ammo supply. Full holds get no conversion.
 - Type: Utility
@@ -284,6 +304,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Rare
 - Cost: 27 credits
 - Trade-off: Four cells smooth uneven reactor demand but can drain the reserve behind a shield. Rewiring at port may save the space.
 - Type: Utility
@@ -298,6 +319,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Uncommon
 - Cost: 21 credits
 - Trade-off: Protect a fragile hull in one cell at the cost of travel range. An early shot can spend the flare before the boss fires its strongest volley.
 - Type: Utility

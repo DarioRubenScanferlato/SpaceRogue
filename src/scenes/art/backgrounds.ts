@@ -2,7 +2,7 @@
  * The sky behind a place: a nebula, a planet and something that says where you are. Every visit gets its own
  * planet, in colour, size and position (D24), and the same place always looks the same.
  */
-import { box, disc, glow, outline, paint, part, poly, ramps, type Pixels } from "./pixels";
+import { box, disc, outline, paint, part, poly, ramps, type Pixels } from "./pixels";
 import { noise, planet, planetShades, rock, space } from "./scenery";
 
 export type Place = "port" | "shop" | "event";
@@ -36,58 +36,6 @@ export function planetFor(seed: number) {
   return { colour, radius, x, y };
 }
 
-/** A docking arm with its lamps, and a ring behind it. */
-/** What a station is built of, placed by the seed: trusses, docking arms, hangars and lit windows. */
-function dockworks(c: Pixels, seed: number): void {
-  const random = noise(seed + 13);
-  for (let i = 0; i < 4; i++) random();
-  const between = (low: number, high: number) => Math.round(low + random() * (high - low));
-  const windows = (x: number, y: number, width: number, rows: number) => {
-    for (let row = 0; row < rows; row++) {
-      for (let dx = 10; dx < width - 12; dx += 18) {
-        if (random() < 0.7) paint(c, ramps.yellow[random() < 0.2 ? 1 : 2], box(x + dx, y + row * 16, 8, 5));
-      }
-    }
-  };
-  // A truss across the top, under the ship panel.
-  part(c, "hull", box(0, 58, 1280, 8), { depth: 1 });
-  // Clear of the title, top left.
-  for (let x = between(260, 310); x < 1280; x += 74) part(c, "steel", poly([x, 58], [x + 8, 58], [x + 40, 34], [x + 32, 34]), { depth: 1 });
-  // Hangars along the deck.
-  for (const left of [between(70, 200), between(620, 760)]) {
-    const height = between(70, 120);
-    part(c, "steel", box(left, 700 - height, between(150, 230), height, 10), { depth: 3 });
-    windows(left, 712 - height, 150, 3);
-    part(c, "hull", box(left + 24, 660, 70, 40, 4), { depth: 2 });
-    paint(c, ramps.cyan[2], box(left + 28, 664, 62, 3));
-  }
-  // Docking arms reaching in from both sides, with a clamp at the end.
-  for (const side of [0, 1]) {
-    const y = between(180, 520);
-    const reach = between(90, 190);
-    const x = side === 0 ? 0 : 1280 - reach;
-    part(c, "hull", box(x, y, reach, 16, 3), { depth: 2 });
-    for (let dx = 14; dx < reach - 14; dx += 28) paint(c, ramps.steel[1], box(x + dx, y + 5, 12, 6));
-    const end = side === 0 ? reach : 1280 - reach - 14;
-    part(c, "yellow", box(end, y - 14, 14, 44, 4), { depth: 2 });
-    glow(c, end + 7, y - 20, 4, "red");
-    part(c, "steel", box(side === 0 ? 10 : 1210, y - 90, 60, 74, 8), { depth: 2 });
-    windows(side === 0 ? 10 : 1210, y - 78, 60, 3);
-  }
-}
-
-function station(c: Pixels): void {
-  part(c, "hull", box(0, 700, 1280, 20), { depth: 3 });
-  for (let x = 40; x < 1280; x += 90) glow(c, x, 700, 4, "yellow");
-  for (const x of [8, 561, 1262]) {
-    part(c, "hull", box(x, 120, 10, 580), { depth: 2 });
-    for (let y = 150; y < 690; y += 110) {
-      part(c, "steel", box(x - 4, y, 18, 8, 2), { depth: 1 });
-      glow(c, x + 5, y + 18, 3, "cyan");
-    }
-  }
-}
-
 /** A trading outpost on a rock, with lit windows and crates. */
 function outpost(c: Pixels, seed: number): void {
   for (let i = 0; i < 9; i++) rock(c, i * 160 + 40, 735 + (i % 3) * 12, 56, seed + i, ["262b44", "3a4466", "5a6988"]);
@@ -106,10 +54,6 @@ export function background(place: Place, seed: number): Pixels {
   const c = space(backgroundSize.width, backgroundSize.height, seed, skies[place]);
   const { colour, radius, x, y } = planetFor(seed);
   planet(c, x, y, radius, planetShades[colour]);
-  if (place === "port") {
-    dockworks(c, seed);
-    station(c);
-  }
   if (place === "shop") outpost(c, seed);
   if (place === "event") {
     // Drifting rocks.

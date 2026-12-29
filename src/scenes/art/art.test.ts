@@ -8,7 +8,7 @@ import { betaRun } from "../../content/run";
 import { startingModules } from "../../content/modules";
 import { port } from "../../content/port";
 import { startingShips } from "../../content/ships";
-import { rotate, type Module, type Rotation } from "../../game/ship";
+import { baseModule, rotate, type Module, type Rotation } from "../../game/ship";
 import { background, planetFor, seedOf } from "./backgrounds";
 import { installedSprite, panelSize } from "./installedModule";
 import { moduleSprite } from "./modules";
@@ -158,5 +158,11 @@ it("replays fleet pixels and varies the silhouette within each family", () => {
       masks.add(sprite.data.map(pixel => pixel ? "#" : ".").join(""));
     }
     expect(masks.size, base.name).toBeGreaterThan(2);
+  }
+});
+
+it("distinguishes both refit rails in every rotation", () => {
+  for (const rotation of [0, 1, 2, 3] as const) {
+    different([0, 1, 2].map(upgrades => installedSprite(baseModule({ module: startingModules.weapons[0], uid: 1, upgrades }), rotation, 1)));
   }
 });

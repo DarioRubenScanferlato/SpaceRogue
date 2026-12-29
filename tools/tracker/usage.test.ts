@@ -62,3 +62,32 @@ it("leaves existing estimates intact when the local logs are missing", async () 
     await rm(home, { recursive: true });
   }
 });
+
+it("attributes concurrent Claude and Codex replies to the correct task exactly once", () => {
+  const first = codexUsage(log(meta, turn(model), tally(1000, 100, 25)), "/project")[0]!;
+  const second = claudeUsage([log({ ...JSON.parse(claude), sessionId: "second" })])[0]!;
+  expect(first.session).toBeTruthy();
+  expect(second.session).toBeTruthy();
+  expect(first.session).not.toBe(second.session);
+  const overlap = [
+    row + `  | ${first.session} |`,
+    row.replace("T01", "T02").replace("13:00:00", "12:59:59") + `  | ${second.session} |`,
+    row.replace("T01", "T03").replace("|  |  |", "| 77 | 1.2300 |  | absent |"),
+  ].join("\n");
+  const filled = fillCosts(overlap, [first, second]);
+  const rows = parseCosts(filled);
+  expect(rows.map(r => r.cost?.tokens)).toEqual([1025, 360, 77]);
+  expect(rows[0]!.cost!.usd + rows[1]!.cost!.usd).toBeCloseTo(priceOf(first) + priceOf(second), 3);
+  expect(fillCosts(filled, [first, second])).toBe(filled);
+  expect(fillCosts(filled, [second])).toBe(filled);
+  expect(parseCosts(fillCosts(filled, [{ ...first, model: "unpriced" }, second]))[0]).toMatchObject({ session: first.session });
+});
+
+it("resolves overlapping legacy intervals once and prefers a tagged match even if it starts earlier", () => {
+  const reply = { ...claudeUsage([claude])[0]!, session: "one" };
+  const later = row.replace("13:00:00", "13:00:01").replace("T01", "T02");
+  const counts = (table: string) => parseCosts(fillCosts(table, [reply])).map(s => s.cost?.tokens);
+  expect(counts(row + "\n" + later)).toEqual([undefined, 360]);
+  expect(counts(row + "  | one |\n" + later)).toEqual([360, undefined]);
+  expect(counts(row + "  | one |\n" + later + "  | one |")).toEqual([undefined, 360]);
+});

@@ -8,6 +8,7 @@ Three reactors are starting modules. The others are found or bought later. Every
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The middle reactor: moderate battle-start energy, cap and fuel burn. Energy against fuel.
 - Type: Reactor
@@ -20,6 +21,7 @@ Three reactors are starting modules. The others are found or bought later. Every
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: Burns the least fuel, but has the smallest cap and battle-start energy. Fuel against energy.
 - Type: Reactor
@@ -32,6 +34,7 @@ Three reactors are starting modules. The others are found or bought later. Every
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: Not sold; comes with a starting ship
 - Trade-off: The biggest cap and battle-start energy, but it burns fuel fastest and has an awkward shape. Energy against fuel and ship space.
 - Type: Reactor
@@ -43,6 +46,8 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Twin-loop core
 
 - Status: Proposed
+- Review: Approved
+- Rarity: Uncommon
 - Cost: 30 credits
 - Trade-off: 50% more output than a starting reactor, for 5 grid cells and a slightly faster fuel burn.
 - Type: Reactor
@@ -55,6 +60,8 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Breeder core
 
 - Status: Proposed
+- Review: Approved
+- Rarity: Uncommon
 - Cost: 32 credits
 - Trade-off: Over twice the energy per fuel of a Fission core, but only a little more output, and it costs 5 cells and many credits.
 - Type: Reactor
@@ -62,11 +69,14 @@ Three reactors are starting modules. The others are found or bought later. Every
 - Shape: `##. / ###` (5 cells)
 - Stats: 3.5 energy a second. Cap 12. Battle-start energy 6. Burns 1 fuel every 20 seconds (70 energy per fuel).
 
-> **Owner comment:** _none yet_
+> **Owner comment:** change the name
 
 ### Blast core
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
+- Rarity: Uncommon
 - Cost: 34 credits
 - Trade-off: Twice the output of a starting reactor, but it drinks fuel and starts battles low on energy. Energy against fuel and ship space.
 - Type: Reactor
@@ -79,6 +89,8 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Ember cell
 
 - Status: Proposed
+- Review: Approved
+- Rarity: Common
 - Cost: 15 credits
 - Trade-off: A small second reactor. It adds output cheaply, but at poor energy per fuel, and takes grid cells.
 - Type: Reactor
@@ -91,6 +103,8 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Scrap furnace
 
 - Status: Proposed
+- Review: Rejected
+- Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Burns ammo instead of fuel. Both cost the same and share cargo space, but kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
 - Type: Reactor
@@ -98,12 +112,14 @@ Three reactors are starting modules. The others are found or bought later. Every
 - Shape: `## / ##` (4 cells)
 - Stats: 4 energy a second. Cap 12. Battle-start energy 6. Burns 1 ammo every 8 seconds (32 energy per ammo). Burns no fuel.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** unclear how this will fit in other builds or affect the game meaningfully
 
 ### Deep-well core
 
 - Status: Proposed
 - Review: Approved
+- Rating: 3
+- Rarity: Uncommon
 - Cost: 30 credits
 - Trade-off: A huge energy store for an opening burst, but modest output, 6 grid cells, and a fast fuel burn while it refills.
 - Type: Reactor
@@ -115,8 +131,9 @@ Three reactors are starting modules. The others are found or bought later. Every
 
 ### Overdrive core
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 28 credits
 - Trade-off: High output and good energy per fuel, paid for in hull health every battle.
 - Type: Reactor
@@ -133,6 +150,9 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Dreadnought core
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
+- Rarity: Rare
 - Cost: 34 credits
 - Trade-off: Makes large weapons cheaper to fire, but takes 6 cells and burns fuel fast.
 - Type: Reactor
@@ -140,5 +160,57 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Shape: `### / ###` (6 cells)
 - Archetype: Large frame
 - Stats: 4 energy a second. Cap 14. Battle-start energy 7. Burns 1 fuel every 8 seconds (32 energy per fuel). A weapon of 4 cells or more assigned to it needs 1 less energy a shot.
+
+> **Owner comment:** make the payout % based, maybe -25%
+
+## Review batch 05
+
+### Open-loop plant
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Rare
+- Cost: 34 credits
+- Trade-off: Keep ventilation space clear to stretch fuel, or install more guns and burn through it faster.
+- Type: Reactor
+- Tier: Later
+- Shape: `##`
+- Archetype: Large frame
+- Stats: Starts with 3 energy and stores 10. Produces 3 per second for 1 fuel every 5 active seconds. Two distinct empty edge-neighbour cells extend that interval to 8 seconds.
+
+> **Owner comment:** _none yet_
+
+### Blackout spine
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Unique
+- Cost: Reward only
+- Trade-off: Cluster loads to front-load a volley or spread them between reactors for sustained fire. The crowded layout leaves less room for cargo.
+- Type: Reactor
+- Tier: Later
+- Shape: `###`
+- Archetype: Heavy hitter
+- Stats: Starts empty. Stores 16 energy and produces 4 per second for 1 fuel every 6 active seconds. At battle start gain 4 energy per distinct module wired here and touching the spine along a long side, up to 16.
+
+> **Owner comment:** _none yet_
+
+## Review batch 07
+
+### Welding plant
+
+- Status: Proposed
+- Review: Approved
+- Rating: 3
+- Batch: 07
+- Rarity: Rare
+- Cost: 30 credits
+- Trade-off: Pack guns around the plant for power. Those edges then have no room for defence or cargo.
+- Type: Reactor
+- Tier: Later
+- Shape: `## / #.` (3 cells)
+- Stats: Produces 3 energy/s plus 1 per weapon it touches. Stores 10, starts with 2 and runs 8 s per fuel.
 
 > **Owner comment:** _none yet_

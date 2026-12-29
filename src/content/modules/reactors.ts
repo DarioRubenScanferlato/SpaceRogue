@@ -57,3 +57,8 @@ export const portReactors: readonly Reactor[] = [
     energyPerSecond: 3.5, energyCap: 28, startingEnergy: 20, secondsPerFuel: 9,
   },
 ];
+
+export const overdriveCore: Reactor = {
+  type: "reactor", id: "overdrive-core", name: "Overdrive core", price: 28, shape: ["###", "#.."],
+  energyPerSecond: 5, energyCap: 14, startingEnergy: 8, secondsPerFuel: 10, hullDamageSeconds: 15,
+};

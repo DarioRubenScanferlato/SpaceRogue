@@ -3,7 +3,7 @@ id: T159
 title: Animate ship flight, thruster flames and engine glow
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [T142]
 version: beta
 ---

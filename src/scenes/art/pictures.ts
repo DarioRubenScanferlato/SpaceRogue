@@ -1,3 +1,8 @@
+import { station, berth } from "./station";
+import { hospital } from "./hospital";
+import { generatedSprite } from "./generatedShip";
+import { paste } from "./pixels";
+import { combatIcons, economyIcons, supplyIcons } from "./modIcons";
 /** Icons for items and trade goods, and a picture for each random event. */
 import { arc, box, canvas, disc, glow, outline, paint, part, poly, ramps, set, type Ramp, type Pixels } from "./pixels";
 import { noise, planet, planetShades, rock, space } from "./scenery";
@@ -74,6 +79,9 @@ export const instruments = {
 };
 
 const items: Record<string, () => Pixels> = {
+  ...combatIcons,
+  ...economyIcons,
+  ...supplyIcons,
   flask: icon(c => {
     part(c, "steel", box(11, 3, 10, 9, 2));
     part(c, "hull", box(7, 9, 18, 20, 4));
@@ -262,6 +270,58 @@ function encounterPicture(seed: number, motif: "gate" | "sun" | "station" | "bea
 }
 
 const events: Record<string, () => Pixels> = {
+  "research-outpost": () => {
+    const c = space(400, 224, 91, ["080c1a", "171b39", "293053", "4f4770", "615584"]);
+    paste(c, station(91), 40, 22);
+    const x = 40 + berth.x, y = 22 + berth.y;
+    paste(c, generatedSprite(511), x - 38, y - 24);
+    // Opposed scanning heads and their beams across the berth.
+    for (const offset of [-22, 16]) {
+      const col = x + offset;
+      for (const side of [-1, 1]) {
+        const row = y + side * 32;
+        part(c, "steel", box(col - 9, row - 6, 18, 12, 3));
+        part(c, "hull", box(col - 7, row - 5, 14, 8, 2));
+        for (const dx of [-4, 0, 4]) glow(c, col + dx, row - side * 3, 3, "ice");
+      }
+      for (const dx of [-4, 0, 4]) paint(c, ramps.ice[1], box(col + dx, y - 28, 1, 57));
+    }
+    return c;
+  },
+  "sealed-crates": scene(88, c => {
+    paste(c, generatedSprite(511), 6, 32);
+    part(c, "steel", box(91, 29, 90, 54, 6));
+    part(c, "hull", box(94, 31, 84, 48, 4));
+    for (let i = 0; i < 8; i++) {
+      const x = 105 + i % 4 * 20, y = 40 + Math.floor(i / 4) * 22;
+      crate(c, x, y, 9, 10, "orange");
+      paint(c, ramps.ice[2], box(x + 2, y + 5, 4, 2));
+    }
+    for (const y of [26, 82]) part(c, "steel", box(86, y, 98, 4, 1));
+  }),
+  "stranded-pilot": scene(89, c => {
+    paste(c, generatedSprite(193), 68, 34);
+    const random = noise(262);
+    for (let i = 0; i < 24; i++) {
+      const x = 80 - Math.floor(random() * 64);
+      part(c, "steel", disc(x, 50 + Math.floor((random() - 0.5) * (90 - x)), 1 + random() * 2));
+    }
+    glow(c, 84, 52, 6, "orange");
+    for (let i = 0; i < 3; i++) part(c, "cyan", box(142 + i * 6, 43 - 3 * i, 2, 6 + 6 * i));
+  }),
+  "wired-weapon-rack": scene(90, c => {
+    paste(c, generatedSprite(42), 4, 26);
+    for (const y of [24, 78]) part(c, "steel", box(80, y, 94, 9, 3));
+    for (const x of [88, 108, 128, 148]) {
+      part(c, "steel", box(x + 4, 12, 7, 86, 2));
+      part(c, "hull", box(x, 34, 15, 44, 4));
+      for (let i = 0; i < 4; i++) part(c, "steel", box(x + 2, 39 + i * 6, 11, 3, 1));
+      glow(c, x + 7, 70, 4, "red");
+    }
+    paint(c, ramps.red[1], box(77, 70, 81, 1));
+    part(c, "orange", box(66, 64, 16, 13, 2));
+    glow(c, 74, 70, 3, "red");
+  }),
   "toll-gate": encounterPicture(51, "gate", "red"),
   "glass-forge": encounterPicture(52, "sun", "orange"),
   "funeral-orbit": encounterPicture(53, "beacon", "yellow"),
@@ -270,7 +330,7 @@ const events: Record<string, () => Pixels> = {
   "sun-sail": encounterPicture(56, "sun", "yellow"),
   "ghost-market": encounterPicture(57, "station", "purple"),
   "racing-beacon": encounterPicture(58, "beacon", "green"),
-  "surgical-drones": encounterPicture(59, "station", "green"),
+  "surgical-drones": hospital,
   "black-box": encounterPicture(60, "beacon", "red"),
   "ice-comet": encounterPicture(61, "debris", "ice"),
   "mirror-array": encounterPicture(62, "sun", "cyan"),

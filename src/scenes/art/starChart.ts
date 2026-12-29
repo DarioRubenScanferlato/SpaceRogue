@@ -39,6 +39,13 @@ function ringedPlanet(c: Pixels, x: number, y: number, r: number, random: () => 
   }
 }
 
+export function titleSky(): Pixels {
+  const c = space(640, 360, 184, ["040915", "071325", "102142", "232f5b", "423362"]);
+  galaxy(c, 481, 66, 94, noise(712));
+  planet(c, 514, 444, 182, ["060f23", "102146", "1a4067", "327b9f", "7cd7e4"]);
+  return c;
+}
+
 export function starChart(seed: number): Pixels {
   const random = noise(seed);
   const c = space(640, 540, seed, ["040b17", "081528", "102142", "232f5b", "423362"]);

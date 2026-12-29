@@ -1,3 +1,8 @@
+import { renderScale } from "./theme";
+import { drawRunSummary } from "./runSummary";
+import { purchaseDestination } from "../game/port";
+import { shopModule } from "./shopModule";
+import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
 import { runConfig } from "./runConfig";
 import {
@@ -13,7 +18,7 @@ import { applyAction, type RunAction, type RunState } from "../game/run";
 import { drawBackground, eventTexture } from "./art/textures";
 import { drawShipStatus } from "./shipStatus";
 import { colors, viewport } from "./theme";
-import { addButton, addText } from "./ui";
+import { addDescription, addButton, addText } from "./ui";
 
 const area = { x: 290, width: 700 };
 const middle = viewport.width / 2;
@@ -31,13 +36,15 @@ export class EventScene extends Scene {
   }
 
   create(): void {
+    this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
     const stage = this.stage();
     const event = eventById(runConfig, stage.eventId);
     drawBackground(this, "event", this.run);
     drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
-    this.add.image(middle, 184, eventTexture(this, event.id)).setScale(2);
+    const picture = this.add.image(middle, 184, eventTexture(this, event.id));
+    picture.setScale(400 / picture.width);
     addText(this, middle, 322, event.name, 28).setOrigin(0.5);
-    addText(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
+    addDescription(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
     else this.drawChoices(stage, event);
   }
@@ -72,6 +79,7 @@ export class EventScene extends Scene {
   /** What a choice costs, then each thing that can come of it, with its chance. */
   private drawTerms(top: number, choice: EventChoice): void {
     const cost: Part[] = choice.fuelCost ? [{ text: `Costs ${choice.fuelCost} fuel`, color: loss }] : [];
+    if (choice.cargoRequired) cost.push({ text: `Needs ${choice.cargoRequired} cargo`, color: colors.mutedText });
     if (choice.creditCost) cost.push({ text: `Costs ${choice.creditCost} credits`, color: loss });
     if (choice.ammoCost) cost.push({ text: `Costs ${choice.ammoCost} ammo`, color: loss });
     const total = choice.outcomes.reduce((sum, outcome) => sum + outcome.weight, 0);
@@ -95,10 +103,26 @@ export class EventScene extends Scene {
     this.add.rectangle(area.x, 390, area.width, 240, colors.panel).setOrigin(0);
     const line = (y: number, text: string, size: number, color?: string) =>
       addText(this, middle, y, text, size, color).setOrigin(0.5);
+    if (result.offer && !lost) {
+      const module = result.offer;
+      const to = purchaseDestination(stage.ship, this.run, module);
+      line(410, result.text, 18);
+      shopModule(this, module, stage.ship.design.deck?.seed ?? 0, 432, 483);
+      addText(this, 552, 432, module.name, 20, gain);
+      const stats = moduleStats(module).map(s => `${s.label} ${s.text}`);
+      addText(this, 552, 461, stats.join(" · "), 15).setWordWrapWidth(420);
+      line(548, to.kind === "blocked" ? to.reason : describeChanges(result), 15, to.kind === "blocked" ? loss : colors.mutedText);
+      const take = to.kind === "grid" ? "Install" : to.kind === "cargo" ? `Pack · ${to.space} cargo` : "No room";
+      addButton(this, { x: 412, y: 570, width: 220, height: 40 }, take,
+        () => this.act({ type: "leaveEvent", take: true }), to.kind !== "blocked");
+      addButton(this, { x: 648, y: 570, width: 220, height: 40 }, "Leave it", () => this.act({ type: "leaveEvent" }));
+      return;
+    }
     line(434, result.text, 21);
     line(482, describeChanges(result) || "Nothing changes.", 17);
     const left = describeLeftBehind(result);
     if (left) line(514, `No cargo room for ${left}`, 15, "#ffb4b4");
+    if (lost) drawRunSummary(this, this.run, 665);
     if (lost) line(548, "Your ship was destroyed. The run is over.", 17, "#ffb4b4");
     const label = lost ? "New run" : result.battle ? "Fight" : "Continue";
     addButton(this, { x: middle - 90, y: 570, width: 180, height: 40 }, label, () => {
@@ -115,6 +139,10 @@ type Part = { text: string; color: string };
 
 export function describeTerm(effect: EventEffect): Part {
   switch (effect.kind) {
+    case "ammo": return { text: `+${effect.amount} ammo if space`, color: gain };
+    case "module": return { text: effect.pool === "weapon" ? "Later weapon" : "Thruster, shield or utility", color: gain };
+    case "tuning": return { text: describeEffect(effect), color: effect.output ? colors.mutedText : loss };
+    case "delivery": return { text: `+${effect.payout} credits next shop`, color: gain };
     case "credits":
       return { text: `+${effect.amount} credits`, color: gain };
     case "fuel":
@@ -141,6 +169,8 @@ const signed = (amount: number, what: string) => (amount === 0 ? [] : [`${amount
 
 function describeChanges(result: EventResult): string {
   return [
+    ...(result.tuning ? [describeEffect(result.tuning)] : []),
+    ...(result.delivery ? [`${result.delivery.space} sealed crates · +${result.delivery.payout} credits at next shop`] : []),
     ...signed(-result.hullLost, "hull"),
     ...signed(result.fuel, "fuel"),
     ...signed(result.ammo, "ammo"),
@@ -152,6 +182,7 @@ function describeChanges(result: EventResult): string {
 
 function describeLeftBehind({ leftBehind }: EventResult): string {
   return [
+    ...(leftBehind.ammo ? [`${leftBehind.ammo} ammo`] : []),
     ...(leftBehind.fuel > 0 ? [`${leftBehind.fuel} fuel`] : []),
     ...leftBehind.goods.map(({ good, units }) => `${units} ${good.name.toLowerCase()}`),
   ].join(", ");

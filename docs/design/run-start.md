@@ -1,16 +1,20 @@
 # Run start
 
+[Three-act survival and starting mod comparisons](recovery-study.md)
+
+The home screen (T184) shows New Game, Tutorial and Options in that order. Only New Game is interactive. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
+
 A run starts with three steps, in this order:
 
 1. Pick a ship.
 2. Take a bonus at the space port.
 3. Shop at the space port.
 
-All three steps are built. Every number here is a first guess for playtesting, and the modules and items on sale are provisional.
+All three steps are built. Every number here is a first guess for playtesting, and the modules and ship mods on sale are provisional.
 
 ## Pick a ship
 
-The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. The [old hulls](../content/ships.md) remain available for benchmark comparisons. Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [three seeded examples](../content/ships.md). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
@@ -38,13 +42,19 @@ These are the owner's targets. The exact values live in `src/content/` and the g
 | Fuel | Slightly below the original 40 (D32) |
 | Credits | 40 |
 | Hull health | 15 to 30, set by the ship |
-| Cargo space | At least the starting fuel, set by the cargo bay |
+| Cargo space | Room for starting fuel and the starting ship mod |
 
 Fuel and ammo each take one cargo unit. D32 calls for cheaper travel, slightly more efficient reactors and slightly less starting fuel. Even the smallest starting bay should leave room for ammo and purchases at the first shop. Cargo capacity and grid cells are separate.
 
+## Ship mod cargo (T204)
+
+Each owned ship mod uses one shared cargo unit, including the starting mod. Count the resulting capacity and ammo size before accepting a mod. Cargo netting can make its own room. Weak-point charts need room for the mod as well as the capacity they remove. Dedicated fuel or ammo storage cannot hold a mod. Hover Cargo to see the count and open Ship to free space. A sale or discard frees the mod’s unit and removes its effects together. Reject it if losing capacity would overload the hold. D01 still allows temporary overload while rearranging modules at a stop.
+
+The beta opening check in `npm run sim -- --runs` samples all three offers on seeds 1–1,000 before bonuses. All 3,000 had room for the fuel and starting mod plus at least four more fuel or four ammo. Of these, 1,987 could carry the campaign pilot’s full 12 ammo without unloading fuel. This measures space, not affordability.
+
 ## Beta resupply (T148)
 
-At ports and shops, open Goods to buy fuel, ammo and drone units alongside trade goods and battle supplies. Outfit keeps the reroll and a shortcut to Goods. Show the total cost, cargo per unit and shared space remaining. Account for dedicated bays when explaining why a purchase fits. In alpha the supply controls remain in the footer.
+At ports and shops, open Goods to buy fuel, ammo and drone units alongside trade goods. Outfit has a 50% chance per stock roll to offer one random approved consumable beside the three ship mods (T177, provisional). Repeat purchases cost the same until reroll. Goods shows only carried supplies for disposal. Outfit keeps the reroll. Both tabs offer hull repairs in the footer (T232). Buy one point or the most affordable up to full hull. The price and exact gain are shown before purchase. Repairs use the same credits as upgrades and count as shopping for the clean departure rebate. Show the total cost, cargo per unit and shared space remaining. Account for dedicated bays when explaining why a purchase fits. In alpha the supply controls remain in the footer.
 
 ![Before the beta shop change](pictures/t148-before.png)
 ![Goods with resupply](pictures/t148-goods.png)
@@ -56,7 +66,7 @@ After the pick, the ship docks at a space port. The port offers three bonuses, a
 | Bonus | In the game |
 | --- | --- |
 | A new module | Yes |
-| An item: a permanent buff | Yes |
+| A ship mod: a permanent buff | Yes |
 | A module upgrade | Yes |
 | Extra credits (25) | Yes |
 | A stat buff, such as more maximum hull (4) | Maximum hull |
@@ -73,20 +83,26 @@ The space port and the shops on the map offer the same things. A shop on the map
 | Goods | On offer | Price |
 | --- | --- | --- |
 | Modules | 3 | Set for each module |
-| Items | 3 | Set for each item |
+| Ship mods | 3 | Set for each ship mod |
 | Fuel | Any amount that fits in cargo | 1 credit a unit |
 | Ammo | Any amount that fits in cargo | 1 credit a unit |
 | Module upgrade | Any module you own, twice each | 50 credits |
-| Re-roll | All three modules and all three items | 5 credits |
+| Re-roll | All three modules and all three ship mods | 5 credits |
 | Trade goods | Ore, scrap and a data core | Set by how much of the good the shop has (see below) |
 
 **Trade goods (D21).** Each shop has plenty of a good, a normal supply or is short of it, drawn for each good with the run's seed. A shop always pays less than it charges, so buying and selling in one place loses money. A shop short of a good pays more than a plentiful one charges: the profit is in carrying goods between them. Player trades change prices (D33). Move one tier per five net units bought or sold, within the tier range. Price bulk trades unit by unit so splitting an order costs the same. Reversing the unit that changed the tier uses the previous tier’s spread. This prevents making a profit by trading back and forth at the threshold (T118). Keep the single Data core at its initial tier unless sold back. Show relative cost with $, $$ or $$$ (T98).
 
 T73 proposes showing the picture and price with details on hover, including fuel, ammo and re-roll. Use two circular arrows for re-roll. Make leaving easy to spot, especially when no more purchases are possible.
 
-Each module and item on offer has a 10% chance of a 25% discount, rounded down. Fuel, ammo and upgrades are never discounted. The discount rolls use the run's seed.
+Each module and ship mod on offer has a 10% chance of a 25% discount, rounded down. Fuel, ammo and upgrades are never discounted. The discount rolls use the run's seed.
 
-A module upgrade improves one or more of the module's stats. Each upgrade of a shield adds half of the points it started with, rounded up, and each upgrade of thrusters half of that thruster’s own starting bonus. A 10% bonus becomes 15% after one upgrade (T103). Evasion from all sources stays capped at 60%. The first upgrade is meant to be out of reach: it costs more than the 40 starting credits. Selling something, or a bonus added later, can make it affordable.
+Each upgrade develops the module’s role (T197, replacing T103). A flat damage point per hit favours fast guns and multishot. Compare sustained output, draw and volleys to kill. The [catalogue](../content/upgrades.md) shows the names, stats and effects at both levels. The [study](upgrade-study.md) compares their measured value.
+
+T197 owner revision pending. Hovering over Upgrade should show the current and upgraded values of every changed stat, including shorter cooldowns.
+
+Select a fitted or packed module to see the next form. The footprint, identity and resale value stay fixed. A first upgrade adds one trim rail and a second adds two bright rails. Resolve the permanent form before neighbouring boosters and ship mods. Evasion caps at 60%. Drone ports, Sensor mast and adjacent boosters have no paid forms. Recovered guns and shields shorten their generated cycles while preserving their effects.
+
+Use free grants before paid upgrades. Both ranks have the same price, above the starting budget. No shop sale discount applies. The shared upgrade rule also accepts a module selected by an event after the event checks its cost. T210 owns the Derelict tender interaction.
 
 ## Buying a module
 
@@ -105,7 +121,7 @@ Count the actual shapes and legal rotations. Free cell count alone cannot prove 
 
 While docked, the player can move, rotate, remove and sell modules.
 
-- A module or item sells for half its list price, rounded down. A starting module lists at 10.
+- Modules and ship mods sell for half their list price, rounded down. In shops, sell owned ship mods from Outfit or the ship panel (T183). Rest sites and fight rewards use the ship panel for discards. A starting module lists at 10.
 - A change can leave too little cargo space or hull. It has to be put right before leaving the port, shop or rest stop. Cargo can be thrown away for that.
 - A sale can't leave the ship with no hull.
 - A ship can have several reactors ([combat](combat.md)). The only reactor can't be sold: own another first, installed or removed.
@@ -117,17 +133,17 @@ The player can repair 30% of maximum hull, or explore, but not both. Exploring i
 
 ## Later ports in beta
 
-D25 and T80 call for three acts of twelve steps each. After the first and second bosses, carry the ship, cargo and credits into a new port. The player keeps the same hull and can upgrade it, claim a random boss reward stronger than the initial port bonuses and shop before travelling. Each new act has its own enemy and event pools, a harder boss and better rewards. The third boss ends the run. Nothing transfers into the next run.
+The beta has three acts of sixteen jumps each (T229), including the exit station. The starting port is jump zero. After the first and second bosses, carry the ship, cargo and credits into a new port. The player keeps the same hull and can upgrade it, claim a random boss reward stronger than the initial port bonuses and shop before travelling. Each new act has its own enemy and event pools, a harder boss and better rewards. The third boss ends the run. Nothing transfers into the next run.
 
-The playable beta (T80) draws three distinct rewards from credits, maximum hull, extra grid cells and module upgrades. Each is worth twice its starting counterpart. Progression preserves damage and remaining supplies, so plan for the next port. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
+The playable beta (T80) draws three distinct rewards from credits, maximum hull, extra grid cells and module upgrades. Each is worth twice its starting counterpart. Before the Act 2 and 3 rewards, any successful station exit restores half the missing hull for free, rounded up (T231). The port shows the amount. Supplies carry over. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
 
 The owner ruled out ship changes in T80 (D42). T81 covers the later encounters.
 
 ## Full-run playtest changes (P04)
 
-Keep rest stops off step one. Separate shop and rest visits with other encounters. Avoid forcing more than three consecutive events or battles without a branch. Show cargo contents on hover.
+Keep rest stops off step one. Each act begins at a port, so put the first shop no earlier than step three. Redistribute earlier shop draws to later openings where spacing permits (T208). Separate shop and rest visits with other encounters. Avoid forcing more than three consecutive events or battles without a branch. Show cargo contents on hover.
 
-Use five module rarities, common through uncommon, rare, legendary and unique. Broaden item variety and offer more chances to expand the grid after departure. Explore passenger deliveries, exotic merchants and equipment or upgrade rewards.
+Use five module rarities, common through uncommon, rare, legendary and unique. Broaden ship mod variety and offer more chances to expand the grid after departure. Explore passenger deliveries, exotic merchants and equipment or upgrade rewards.
 
 The next boss reward design replaces doubled bonuses with a choice of three special modules. Placing one on the ship edge adds the cells it occupies. Plan exactly three reachable hyperjump stations per act (T135, T157) with distinct access challenges, including alternatives to boss fights. The [station proposal](hyperjump.md) awaits D46. Keep the single exit until approval.
 
@@ -144,8 +160,8 @@ Each act has a seeded sky that moves more slowly than the route. Returning from 
 
 ## Starter strategies and ship edits
 
-- **D47:** Keep starts balanced and varied. A synergetic item and module pair happens sometimes, not always. A ship without one gets compensating stats or a bonus.
-- **D48:** Rearrange only at rest stops and ports. Cargo and items can be dumped at any time.
+- **D47:** Keep starts balanced and varied. A synergetic ship mod and module pair happens sometimes, not always. A ship without one gets compensating stats or a bonus.
+- **D48:** Rearrange only at rest stops and ports. D51 clarifies that cargo and ship mods can be discarded outside fights. Under the latest T183 feedback, keep jettison controls in the ship panel at rest sites and fight rewards. Declining a new reward is distinct from discarding owned inventory. During active or paused combat the ship panel is inspection only. Post-fight reward management remains available.
 
 ## Boss module placement (T133)
 

@@ -3,14 +3,16 @@ id: T133
 title: Design boss modules that extend the grid
 epic: E6
 kind: build
-status: in_review
+status: done
 depends_on: [P04]
 version: beta
 ---
 
 ## Review brief
 
-The first placement adds permanent cells to the main deck. Moving, selling or packing the module frees those cells. On a full ship, a new support extends the edge. For example, rotate the battery to add a vertical pair at the bow.
+The owner confirmed that three special modules replace the inter-act bonus. T181 implements the choice. The starting bonus and final victory stay unchanged.
+
+The Outrigger battery adds two cells, the Keel bunker adds three in a line and the Vane reactor adds three in an L. Rotate before placement and connect along an edge. Packing, moving or selling leaves the cells in place. The [placement guide](../../design/edge-rewards.md) shows full decks, rotation, rejection and reuse. Values remain playtest proposals.
 
 ## Goal
 
@@ -26,11 +28,7 @@ Document connection, removal, rotation and full-grid examples before implementat
 
 ## Owner note
 
-You gain the cells permanently after attaching the module. You can remove the module and use the cells for something else. The added cells can't be moved, and they're permanent. So the boss reward is basically a module, plut the bonus of having the new grid cells for later use. You can also move the received boss module after it's placed, but the cells will remain in the same place.
-
-## Needs from you
-
-The new cells now stay permanently where the module first attaches. Do you approve the proposed choice of an Outrigger battery (two cells, four damage per five seconds), Keel bunker (three cells, 40 cargo and four hull) or Vane reactor (three cells in an L, two energy per second)? I suggest testing those three after a boss with edge support for full decks. [Review placement examples](../../design/edge-rewards.md).
+yes you need to replace current rewards with 3 special modules that extend the grid
 
 ## Progress log
 
@@ -38,3 +36,7 @@ The new cells now stay permanently where the module first attaches. Do you appro
 - 2026-12-26, `main`. Wrote the proposal in [edge-rewards](../../design/edge-rewards.md), with the examples the task asks for and open questions. Text only; nothing built. Needs your review.
 - 2026-12-26, `main`. Started implementation.
 - 2026-12-26, `main`. Revised permanent edge cells, rotation, support on a full ship and reuse after moving or packing. Proposal only. Typecheck and 513 tests passed. No gameplay or art change.
+- 2026-12-27, `main`. Started implementation.
+- 2026-12-27, `main`. Verified the current inter-act reward pool in completeAct and dockAfterBoss. Added a self-contained placement example, T180 for scenario shortcuts and T181 for implementation after approval. Typecheck and tests passed. No new module or artwork shipped.
+- 2026-12-27, `main`. Started implementation.
+- 2026-12-27, `main`. Recorded the owner’s replacement rule, checked D42 and the shared reward port, and added rotated reactor, bunker and invalid corner cases. Design complete, implementation in T181. Tests and typecheck passed. No gameplay or art changed.

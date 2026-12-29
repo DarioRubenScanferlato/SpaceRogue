@@ -3,7 +3,7 @@ id: T163
 title: Give every generated starter an item and a distinct strategy
 epic: E2
 kind: build
-status: in_review
+status: done
 depends_on: [T142, D47]
 version: beta
 ---

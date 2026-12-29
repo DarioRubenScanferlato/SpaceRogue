@@ -10,7 +10,7 @@ version: alpha
 
 ## Question
 
-Approve or comment on the [starting ships](../../content/ship-reviews.md) and the starting entries in [reactors](../../content/modules/reactors.md), [weapons](../../content/modules/weapons.md) and [cargo bays](../../content/modules/cargo-bays.md).
+Approve or comment on the [starting ships](../../content/ships.md) and the starting entries in [reactors](../../content/modules/reactors.md), [weapons](../../content/modules/weapons.md) and [cargo bays](../../content/modules/cargo-bays.md).
 
 ## Suggested answer
 

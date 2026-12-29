@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRun } from "../content/run";
+import { betaRun, defaultRun } from "../content/run";
 import { scrap } from "../content/tradeGoods";
 import type { Find } from "./rest";
 import { applyAction, createRun, type RunAction, type RunConfig, type RunState } from "./run";
@@ -117,5 +117,28 @@ describe("arriving on the map", () => {
 
   it("stops at a rest stop", () => {
     expect(travelTo("rest").stage).toMatchObject({ name: "rest" });
+  });
+});
+
+describe("beta rest balance", () => {
+  it.each([[0.3, 6], [0.4, 8]])("caps a %s repair at missing hull", (repairShare, limit) => {
+    const config = { ...betaRun, rest: { ...betaRun.rest, repairShare } };
+    for (const missing of [1, limit - 1, limit, limit + 1, 19]) {
+      const after = restOf(act(resting(testShip(20 - missing)), { type: "rest" }, config));
+      expect(after.rested).toEqual({ kind: "rest", repaired: Math.min(missing, limit) });
+      expect(after.ship.hull).toBe(Math.min(20, 20 - missing + limit));
+    }
+  });
+
+  it("keeps all credits at full cargo and leaves only excess ammo behind", () => {
+    const full = resting(testShip(), { fuel: 45 });
+    const paid = act(full, { type: "explore" }, only({ weight: 1, kind: "credits", min: 12, max: 12 }));
+    expect(paid.credits).toBe(full.credits + 12);
+    const ammo = only({ weight: 1, kind: "ammo", min: 3, max: 3 });
+    for (const room of [0, 2, 3]) {
+      const after = act(resting(testShip(), { fuel: 45 - room }), { type: "explore" }, ammo);
+      expect(after.ammo).toBe(room);
+      expect(restOf(after).rested).toEqual({ kind: "explore", found: "ammo", amount: room, leftBehind: 3 - room });
+    }
   });
 });

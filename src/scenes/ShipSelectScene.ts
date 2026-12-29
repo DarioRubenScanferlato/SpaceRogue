@@ -1,3 +1,5 @@
+import { renderScale } from "./theme";
+import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
 import { describeEffect } from "./stats";
 import { Scene, type GameObjects } from "phaser";
@@ -9,7 +11,7 @@ import { hullTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
 import { shipComparison } from "./shipComparison";
 import { colors, mono, viewport } from "./theme";
-import { addBar, addText, scope } from "./ui";
+import { addDescription, addBar, addText, scope } from "./ui";
 
 const card = { width: 390, height: 564, gap: 25, top: 140 };
 
@@ -24,6 +26,7 @@ export class ShipSelectScene extends Scene {
   }
 
   create(): void {
+    this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
     // A fresh run replaces every generated hull in the shared texture cache.
     for (const key of this.textures.getTextureKeys()) {
       if (key.startsWith("hull:ship-") || key.startsWith("fitted:") || key.startsWith("enemy:")) this.textures.remove(key);
@@ -34,7 +37,7 @@ export class ShipSelectScene extends Scene {
 
     this.showStatus = drawShipStatus(this, this.run);
     addText(this, viewport.width / 2, 86, "Choose your ship", 34).setOrigin(0.5);
-    addText(this, viewport.width / 2, 118, `Act 1   •   ${runConfig.boss.name}   /   Shielded artillery, then Overheat at half hull`, 16, colors.mutedText)
+    addDescription(this, viewport.width / 2, 118, `Act 1   •   ${runConfig.boss.name}   /   Shielded artillery, then Overheat at half hull`, 16, colors.mutedText)
       .setOrigin(0.5);
 
     const left = (viewport.width - 3 * card.width - 2 * card.gap) / 2;
@@ -66,7 +69,7 @@ export class ShipSelectScene extends Scene {
       offer.equipment.forEach(([name, detail], j) => {
         const y = card.top + 400 + j * 33;
         addText(this, x + 24, y, name!, 15);
-        addText(this, x + card.width - 24, y, detail!, 14, colors.mutedText).setOrigin(1, 0);
+        addDescription(this, x + card.width - 24, y, detail!, 14, colors.mutedText).setOrigin(1, 0);
       });
     });
   }
@@ -121,8 +124,8 @@ export class ShipSelectScene extends Scene {
         inspect.bind(zone, subject);
       }
     }
-    this.input.on("pointerdown", (pointer: { x: number; y: number }) => {
-      if (!inspect.pinned && (pointer.x < x || pointer.x > x + card.width || pointer.y < y || pointer.y > y + card.height)) exterior.setVisible(true);
+    this.input.on("pointerdown", (pointer: { worldX: number; worldY: number }) => {
+      if (!inspect.pinned && (pointer.worldX < x || pointer.worldX > x + card.width || pointer.worldY < y || pointer.worldY > y + card.height)) exterior.setVisible(true);
     });
     addText(this, x + card.width - 18, y + 49, "Hover for deck", 13, "#8cc9da").setOrigin(1, 0);
     if (ship.design.reserved) {
@@ -130,9 +133,10 @@ export class ShipSelectScene extends Scene {
     }
     const owned = ship.items[0];
     if (owned) {
-      addText(this, x + 20, y + 488, `Item: ${owned.item.name}`, 14, "#8fe0b4");
-      addText(this, x + 20, y + 506, owned.item.effects.map(describeEffect).join(". "), 11, colors.mutedText)
-        .setWordWrapWidth(card.width - 40);
+      itemIcon(this, owned.item, x + 36, y + 505, 34, x + 11, y + 310);
+      addText(this, x + 62, y + 488, `Ship mod · ${owned.item.name}`, 14, "#8fe0b4");
+      addDescription(this, x + 62, y + 506, owned.item.effects.map(describeEffect).join(". "), 11, colors.mutedText)
+        .setWordWrapWidth(card.width - 72);
     }
     addText(this, x + card.width / 2, y + card.height - 24, "PICK THIS SHIP   ▶", 14)
       .setFontFamily(mono).setColor("#21120a")

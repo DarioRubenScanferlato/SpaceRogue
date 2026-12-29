@@ -1,3 +1,4 @@
+import { formAt } from "../content/modules/upgrades";
 import { insideKeel, pressureHull, type Deck } from "./hull";
 import { Rejected } from "./rejected";
 
@@ -12,8 +13,11 @@ export interface Cell {
 /** Quarter turns clockwise. */
 export type Rotation = 0 | 1 | 2 | 3;
 
+export type ReactorTuning = { kind: "tuning"; output: number; capacity: number; fuelFactor: number };
+
 /** A passive change to the ship's numbers, from an item, a bonus or a module. */
 export type Effect =
+  | ReactorTuning
   | { kind: "maxHull"; amount: number }
   | { kind: "cargo"; amount: number }
   /** Added to the fuel cost of every jump. A jump never costs less than 1. */
@@ -22,12 +26,29 @@ export type Effect =
   | { kind: "plating"; amount: number }
   | { kind: "licence"; hull: number; credits: number }
   | { kind: "precharge" }
+  | { kind: "paste"; hull: number; cost: number }
+  | { kind: "bond"; clean: number; damaged: number }
+  | { kind: "breech"; every: number }
+  | { kind: "cleanShop"; credits: number }
+  | { kind: "manifest"; steps: number }
+  | { kind: "recycle"; damage: number; scrap: TradeGood }
+  | { kind: "fuelChit"; credits: number }
+  | { kind: "clamps"; units: number; scrap: TradeGood }
+  | { kind: "gel"; every: number; energy: number }
+  | { kind: "harmonizer"; interval: number; penalty: number }
+  | { kind: "focus"; bonus: number; energy: number }
+  | { kind: "microCharge"; rate: number }
+  | { kind: "trace"; factor: number; penalty: number }
+  | { kind: "charts"; factor: number }
+  | { kind: "reclaim"; seconds: number }
+  | { kind: "ballast"; units: number; cap: number }
   | { kind: "energyCap"; amount: number }
   | { kind: "startingEnergy"; amount: number }
   /** Multiplies the seconds a reactor runs on 1 fuel. */
   | { kind: "fuelBurn"; secondsFactor: number }
   | { kind: "energyWeapons"; cooldownFactor: number; energyPerShot: number }
   | { kind: "kineticWeapons"; damage: number; ammoSize: number }
+  | { kind: "shieldRate"; factor: number }
   /** Added to every shield module's cap. */
   | { kind: "shieldCapacity"; amount: number }
   /** Maximum hull for each installed module of at least `cells` cells, up to `max`. */
@@ -35,7 +56,7 @@ export type Effect =
   /** Paid after each battle won. */
   | { kind: "salvage"; credits: number; fuel: number }
   /** Added to the overheat of every weapon that burns. */
-  | { kind: "overheatStacks"; amount: number }
+  | { kind: "overheatStacks"; amount: number; interval?: number }
   /** Added to what a shop pays for each unit of trade goods. */
   | { kind: "tradePrice"; amount: number }
   /** Each weapon deals extra damage on every so-many-th shot. */
@@ -48,6 +69,8 @@ export type Effect =
   | { kind: "scan"; steps: number };
 
 interface ModuleBase {
+  /** Derived from the owned module’s upgrade count. Never stored on the original. */
+  rank?: 1 | 2;
   id: string;
   name: string;
   shape: Shape;
@@ -64,6 +87,8 @@ export interface Reactor extends ModuleBase {
   startingEnergy: number;
   /** The reactor burns 1 fuel every this many seconds of combat while it produces energy. */
   secondsPerFuel: number;
+  /** One direct hull damage per interval of active generation. */
+  hullDamageSeconds?: number;
 }
 
 /** Extra behaviour of a weapon. */
@@ -91,6 +116,9 @@ export interface Brownout {
 }
 
 export interface Weapon extends ModuleBase {
+  firstHit?: number;
+  openingCharge?: number;
+  freeEvery?: number;
   brownout?: Brownout;
   slow?: ModuleEffect;
   stun?: ModuleEffect;
@@ -112,6 +140,9 @@ export interface Weapon extends ModuleBase {
 }
 
 export interface Shield extends ModuleBase {
+  extraCapacity?: number;
+  fuse?: number;
+  slipstream?: { drives: number[]; progress: number; seconds: number };
   type: "shield";
   /** Shield points it holds. Each shield keeps its own, and they take hits in the order installed. */
   capacity: number;
@@ -119,7 +150,7 @@ export interface Shield extends ModuleBase {
   restoreSeconds: number;
   energyPerPoint: number;
   /** How its points come back, when not by paying energy over time. */
-  restores?: "never" | "atStoreCap" | "onFuel";
+  restores?: "never" | "atStoreCap" | "onFuel" | { kind: "volley"; minCooldown: number; points: number; decaySeconds: number };
   /** Points it gains once a battle, for energy, when the hull first falls below half. */
   emergency?: { points: number; energy: number };
   /** Damage the attacker takes when this shield alone stops a whole shot. */
@@ -147,6 +178,7 @@ export interface CargoBay extends ModuleBase {
 }
 
 export interface Thrusters extends ModuleBase {
+  vanes?: { evasion: number; limit: number };
   type: "thrusters";
   escapeSeconds?: number;
   effects: readonly Effect[];
@@ -184,12 +216,27 @@ export interface DronePort extends ModuleBase {
   launchEnergy: number;
   upkeep: number;
   action:
-    | { kind: "strike"; seconds: number; damage: number }
+    | { kind: "strike"; seconds: number; damage: number; overheat?: number; piercing?: boolean }
+    | { kind: "shield"; seconds: number }
     | { kind: "guard"; seconds: number }
     | { kind: "repair"; seconds: number; limit: number };
 }
 
-export type Module = DronePort | Reactor | Weapon | Shield | CargoBay | Thrusters | Utility;
+export interface Booster extends ModuleBase {
+  type: "booster";
+  boost:
+    | { kind: "spacer"; capacity: number }
+    | { kind: "fuse"; progress: number }
+    | { kind: "vanes"; evasion: number; limit: number }
+    | { kind: "braid"; gun: number; shield: number }
+    | { kind: "coil"; discount: number; progress: number; seconds: number }
+    | { kind: "punch"; damage: number }
+    | { kind: "governor"; threshold: number; seconds: number; start: number }
+    | { kind: "salvage"; every: number }
+    | { kind: "siege"; threshold: number; damage: number; discount: number };
+}
+
+export type Module = Booster | DronePort | Reactor | Weapon | Shield | CargoBay | Thrusters | Utility;
 export type ModuleType = Module["type"];
 
 export type Consumable = {
@@ -197,6 +244,12 @@ export type Consumable = {
   price: number;
   size: number;
 } & (
+  | { id: "exit-interview" }
+  | { id: "patch-kit"; hull: number }
+  | { id: "phoenix-foam"; hull: number; stacks: number }
+  | { id: "cold-snap"; stacks: number; seconds: number }
+  | { id: "decoy-crate" }
+  | { id: "pressure-valve"; points: number; energy: number }
   | { id: "flask" }
   | { id: "chaff"; shots: number }
   | { id: "thermite"; stacks: number }
@@ -204,6 +257,7 @@ export type Consumable = {
 );
 
 export interface Item {
+  unique?: boolean;
   id: string;
   name: string;
   price: number;
@@ -264,6 +318,7 @@ export interface InstalledModule extends OwnedModule {
 }
 
 export interface Ship {
+  delivery?: { space: number; payout: number };
   design: ShipDesign;
   hull: number;
   installed: InstalledModule[];
@@ -334,7 +389,7 @@ export function canPlace(ship: Ship, uid: number, module: Module, x: number, y: 
   return cellsAt(module, x, y, rotation).every((cell) => grid.has(key(cell)) && !taken.has(key(cell)) && accepts(ship.design.reserved, module, cell));
 }
 
-type Position = Cell & { rotation: Rotation };
+export type Position = Cell & { rotation: Rotation };
 
 /** Try the original orientation first, then quarter turns, in reading order. */
 function* placements({ grid, reserved }: ShipDesign, module: Module) {
@@ -408,99 +463,17 @@ export function canRearrange(ship: Ship, extra: Module): boolean {
 }
 
 
-/** What an upgrade does to each kind of module. */
-/** One more upgrade on `module`. `base` is the same module with none. */
-export function upgradedModule(module: Module, base: Module = module): Module {
-  switch (module.type) {
-    case "dronePort": return module;
-    case "reactor":
-      return { ...module, energyPerSecond: module.energyPerSecond + 1, energyCap: module.energyCap + 2 };
-    case "weapon":
-      return { ...module, damage: module.damage + 1 };
-    case "shield": {
-      // Half of what it started with, in whole points.
-      const from = base as Shield;
-      const half = (points: number) => Math.ceil(points / 2);
-      return module.emergency
-        ? { ...module, emergency: { ...module.emergency, points: module.emergency.points + half(from.emergency!.points) } }
-        : { ...module, capacity: module.capacity + half(from.capacity) };
-    }
-    case "cargoBay":
-      return { ...module, capacity: module.capacity + 15 };
-    case "thrusters": {
-      const from = base as Thrusters;
-      const more = (now: number, first: number) => Math.round((now + first / 2) * 1000) / 1000;
-      return {
-        ...module,
-        effects: module.effects.map(strongerEffect),
-        ...(module.evasion !== undefined && { evasion: more(module.evasion, from.evasion!) }),
-        ...(module.perSmallModule && {
-          perSmallModule: {
-            evasion: more(module.perSmallModule.evasion, from.perSmallModule!.evasion),
-            max: more(module.perSmallModule.max, from.perSmallModule!.max),
-          },
-        }),
-      };
-    }
-    case "utility":
-      return { ...module, effects: module.effects.map(strongerEffect), ...(module.job && { job: strongerJob(module.job) }) };
-  }
-}
-
-/** Some modules have no upgrade: a Sensor mast never sees more than 2 jumps ahead. */
-export const canUpgrade = (module: Module): boolean => JSON.stringify(upgradedModule(module)) !== JSON.stringify(module);
-
-function strongerJob(job: Job): Job {
-  switch (job.kind) {
-    case "targeting":
-      return { ...job, damage: job.damage + 1 };
-    case "damageControl":
-      return { ...job, upkeep: Math.max(0.5, job.upkeep - 0.5) };
-    case "repair":
-      return { ...job, limit: job.limit + 2 };
-    case "ammo": {
-      // Quicker at the same energy a second, so each ammo costs less.
-      const seconds = Math.max(1, job.seconds - 1);
-      return { ...job, seconds, energy: round((job.energy * seconds) / job.seconds) };
-    }
-  }
-}
-
-function strongerEffect(effect: Effect): Effect {
-  switch (effect.kind) {
-    case "jumpCost":
-      return { ...effect, amount: effect.amount - 1 };
-    case "maxHull":
-    case "energyCap":
-      return { ...effect, amount: effect.amount + 3 };
-    case "fuelBurn":
-      return { ...effect, secondsFactor: round(effect.secondsFactor * 1.2) };
-    case "shieldCapacity":
-    case "overheatStacks":
-    case "tradePrice":
-      return { ...effect, amount: effect.amount + 1 };
-    case "largeHull":
-      return { ...effect, max: effect.max + effect.amount };
-    case "salvage":
-      return { ...effect, credits: effect.credits + 2 };
-    case "vent":
-      return { ...effect, fuel: Math.max(1, effect.fuel - 1) };
-    case "rhythm":
-    case "hampered":
-      return { ...effect, damage: effect.damage + 1 };
-    default:
-      return effect;
-  }
-}
-
-/** The module as it is, with its upgrades but without the rest of the ship. */
+/** Resolve ranks from the original module so a refit cannot apply bonuses twice. */
 export function baseModule({ module, upgrades }: OwnedModule): Module {
-  let upgraded = module;
-  for (let level = 0; level < upgrades; level++) upgraded = upgradedModule(upgraded, module);
-  return upgraded;
+  return upgrades ? formAt(module, upgrades >= 2 ? 2 : 1) : module;
 }
 
-/** Every passive effect on the ship. Stowed modules don't count. */
+export function upgradedModule(module: Module): Module {
+  return module.rank === 2 ? module : formAt(module, module.rank === 1 ? 2 : 1);
+}
+
+export const canUpgrade = (module: Module): boolean => upgradedModule(module) !== module;
+
 export function effectsOf(ship: Ship): Effect[] {
   return [
     ...ship.installed.flatMap((owned) => {
@@ -512,11 +485,117 @@ export function effectsOf(ship: Ship): Effect[] {
   ];
 }
 
+export function adjacent(a: InstalledModule, b: InstalledModule): boolean {
+  if (a.uid === b.uid) return false;
+  const cells = coveredCells(b);
+  return coveredCells(a).some(p => cells.some(q => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1));
+}
+
+/** Each eligible type applies once. Prefer a cradle paired with the assigned reactor. */
+export function boostsFor(ship: Ship, owned: OwnedModule) {
+  const links = new Map<string, { source: InstalledModule; booster: Booster; paired: boolean }>();
+  if (!ship.installed.some(m => m.module.type === "booster")) return [];
+  const target = ship.installed.find(m => m.uid === owned.uid);
+  if (!target) return [];
+  const base = baseModule(owned);
+  if (base.type !== "weapon" && base.type !== "shield" && base.type !== "thrusters") return [];
+  const reactors = ship.installed.filter(m => m.module.type === "reactor");
+  const reactor = reactors.find(r => r.uid === owned.reactorUid) ?? (reactors.length === 1 ? reactors[0] : undefined);
+  for (const source of ship.installed) {
+    const booster = source.module;
+    if (booster.type !== "booster" || !adjacent(source, target)) continue;
+    const { boost } = booster;
+    switch (boost.kind) {
+      case "punch":
+      case "governor": if (base.type !== "weapon") continue; break;
+      case "salvage": if (base.type !== "weapon" || !base.ammoPerShot) continue; break;
+      case "siege": if (base.type !== "weapon" || base.cooldownSeconds < boost.threshold) continue; break;
+      case "spacer": if (base.type !== "shield" || !base.capacity) continue; break;
+      case "fuse": if (base.type !== "shield" || !base.restoreSeconds) continue; break;
+      case "vanes": if (base.type !== "thrusters") continue; break;
+      case "braid":
+        if (!(base.type === "weapon" && base.energyPerShot || base.type === "shield" && base.energyPerPoint)) continue;
+        break;
+      case "coil":
+        if (!(base.type === "thrusters" && base.upkeep || base.type === "shield" && base.restoreSeconds)) continue;
+        break;
+    }
+    const paired = boost.kind === "siege" && base.type === "weapon" && !!base.energyPerShot && !!reactor && adjacent(reactor, source);
+    if (!links.has(booster.id) || (paired && !links.get(booster.id)!.paired)) {
+      links.set(booster.id, { source, booster, paired });
+    }
+  }
+  return [...links.values()];
+}
+
+function boosted(ship: Ship, owned: OwnedModule, base: Weapon): Weapon {
+  let module = base;
+  for (const { booster, paired } of boostsFor(ship, owned)) {
+    const effect = booster.boost;
+    switch (effect.kind) {
+      case "braid":
+        module = { ...module, energyPerShot: Math.min(module.energyPerShot, Math.max(0.5, module.energyPerShot - effect.gun)) };
+        break;
+      case "punch":
+      case "siege":
+        module = { ...module, firstHit: (module.firstHit ?? 0) + effect.damage };
+        if (effect.kind === "siege" && paired) module.energyPerShot = Math.max(0.5, module.energyPerShot - effect.discount);
+        break;
+      case "governor":
+        module = base.cooldownSeconds >= effect.threshold
+          ? { ...module, cooldownSeconds: Math.round((base.cooldownSeconds - effect.seconds) * 10) / 10 }
+          : { ...module, openingCharge: effect.start };
+        break;
+      case "salvage":
+        module = { ...module, freeEvery: effect.every };
+        break;
+    }
+  }
+  return module;
+}
+
 /** The module's numbers on this ship, with its upgrade and every ship-wide effect. */
 export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   let module = baseModule(owned);
-  for (const effect of effectsOf(ship)) {
+  const baseModuleCooldown = module.type === "weapon" ? module.cooldownSeconds : undefined;
+  if (module.type === "weapon") module = boosted(ship, owned, module);
+  if (module.type === "shield" || module.type === "thrusters") {
+    for (const { booster } of boostsFor(ship, owned)) {
+      const b = booster.boost;
+      if (module.type === "thrusters") {
+        if (b.kind === "vanes") module = { ...module, vanes: b };
+        if (b.kind === "coil") module = { ...module, upkeep: Math.max(0.5, module.upkeep! - b.discount) };
+      } else if (b.kind === "spacer") {
+        module = { ...module, capacity: module.capacity + b.capacity, extraCapacity: b.capacity };
+      } else if (b.kind === "fuse") {
+        module = { ...module, fuse: b.progress };
+      } else if (b.kind === "braid") {
+        const cost = (value: number) => Math.min(value, Math.max(0.5, value - b.shield));
+        module = { ...module, energyPerPoint: cost(module.energyPerPoint),
+          ...(module.overclock && { overclock: { ...module.overclock, energyPerPoint: cost(module.overclock.energyPerPoint) } }) };
+      } else if (b.kind === "coil") {
+        // Any neighbouring coil may supply the dodge, but a shield gets one bonus.
+        const target = ship.installed.find(m => m.uid === owned.uid)!;
+        const coils = ship.installed.filter(m => m.module.id === booster.id && adjacent(m, target));
+        const drives = ship.installed.filter(m => m.module.type === "thrusters" && m.module.upkeep &&
+          coils.some(coil => adjacent(coil, m))).map(m => m.uid);
+        module = { ...module, slipstream: { drives, seconds: b.seconds, progress: b.progress } };
+      }
+    }
+  }
+  const effects = effectsOf(ship);
+  for (const effect of effects) {
+    if (effect.kind === "gel" && module.type === "dronePort" && module.action.kind === "strike" && module.action.overheat) {
+      module = { ...module, upkeep: round(module.upkeep + 0.2) };
+    }
     if (module.type === "reactor") {
+      if (effect.kind === "tuning") {
+        // D54 follows installation order. Moving a reactor preserves its position in that order.
+        const first = ship.installed.find(m => m.module.type === "reactor")?.uid === owned.uid;
+        module = { ...module, secondsPerFuel: round(module.secondsPerFuel * effect.fuelFactor),
+          energyPerSecond: module.energyPerSecond + (first ? effect.output : 0),
+          energyCap: module.energyCap + (first ? effect.capacity : 0) };
+      }
       if (effect.kind === "largeReactor" && cellsOf(module.shape).length >= effect.cells) {
         module = { ...module, energyPerSecond: module.energyPerSecond + effect.amount };
       }
@@ -529,11 +608,39 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
         module = { ...module, secondsPerFuel: round(module.secondsPerFuel * effect.secondsFactor) };
       }
     } else if (module.type === "shield") {
+      if (effect.kind === "harmonizer") {
+        module = { ...module, restoreSeconds: module.restoreSeconds * effect.interval,
+          ...(module.overclock && { overclock: { ...module.overclock, restoreSeconds: module.overclock.restoreSeconds * effect.interval } }) };
+      }
+      if (effect.kind === "trace" && module.weakens) module = { ...module, weakens: module.weakens * effect.factor };
+      if (effect.kind === "shieldRate" && module.restoreSeconds) {
+        const faster = (seconds: number) => Math.max(0.1, Math.round(seconds * effect.factor * 10) / 10);
+        module = { ...module, restoreSeconds: faster(module.restoreSeconds),
+          energyPerPoint: round(module.energyPerPoint * faster(module.restoreSeconds) / module.restoreSeconds),
+          ...(module.overclock && { overclock: { ...module.overclock, restoreSeconds: faster(module.overclock.restoreSeconds),
+            energyPerPoint: round(module.overclock.energyPerPoint * faster(module.overclock.restoreSeconds) / module.overclock.restoreSeconds) } }) };
+      }
       if (effect.kind === "shieldCapacity") module = { ...module, capacity: module.capacity + effect.amount };
     } else if (module.type === "weapon") {
-      if (effect.kind === "overheatStacks" && module.overheat) module = { ...module, overheat: module.overheat + effect.amount };
+      if (effect.kind === "trace") {
+        const f = effect.factor;
+        module = { ...module,
+          ...(module.vulnerableSeconds && { vulnerableSeconds: module.vulnerableSeconds * f }),
+          ...(module.weakSeconds && { weakSeconds: module.weakSeconds * f }),
+          ...(module.slow && { slow: { ...module.slow, seconds: module.slow.seconds * f } }),
+          ...(module.stun && { stun: { ...module.stun, seconds: module.stun.seconds * f } }),
+          ...(module.brownout && { brownout: { ...module.brownout, seconds: module.brownout.seconds * f } }),
+          ...(module.trait?.kind === "breaker" && { trait: { ...module.trait, pauseSeconds: module.trait.pauseSeconds * f } }),
+        };
+      }
+      if (effect.kind === "overheatStacks" && module.overheat) {
+        const cycle = Math.max(0.1, Math.round(module.cooldownSeconds * (effect.interval ?? 1) * 10) / 10);
+        module = { ...module, overheat: module.overheat + effect.amount,
+          ...(effect.interval && { cooldownSeconds: cycle, energyPerShot: round(module.energyPerShot * cycle / module.cooldownSeconds) }) };
+      }
       if (effect.kind === "energyWeapons" && module.ammoPerShot === 0) {
-        const cooldownSeconds = round(module.cooldownSeconds * effect.cooldownFactor);
+        const scaled = module.cooldownSeconds * effect.cooldownFactor;
+        const cooldownSeconds = module.cooldownSeconds !== baseModuleCooldown ? Math.round(scaled * 10) / 10 : round(scaled);
         // What that leaves uneven is taken up to the next half a second.
         const perSecond = Math.ceil(((module.energyPerShot + effect.energyPerShot) / cooldownSeconds) * 2 - 1e-9) / 2;
         module = { ...module, cooldownSeconds, energyPerShot: round(perSecond * cooldownSeconds) };
@@ -541,6 +648,14 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
       if (effect.kind === "kineticWeapons" && module.ammoPerShot > 0) {
         module = { ...module, damage: module.damage + effect.damage };
       }
+    }
+  }
+  if (module.type === "reactor" && module.energyCap < 0) module = { ...module, energyCap: 0 };
+  // Flat costs apply after any cooldown rounding, regardless of inventory order.
+  for (const effect of effects) {
+    if (module.type === "weapon" && ((effect.kind === "gel" && module.overheat) ||
+        (effect.kind === "focus" && !module.ammoPerShot))) {
+      module = { ...module, energyPerShot: module.energyPerShot + effect.energy };
     }
   }
   // These depend on what else is installed.
@@ -596,7 +711,7 @@ export function stowedCargo({ stowed }: Ship): number {
 
 /** Cargo space in use. One unit of fuel takes one unit of space. */
 export function cargoUsed(ship: Ship, { fuel, ammo, goods, consumables = [], droneUnits = 0 }: Hold): number {
-  const supplies = droneUnits * droneUnitSize + fuel + ammo * ammoSize(ship) + stowedCargo(ship);
+  const supplies = ship.items.length + (ship.delivery?.space ?? 0) + droneUnits * droneUnitSize + fuel + ammo * ammoSize(ship) + stowedCargo(ship);
   const used = consumables.reduce((space, item) => space + item.size, supplies);
   return goods.reduce((space, { good, units }) => space + units * good.size, used);
 }
@@ -609,6 +724,12 @@ export function openCargo(ship: Ship, hold: Hold): { used: number; size: number 
   const space = cargoSpace(ship);
   const ownBays = Math.min(hold.fuel, space.fuel) + Math.min(hold.ammo * ammoSize(ship), space.ammo);
   return { used: cargoUsed(ship, hold) - ownBays, size: space.open };
+}
+
+/** Dedicated fuel and ammo bays cannot hold ship mods or packed equipment. */
+export function cargoOverflow(ship: Ship, hold: Hold): number {
+  const { used, size } = openCargo(ship, hold);
+  return Math.max(0, used - size);
 }
 
 /** Space left for one kind of cargo. "other" is trade goods and anything else. */

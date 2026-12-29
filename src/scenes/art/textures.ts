@@ -1,4 +1,6 @@
-import { marker, starChart, type Marker } from "./starChart";
+import { rewardSprite, type RewardIcon } from "./rewards";
+import { launch, shipyard } from "./shipyard";
+import { marker, starChart, titleSky, type Marker } from "./starChart";
 /** Turns a drawing into a Phaser texture, once for the whole game. */
 import type { Scene } from "phaser";
 import type { Enemy } from "../../game/battle";
@@ -27,10 +29,13 @@ function texture(scene: Scene, key: string, draw: () => Pixels): string {
   return key;
 }
 
+export const homeSky = (scene: Scene) => texture(scene, "home:sky", titleSky);
+export const homeShip = (scene: Scene, seed: number) => texture(scene, `home:ship:${seed}`, () => generatedSprite(seed));
+
 export const moduleTexture = (scene: Scene, module: Module, rotation: Rotation = 0) =>
   texture(scene, `module:${module.id}:${rotation}`, () => moduleSprite(module, rotation));
 export const fittedTexture = (scene: Scene, module: Module, rotation: Rotation, seed: number) =>
-  texture(scene, `fitted:${seed}:${module.id}:${rotation}`, () => installedSprite(module, rotation, seed));
+  texture(scene, `fitted:${seed}:${module.id}:${module.rank ?? 0}:${rotation}`, () => installedSprite(module, rotation, seed));
 export const hullTexture = (scene: Scene, design: ShipDesign) =>
   design.deck ? texture(scene, `hull:${design.id}`, () => generatedSprite(design.deck!.seed)) :
   texture(scene, `hull:${design.id}:${design.grid.join("/")}`, () => hullSprite(design));
@@ -43,11 +48,15 @@ export const goodTexture = (scene: Scene, id: string) => texture(scene, `good:${
 export const eventTexture = (scene: Scene, id: string) => texture(scene, `event:${id}`, () => eventPicture(id));
 
 /** Fills the screen with a place's sky. The same place in the same run looks the same each time. */
-export function drawBackground(scene: Scene, place: Place, run: Pick<RunState, "map" | "currentNodeId">): void {
+export function drawBackground(scene: Scene, place: Place, run: Pick<RunState, "map" | "currentNodeId">, opacity = 0.8) {
   const seed = seedOf(`${JSON.stringify(run.map)} ${run.currentNodeId}`);
   const key = texture(scene, `sky:${place}:${seed}`, () => background(place, seed));
   // A little dimmed, so that text stays easy to read over it.
-  scene.add.image(0, 0, key).setOrigin(0).setAlpha(0.8).setDepth(-10);
+  const sky = scene.add.image(0, 0, key).setOrigin(0).setAlpha(opacity).setDepth(-10);
+  if (place !== "port") return sky;
+  const yard = texture(scene, `yard:${seed}`, () => shipyard(seed));
+  return scene.add.image(0, 360 - launch.y * launch.scale, yard)
+    .setScale(launch.scale).setOrigin(0).setAlpha(opacity).setDepth(-9);
 }
 
 export const markerTexture = (scene: Scene, kind: Marker) =>
@@ -61,3 +70,6 @@ export function chartTexture(scene: Scene, run: RunState): string {
   }
   return texture(scene, key, () => starChart(seed));
 }
+
+export const rewardTexture = (scene: Scene, kind: RewardIcon) =>
+  texture(scene, `reward:${kind}`, () => rewardSprite(kind));

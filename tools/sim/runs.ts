@@ -1,9 +1,9 @@
-import { defaultRun } from "../../src/content/run";
+import { betaRun, defaultRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
 import { advanceBattle, applyAction, canTravel, createRun, currentNode, isOutOfFuel,
   type RunAction, type RunConfig, type RunState } from "../../src/game/run";
-import { cellsOf, ammoSize, cargoRoom, extensionSpots, maxHull, openCargo, hasRoomFor, type Ship } from "../../src/game/ship";
+import { cellsOf, ammoSize, cargoRoom, cargoOverflow, extensionSpots, maxHull, openCargo, hasRoomFor, type Ship } from "../../src/game/ship";
 
 export type Policy = "No shopping" | "Upgrades" | "Seek Slug cannon" | "Other ammo weapons" | "Avoid battles";
 const policies: Policy[] = ["No shopping", "Upgrades", "Seek Slug cannon", "Other ammo weapons", "Avoid battles"];
@@ -13,6 +13,7 @@ type Reward = typeof rewards[number];
 
 interface Result {
   rewardsUsed: number;
+  ranDry: boolean;
   end: "hull" | "fuel" | "won" | "draw";
   credits: number;
   fuel: number;
@@ -71,6 +72,7 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
   reward: Reward = "Current"): Result {
   let coupon = false;
   let rewardsUsed = 0;
+  let ranDry = false;
   const discounted = { ...config, port: { ...config.port, prices: {
     ...config.port.prices, upgrade: Math.ceil(config.port.prices.upgrade / 2),
   } } };
@@ -81,7 +83,7 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
   let extraGun: string | undefined;
   const act = (action: RunAction) => applyAction(config, state, action);
   const finish = (end: Result["end"]): Result => ({
-    end, boss, rewardsUsed, extraGun, fights, damage, credits: state.credits,
+    end, boss, ranDry, rewardsUsed, extraGun, fights, damage, credits: state.credits,
     fuel: state.stage.name === "battle" ? state.stage.battle.fuel : state.fuel,
   });
   for (let turn = 0; turn < 500; turn++) {
@@ -135,6 +137,7 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
         if (final) boss = { hull: stage.ship.hull, ammo: state.ammo };
         state = advanceBattle(state, 600 / stepSeconds).state;
         if (state.stage.name !== "battle" || !state.stage.battle.outcome) throw Error(`Unfinished fight on seed ${seed}`);
+        if (stage.battle.ammo > 0 && state.stage.battle.ammo === 0) ranDry = true;
         const { outcome } = state.stage.battle;
         if (!final) {
           fights++;
@@ -159,8 +162,29 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
   throw Error(`Run did not terminate on seed ${seed}`);
 }
 
+/** All starting offers, before the free bonus or any purchases. */
+function starterCargoReport(seeds: number): string {
+  let total = 0, overloaded = 0, fullLoad = 0;
+  let minFuel = Infinity, minAmmo = Infinity;
+  for (let seed = 1; seed <= seeds; seed++) {
+    const run = createRun(betaRun, seed);
+    if (run.stage.name !== "pickShip") throw Error("Missing ship offers");
+    for (const ship of run.stage.offers) {
+      total++;
+      if (cargoOverflow(ship, run)) overloaded++;
+      const ammo = Math.floor(cargoRoom(ship, run, "ammo") / ammoSize(ship));
+      minFuel = Math.min(minFuel, cargoRoom(ship, run, "fuel"));
+      minAmmo = Math.min(minAmmo, ammo);
+      if (ammo >= 12) fullLoad++;
+    }
+  }
+  return `Beta starter cargo · seeds 1–${seeds} · ${overloaded}/${total} overloaded. With starting fuel and mod, ` +
+    `every offer fits at least ${minFuel} more fuel or ${minAmmo} ammo. ${fullLoad}/${total} fit the campaign pilot’s 12 ammo.`;
+}
+
 export function runReport(seeds = 200): string {
   const lines = [
+    starterCargoReport(1000), "",
     "Act 1 whole runs",
     "",
     `Seeds 1–${seeds}, each starting offer. First affordable route and event option, repair when hurt, default power, take supplies and skip optional prizes.`,
@@ -218,8 +242,10 @@ export function routeReport(seeds = 200): string {
     "Identical shopping policy, repairs, first affordable event choice and automatic power. Later shops can differ.",
     "Fights and cumulative net combat damage exclude the boss. Credits are unspent at run end. All starts count.",
     "",
-    "| Ship | Route | Starts | Fights | Damage | Credits | Reached boss | Won |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "Fuel loss counts stranded runs. Ammo dry counts runs that spent their last round during a fight.",
+    "",
+    "| Ship | Route | Starts | Fights | Damage | Credits | Reached boss | Won | Fuel loss | Ammo dry |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   ];
   for (const hull of ["All", ...bands]) {
     const group = pairs.filter(pair => hull === "All" || pair.hull === hull);
@@ -227,7 +253,8 @@ export function routeReport(seeds = 200): string {
     for (const route of ["avoid", "seek"] as const) {
       const mean = (value: (r: Result) => number) => group.reduce((sum, pair) => sum + value(pair[route]), 0) / group.length;
       const stats = [mean(r => r.fights), mean(r => r.damage), mean(r => r.credits)].map(value => value.toFixed(1));
-      const rates = [mean(r => Number(!!r.boss)), mean(r => Number(r.end === "won"))].map(value => (value * 100).toFixed(1) + "%");
+      const rates = [mean(r => Number(!!r.boss)), mean(r => Number(r.end === "won")),
+        mean(r => Number(r.end === "fuel")), mean(r => Number(r.ranDry))].map(value => (value * 100).toFixed(1) + "%");
       lines.push(`| ${[hull, route, group.length, ...stats, ...rates].join(" | ")} |`);
     }
   }

@@ -6,11 +6,12 @@ import { advanceBattle, applyAction, createRun, currentNode, type RunConfig } fr
 function journey(seed: number) {
   const config: RunConfig = {
     ...betaRun,
-    // Keep item surcharges and bounties out of the fixed fuel and credit budget.
+    // Keep inventory modifiers out of the fixed 56-unit load and travel budget.
     port: { ...betaRun.port, items: betaRun.port.items.filter(item =>
-      item.effects.every(e => e.kind !== "jumpCost" && e.kind !== "licence" && e.kind !== "salvage")) },
+      item.effects.every(e => e.kind !== "cargo" && e.kind !== "jumpCost" && e.kind !== "licence" && e.kind !== "salvage")) },
     startingModules: {
       ...betaRun.startingModules,
+      cargoBays: [{ ...betaRun.startingModules.cargoBays[0], capacity: 60 }],
       weapons: [{ ...betaRun.startingModules.weapons[0], damage: 200, cooldownSeconds: 1, energyPerShot: 1 }],
     },
     map: { ...betaRun.map, encounterKinds: ["shop"], fuelCost: { min: 1, max: 1 } },
@@ -19,16 +20,17 @@ function journey(seed: number) {
   if (run.stage.name !== "pickShip") throw new Error();
   const ship = run.stage.offers[0]!;
   run = applyAction(config, run, { type: "pickShip", designId: ship.design.id });
-  run = { ...run, fuel: 42, ammo: 1, credits: 99 };
+  run = { ...run, fuel: 55, ammo: 1, credits: 99 };
   const maps = [];
   for (let act = 1; act <= 3; act++) {
     if (run.stage.name !== "bonus") throw new Error();
     expect(run.act).toBe(act);
+    expect(run.seed).toBe(seed);
     expect(run.stage.ship.design).toEqual(ship.design);
     maps.push([run.map, run.stage.bonuses]);
     const index = run.stage.bonuses.findIndex(b => b.kind !== "upgrade" && b.kind !== "gridExtension" && b.kind !== "module" && b.kind !== "goods");
     run = applyAction(config, run, { type: "takeBonus", index });
-    for (let step = 1; step <= 12; step++) {
+    for (let step = 1; step <= 16; step++) {
       run = applyAction(config, run, { type: "undock" });
       run = applyAction(config, run, { type: "travel", to: currentNode(run).connections.find(c => !run.map[c.to]!.lane || run.map[c.to]!.lane === "blockade")!.to });
       expect(currentNode(run).layer).toBe(step);
@@ -54,7 +56,7 @@ function journey(seed: number) {
   return maps;
 }
 
-it("replays 36 beta steps, keeping the ship and supplies through two new ports", () => {
+it("replays 48 beta steps, keeping the ship and supplies through two new ports", () => {
   expect(journey(12)).toEqual(journey(12));
   expect(journey(13)).not.toEqual(journey(12));
 });

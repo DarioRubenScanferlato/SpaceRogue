@@ -17,14 +17,16 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Where things are on the 1280x720 canvas. These follow src/scenes: check there if a click misses.
 const columns = [580, 808, 1036];
 const at = {
+  newGame: [310, 441], tutorial: [310, 519], options: [310, 597],
   card: (i) => [30 + i * 415 + 195, 400],
   bonus: (i) => [columns[i] + 110, 421],
   buyModule: (i) => [columns[i] + 110, 359],
   buyItem: (i) => [columns[i] + 110, 521],
   stowed: (i) => [506, 419 + (i % 9) * 29],
-  ownedItem: (i) => [661 + (i % 4) * 171, 587 + Math.floor(i / 4) * 30],
-  /** Rows are fuel, ammo, then each good held. Goods have rows at a rest stop only. */
-  dumpAtRest: (row, amount) => [amount === 1 ? 748 : 838, 398 + row * 34],
+  ownedItem: (i) => [712 + (i % 4) * 171, 587],
+  shipPanel: [250, 28],
+  /** Count headings and packed modules when finding the visible cargo row, starting at zero. */
+  panelRow: (row, x = 1095) => [x, 165 + row * 42],
   dumpOnTradeTab: (row, amount) => [amount === 1 ? 748 : 838, 366 + row * 34],
   cell: (x, y, deck) => [66 + 6 * (deck.x + (x + .5) * deck.pitch), 62 + 6 * (deck.y + (y + .5) * deck.pitch)],
   turn: [123, 632], remove: [327, 632], upgrade: [123, 672], sell: [327, 672],
@@ -78,7 +80,7 @@ async function startChrome() {
  * Starts the game with a fixed seed, runs `script(game)`, then tears everything down.
  * Screenshots go to `out` and stay there. Throws if the page logged an error.
  */
-export async function play({ seed = 1, out }, script) {
+export async function play({ seed = 1, out, home = false }, script) {
   if (!out) throw new Error("Say where screenshots go: play({ seed, out }, script)");
   await mkdir(out, { recursive: true });
   const server = await startServer();
@@ -203,7 +205,7 @@ export async function play({ seed = 1, out }, script) {
         await mirror({ type: "undock" });
         await click(at.leave);
         // A port shows the ship flying off before the map.
-        if (stage.name === "port") await sleep(4000);
+        if (stage.name === "port") await sleep(5000);
       },
       /** Starts a paused battle and waits for the result. Set energy first: later clicks aren't mirrored. */
       async fight({ speed = 1 } = {}) {
@@ -225,6 +227,7 @@ export async function play({ seed = 1, out }, script) {
         await click([x, y]);
       },
     };
+    if (!home) await click(at.newGame);
     await script(game);
     if (errors.length) throw new Error(`The page logged errors:\n${errors.join("\n")}`);
     socket.close();

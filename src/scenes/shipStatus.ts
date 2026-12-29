@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from "phaser";
-import type { RunState } from "../game/run";
-import { type Hold, type Ship, droneUnitSize, ammoSize, cargoCapacity, cargoUsed, maxHull, openCargo, stowedCargo } from "../game/ship";
+import { currentNode, type RunState } from "../game/run";
+import { baseModule, type Hold, type Ship, droneUnitSize, ammoSize, cargoCapacity, cargoUsed, maxHull, openCargo, stowedCargo } from "../game/ship";
 import { instrumentTexture } from "./art/textures";
 import { shipInspection } from "./shipInspection";
 import { openShipPanel, type PanelView } from "./shipPanel";
@@ -14,21 +14,22 @@ function cargoManifest(ship: Ship, hold: Hold): string {
   };
   add("Fuel", hold.fuel);
   add("Ammo", hold.ammo);
+  add(ship.items.length === 1 ? "Ship mod (1 cargo)" : "Ship mods (1 cargo each)", ship.items.length);
+  add("Sealed crates", ship.delivery?.space ?? 0);
   add("Drone units", hold.droneUnits ?? 0);
   for (const { good, units } of hold.goods) add(good.name, units);
   for (const supply of hold.consumables ?? []) add(supply.name);
-  for (const { module } of ship.stowed) add(`${module.name} (packed)`);
+  for (const owned of ship.stowed) add(`${baseModule(owned).name} (packed)`);
   const lines = [...rows].map(([name, count]) => `${count} × ${name}`);
   if (!lines.length) lines.push("Hold empty");
-  if (ship.items.length) {
-    lines.push("", "ITEMS · No cargo space", ship.items.map(({ item }) => item.name).join(", "));
-  }
   return [`CARGO   ${cargoUsed(ship, hold)} / ${cargoCapacity(ship)}`, ...lines].join("\n");
 }
 
 /** Set while an action from the panel redraws the screen. */
 let reopen: PanelView | undefined;
 
+// Shop actions and travel restart scenes. Remember only the last committed HUD values per game.
+const previous = new WeakMap<Scene["game"], { seed: number; values: number[] }>();
 const top = 8;
 const height = 48;
 const warning = "#ff7b7b";
@@ -50,6 +51,13 @@ export function drawShipStatus(
   const bars = scene.add.graphics();
   const boxes: { x: number; width: number }[] = [];
   const values: GameObjects.Text[] = [];
+  const last = Math.max(...Object.values(run.map).map(node => node.layer));
+  const jump = currentNode(run).layer;
+  background.fillStyle(0x071b26).fillRect(14, 2, 184, 60);
+  addText(scene, 24, 38, `SEED  ${run.seed}`, 14, "#b1cada");
+  addText(scene, 24, 19, `ACT ${run.act ?? 1}   ·   JUMP ${jump}/${last}`, 15, "#bdeeff");
+  background.fillStyle(0x264757).fillRect(24, 56, 164, 3);
+  if (last) background.fillStyle(0x6ce1ca).fillRect(24, 56, Math.round(164 * jump / last), 3);
   let left = 210;
   const box = (width: number, id: Parameters<typeof instrumentTexture>[1], label: string) => {
     const x = left;
@@ -83,19 +91,27 @@ export function drawShipStatus(
     pinned = true;
     inspection?.hide();
     openShipPanel(scene, current, view, change && ((next, after) => {
+      if (inFight) {
+        // The results overlay refreshes in place, without restarting combat.
+        inspection?.destroy();
+        inspection = undefined;
+        inspecting = false;
+        change(next);
+        open(after);
+        return;
+      }
       // The screen draws itself again, and the panel comes back with it.
       reopen = after;
       change(next);
     }), () => (pinned = false));
   };
   if (run.stage.name !== "pickShip") {
-    const docked = run.stage.ship;
     scene.add.zone(ship.x, top, 212, height).setOrigin(0).setInteractive()
       .on("pointerdown", () => open({}))
       .on("pointerover", () => {
-        if (pinned) return;
+        if (pinned || current.stage.name === "pickShip") return;
         inspecting = true;
-        inspection ??= shipInspection(scene, docked, ship.x, top + height + 6);
+        inspection ??= shipInspection(scene, current.stage.ship, ship.x, top + height + 6);
         inspection.show(currentHull);
       })
       .on("pointerout", () => {
@@ -125,6 +141,7 @@ export function drawShipStatus(
   const bar = (x: number, width: number, max: number, segments: { value: number; color: number }[]) =>
     addBar(scene, { x: x + 47, y: top + 39, width, height: 5 }, Math.max(1, max), segments, bars);
 
+  const floating = new Map<number, GameObjects.Text>();
   const show = (state: RunState, preview = false) => {
     current = state;
     const { stage } = state;
@@ -137,6 +154,7 @@ export function drawShipStatus(
     }
     ship.label.setText(preview ? "PREVIEW" : "SHIP");
     if (stage.name === "pickShip") {
+      previous.delete(scene.game);
       contents = undefined;
       manifest.setVisible(false);
       for (const text of values) text.setText("\u2014").setColor(colors.mutedText);
@@ -150,6 +168,25 @@ export function drawShipStatus(
     if (manifest.visible) manifest.setText(contents());
     cargo.label.setText(hold.droneUnits ? `CARGO · ${hold.droneUnits} DRONES` : "CARGO");
     const health = battle ? Math.max(0, battle.hull) : stage.ship.hull;
+    if (!preview) {
+      // Stored energy changes continuously. Only show discrete transactions and combat costs.
+      const amounts = [health, hold.droneUnits ?? 0, hold.fuel, hold.ammo, state.credits];
+      const prior = previous.get(scene.game);
+      previous.set(scene.game, { seed: state.seed, values: amounts });
+      if (prior?.seed === state.seed) amounts.forEach((amount, i) => {
+        const change = amount - prior.values[i]!;
+        if (!change) return;
+        const { x, width } = boxes[i + 1]!;
+        const label = (change > 0 ? "+" : "") + change + (i === 1 ? " drones" : "");
+        floating.get(i)?.destroy();
+        const text = addText(scene, x + width / 2, 73, label, 17, change > 0 ? "#91ffd1" : "#ffad99")
+          .setBackgroundColor("#071b26").setPadding(6, 2).setOrigin(0.5).setDepth(16);
+        floating.set(i, text);
+        scene.tweens.add({ targets: text, y: 54, alpha: 0, delay: 480, duration: 620, onComplete: () => {
+          if (floating.get(i) === text) { floating.delete(i); text.destroy(); }
+        } });
+      });
+    }
     currentHull = health;
     if (inspecting) inspection?.show(health);
     const most = maxHull(stage.ship);
@@ -176,7 +213,8 @@ export function drawShipStatus(
       { value: hold.ammo * ammoSize(stage.ship), color: colors.ammo },
       { value: (hold.droneUnits ?? 0) * droneUnitSize, color: 0x54dbc7 },
       { value: hold.consumables?.reduce((total, item) => total + item.size, 0) ?? 0, color: colors.hull },
-      { value: hold.goods.reduce((space, { good, units }) => space + units * good.size, 0), color: colors.goods },
+      { value: (stage.ship.delivery?.space ?? 0) + hold.goods.reduce((space, { good, units }) => space + units * good.size, 0), color: colors.goods },
+      { value: stage.ship.items.length, color: colors.good },
       { value: stowedCargo(stage.ship), color: colors.upgrade },
     ]);
     if (!battle || !energy) return;

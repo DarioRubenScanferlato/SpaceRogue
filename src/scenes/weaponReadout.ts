@@ -27,7 +27,7 @@ export function weaponMetrics(w: Weapon) {
   ].filter(Boolean).join(" · ");
   const cost = w.ammoPerShot ? `${w.ammoPerShot} ammo` : `${w.energyPerShot} energy`;
   return [
-    { icon: "hit", label: `${w.damage} / hit`, color: 0xff6a4e },
+    { icon: "hit", label: w.firstHit ? `${w.damage + w.firstHit} first` : `${w.damage} / hit`, color: 0xff6a4e },
     { icon: "shots", label: `${w.shots} shot${w.shots === 1 ? "" : "s"}`, color: 0xffd76a },
     { icon: "time", label: `${w.cooldownSeconds}s cycle`, color: colors.route },
     { icon: w.ammoPerShot ? "ammo" : "power", label: cost, color: colors.cost },

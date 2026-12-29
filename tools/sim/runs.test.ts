@@ -78,3 +78,16 @@ it("reports a repeatable opening where defensive timing changes survival", async
   expect(report).toContain("continuous jets lost");
   expect(report).toContain("Timed jets won");
 });
+
+it("compares both timed defences with fixed settings on the same starts", async () => {
+  const { timingReport } = await import("./timing");
+  const report = timingReport(1);
+  expect(report).toEqual(timingReport(1));
+  for (const name of ["Deflector screen", "Vector jets"]) {
+    const row = report.split("\n").find(line => line.includes(name))!;
+    const [, , fights, fixed, before, after] = row.split("|").map(Number);
+    expect(fights).toBeGreaterThan(0);
+    expect(fixed).toBeGreaterThanOrEqual(0);
+    expect(after).toBeLessThan(before!);
+  }
+});

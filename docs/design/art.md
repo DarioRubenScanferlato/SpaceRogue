@@ -49,7 +49,9 @@ From T72. The [T114 comparison](../tracker/tasks/T114-redraw-sprites.md) shows t
 
 Hover a module to see its current statistics and the perimeter of its occupied cells. Weapons use red and shields use cyan. Reactors use amber, cargo bays blue, thrusters green, drone ports pink and utilities violet. Keep the module type in text too.
 
-Clicking a hover target pins its details until an outside click. Moving across another target must leave pinned details intact. Clicking another target can switch the pin. Apply this interaction to blueprint, mechanic, item and consumable hover details as those views are added (T174–T177). Keep purchases on their own controls.
+Highlight mechanics only in descriptions, never in ship mod or module names (T175). Flicker screen is an ordinary shield. Its name does not imply the Screen mechanic.
+
+Clicking a hover target pins its details until an outside click. Moving across another target must leave pinned details intact. Clicking another target can switch the pin. Apply this interaction to blueprint, mechanic, ship mod and consumable hover details as those views are added (T174–T177). Keep purchases on their own controls.
 
 ## The art in the game
 
@@ -61,7 +63,7 @@ Every picture in the game is drawn by code in `src/scenes/art/`. A module's spri
 
 ![The player's three hulls and the nine enemies plus the Dreadnought](pictures/sprites-ships.png)
 
-![Items, trade goods and events](pictures/sprites-pictures.png)
+![Ship mods, trade goods and events](pictures/sprites-pictures.png)
 
 **Backgrounds.** The port, the shops and the events each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
 
@@ -79,7 +81,7 @@ Every picture in the game is drawn by code in `src/scenes/art/`. A module's spri
 | --- | --- | --- |
 | Modules | Code: plate from the shape, a drawing on top | No pack or service fits our shapes exactly |
 | Player and enemy ships | Code | Must match the modules and the enemy drawings |
-| Icons for resources, items and goods | Code | Small and simple |
+| Icons for resources, ship mods and goods | Code | Small and simple |
 | Shots, shields, explosions | Code, animated in Phaser | They follow battle events |
 | Space backgrounds | Code, as in the sample, or an image service | Code gives nebulae and planets for free. A service gives more character |
 | Port, shop and event pictures | An image service, or an artist | Scenes are hard to draw with shape commands |
@@ -163,3 +165,13 @@ Match the tool’s cream text on petrol blue, mint meters, amber primary actions
 - **T171** Enemy ships should match the player ships’ pixel scale, colours, shading and mechanical detail when seen together in battle. The generators may differ.
 - **D44:** Visible damage on generated hulls is approved.
 - **D45:** Stations get the proposed scenery. On leaving a port, hide the shop interface and show the full station for 3 to 5 seconds while the ship undocks and flies off screen.
+
+## Inventory and stations (T161, T165, T176, T179)
+
+Show owned ship mods as icons in the pinned ship panel. Hover reveals the name and effects, and clicking pins the details until an outside click. Keep discarding separate.
+
+T179 owner review requires a single continuous flight deck with a visible route into a station entrance. Enlarge the individual structures, including the terminal, habitat rings and industrial buildings. Give parked ships distinct spaces on the deck. Use the procedural ship palette, directional shading, panel seams, glass and illuminated details throughout, including the maintenance equipment. Keep a slight overhead tilt to show the walls. Follow the departing ship across the station with the sky fixed behind it. Preserve the compact event station separately for T226.
+
+## Shop module previews (T186)
+
+Use the fitted module sprite and current ship palette on sale and blueprint cards. Every offered cell occupies 32 pixels at the reference resolution. Preserve gaps, show the occupied count and draw a subtle cell grid. Enlarge the preview area if future modules exceed it. The ship view retains its own deck scale.

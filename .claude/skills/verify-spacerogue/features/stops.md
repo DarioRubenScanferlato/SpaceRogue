@@ -10,7 +10,7 @@ Travel to a Shop or Rest stop node.
 
 ## Driving it with drive.mjs
 
-Find a path with the node kind `shop` or `rest` in `run().map`, then `travel` along it. In a shop: `click(at.tradeTab)`, `do({ type: "buyGood", id: "ore", units: 5 }, at.trade(0, "buy5"))`. At a rest stop: `do({ type: "explore" }, at.explore)` or `do({ type: "rest" }, at.rest)`; throw cargo away with `at.dumpAtRest(row, amount)`. `leave()` moves on.
+Find a path with the node kind `shop` or `rest` in `run().map`, then `travel` along it. In a shop: `click(at.tradeTab)`, `do({ type: "buyGood", id: "ore", units: 5 }, at.trade(0, "buy5"))`. At a rest stop: `do({ type: "explore" }, at.explore)` or `do({ type: "rest" }, at.rest)`; click `at.shipPanel`, then `at.panelRow(row, 980)` to select one unit, adjust with x 904 or 941, and confirm with `at.panelRow(row)`. Close the panel with Escape. `leave()` moves on.
 
 ## Gotchas
 

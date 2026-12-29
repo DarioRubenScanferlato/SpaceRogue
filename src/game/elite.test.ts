@@ -5,7 +5,7 @@ import { port } from "../content/port";
 import { defaultRun } from "../content/run";
 import { createBattle, stepBattle, stepSeconds, type BattleState, type Enemy } from "./battle";
 import { advanceBattle, applyAction, battleReport, createRun, type RunConfig, type RunState } from "./run";
-import { buildShip, cargoCapacity, cellsOf, type Module } from "./ship";
+import { buildShip, cargoCapacity, cellsOf, coveredCells, hasRoomFor, type Module } from "./ship";
 
 const { reactors, weapons, cargoBays } = defaultRun.startingModules;
 const design = { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#####", "#####", "#####"] };
@@ -103,6 +103,57 @@ describe("what an elite leaves behind", () => {
     if (state.stage.name !== "travel") throw new Error("expected to be travelling");
     return state.stage.ship;
   };
+
+  it("rolls three distinct beta choices and preserves the guaranteed payout on skip", () => {
+    const config = { ...defaultRun, fightChoices: true };
+    for (const enemy of [byId("scrap-skiff"), frigate(), carrier()]) {
+      const fight = won(enemy, config, 14);
+      const prizes = fight.stage.offer!;
+      expect(prizes).toEqual(won(enemy, config, 14).stage.offer);
+      expect(new Set(prizes.map(p => p.kind)).size).toBe(3);
+      expect(prizes).toHaveLength(3);
+      const skipped = leave(fight);
+      expect(skipped.credits).toBe(fight.state.credits + enemy.rewards.credits);
+      expect(prizes[2]).toEqual({ kind: "credits", amount: 3 + enemy.challenge * 2 });
+      expect(leave(fight, 2).credits).toBe(skipped.credits + 3 + enemy.challenge * 2);
+      expect(() => leave(fight, 3)).toThrow();
+      expect(() => applyAction(config, skipped, { type: "leaveBattle", take: 0 })).toThrow();
+      if (enemy === frigate()) expect(travelling(leave(fight, 0)).stowed).toHaveLength(1);
+      if (enemy === carrier()) expect(travelling(leave(fight, 0)).items).toHaveLength(1);
+    }
+  });
+
+  it("caps repairs and checks space after the guaranteed supplies before loading a full crate", () => {
+    const fight = won(byId("scrap-skiff"), { ...defaultRun, fightChoices: true }, 19);
+    const choose = (kind: "ammo" | "fuel" | "repair", fuel: number) => ({
+      ...fight, state: { ...fight.state, stage: { ...fight.stage, battle: { ...fight.stage.battle, fuel },
+        offer: [{ kind, amount: 4 }] } },
+    });
+    expect(travelling(leave(choose("repair", 10), 0)).hull).toBe(20);
+    for (const kind of ["ammo", "fuel"] as const) {
+      const exact = cargoCapacity(fight.stage.ship) - battleReport(fight.state).fuel - 4;
+      const room = choose(kind, exact);
+      expect(leave(room, 0)[kind]).toBe(leave(room)[kind] + 4);
+      const full = choose(kind, exact + 1);
+      expect(battleReport(full.state).offer?.[0]?.reason).toContain("cargo room");
+      expect(() => leave(full, 0)).toThrow();
+      expect(() => applyAction(full.config, full.state, { type: "leaveBattle", take: 0, leave: ["fuel"] })).not.toThrow();
+    }
+  });
+
+  it("packs a module when every grid cell is occupied", () => {
+    const fight = won(frigate(), { ...defaultRun, fightChoices: true });
+    const ship = fight.stage.ship;
+    const occupied = ship.installed.flatMap(coveredCells);
+    const grid = ship.design.grid.map((row, y) => [...row].map((_, x) =>
+      occupied.some(c => c.x === x && c.y === y) ? "#" : ".").join(""));
+    const full = { ...ship, design: { ...ship.design, grid } };
+    const prize = fight.stage.offer![0]!;
+    if (prize.kind !== "module") throw Error();
+    expect(hasRoomFor(full, prize.module)).toBe(false);
+    const state = { ...fight.state, stage: { ...fight.stage, ship: full } };
+    expect(travelling(leave({ ...fight, state }, 0)).stowed[0]?.module).toEqual(prize.module);
+  });
 
   it("is two different modules from the frigate, the same for the same seed", () => {
     const offer = won(frigate()).stage.offer!;

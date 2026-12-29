@@ -3,7 +3,7 @@ import type { NonEmpty } from "../game/run";
 import type { TradeGood } from "../game/ship";
 import { dataCore, ore, scrap } from "./tradeGoods";
 
-type Cost = Pick<EventChoice, "fuelCost" | "ammoCost" | "creditCost">;
+type Cost = Pick<EventChoice, "fuelCost" | "ammoCost" | "creditCost" | "cargoRequired">;
 const damage = (hull: number): EventEffect => ({ kind: "damage", hull });
 const repair = (hull: number): EventEffect => ({ kind: "repair", hull });
 const fuel = (amount: number): EventEffect => ({ kind: "fuel", amount });
@@ -182,4 +182,35 @@ export const events: NonEmpty<GameEvent> = [
   encounter("storm-chaser", "Storm chaser", "A scientist wants to test a lightning rod on a moving hull.",
     risk("Carry the rod", {}, 60, "The strike powers the ship.", [charged, credits(8)], "The rod melts.", [damage(4)]),
     deal("Sell a test shot", "The scientist records the discharge.", { ammoCost: 2 }, credits(7))),
+];
+
+export const courierEvents: readonly GameEvent[] = [
+  encounter("sealed-crates", "Sealed crates",
+    "A courier has eight crates for the next shop. One has asked to sit by a window.",
+    deal("Carry them", "You sign eight times. The crates countersign.", { cargoRequired: 8 },
+      { kind: "delivery", space: 8, payout: 24 }),
+    deal("Open them", "Ammo and petty cash. The voice was a packing slip.", { cargoRequired: 8 },
+      { kind: "ammo", amount: 10 }, credits(6)),
+    deal("Refuse", "The courier tries the next ship.", {})),
+  encounter("stranded-pilot", "Stranded pilot",
+    "A pilot needs six fuel to reach the station. She has been rowing for an hour.",
+    { label: "Give fuel", fuelCost: 6, outcomes: [
+      { weight: 50, text: "She wires payment before you can object.", effects: [credits(16)] },
+      { weight: 30, text: "She offers a spare from the shuttle.", effects: [{ kind: "module", pool: "support" }] },
+      { weight: 20, text: "She waves both oars in thanks.", effects: [] },
+    ] },
+    deal("Sell fuel", "She pays in full and stows the oars.", { fuelCost: 6 }, credits(10))),
+  encounter("research-outpost", "Research outpost",
+    "Tuning lasts the whole run. Their last test ship is still visible through the ceiling.",
+    risk("Tune the reactor", {}, 70, "They publish the results before you undock.",
+      [{ kind: "tuning", output: 0.5, capacity: 0, fuelFactor: 0.8 }],
+      "The warranty now covers the entire remaining reactor.",
+      [{ kind: "tuning", output: 0, capacity: -2, fuelFactor: 1 }, credits(10)]),
+    deal("Sell sensor logs", "Your ship is now a footnote.", { fuelCost: 2 }, credits(10))),
+  encounter("wired-weapon-rack", "Wired weapon rack",
+    "A wreck still has a loaded weapon rack. Someone wired the release to a bomb.",
+    risk("Grab it fast", {}, 65, "You beat the fuse.", [{ kind: "module", pool: "weapon" }],
+      "The rack leaves first. In pieces.", [damage(6)]),
+    risk("Disarm it", { fuelCost: 4 }, 90, "The timer blinks twelve o’clock.", [{ kind: "module", pool: "weapon" }],
+      "There was a second timer.", [damage(3)])),
 ];

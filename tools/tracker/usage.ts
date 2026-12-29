@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Usage } from "./shared/cost";
@@ -24,6 +25,11 @@ function* entries(text: string) {
   }
 }
 
+/** Keep raw thread identifiers out of the committed ledger. */
+export function sessionTag(id: string): string {
+  return createHash("sha256").update(id).digest("hex").slice(0, 16);
+}
+
 export function claudeUsage(logs: string[]): Usage[] {
   const replies = new Map<string, Usage>();
   for (const log of logs) {
@@ -34,6 +40,7 @@ export function claudeUsage(logs: string[]): Usage[] {
       // Claude repeats a reply for each block. Keep its final accounting.
       replies.set(`${id} ${entry.requestId}`, {
         at: entry.timestamp, model,
+        ...(entry.sessionId && { session: sessionTag(entry.sessionId) }),
         input: usage.input_tokens ?? 0,
         output: usage.output_tokens ?? 0,
         cacheRead: usage.cache_read_input_tokens ?? 0,
@@ -63,7 +70,8 @@ export function codexUsage(log: string, root: string): Usage[] {
     const p = entry?.payload;
     if (!p) continue;
     if (entry.type === "session_meta") {
-      session = p.id ?? p.session_id;
+      const id = p.id ?? p.session_id;
+      session = id ? sessionTag(id) : "";
       cwd = p.cwd ?? "";
     } else if (entry.type === "turn_context") {
       cwd = p.cwd ?? cwd;
@@ -80,7 +88,7 @@ export function codexUsage(log: string, root: string): Usage[] {
       const valid = [input - cacheRead, output, cacheRead].every(n => Number.isSafeInteger(n) && n >= 0);
       // A cache write needs its retention duration. No duration is recorded in these logs.
       result.push({
-        at: entry.timestamp, model: !valid || writes ? "unknown Codex accounting" : model || "unknown Codex model",
+        at: entry.timestamp, session, model: !valid || writes ? "unknown Codex accounting" : model || "unknown Codex model",
         input: input - cacheRead, output, cacheRead, cacheWrite5m: 0, cacheWrite1h: 0,
       });
     }

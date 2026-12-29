@@ -2,7 +2,7 @@
 
 Proposed shields. [Modules](README.md) covers the fields and the mechanics these assume.
 
-Shields have no starting module. All values assume the rules under "Shields" above. "Restores 1 point every 10 s" means every 10 seconds while powered and below the cap.
+No starting ship includes a shield. Rechargeable screens start empty. Times below assume full power. See the [comparison](../../design/shield-study.md).
 
 Each upgrade adds half the original shield points, rounded up. Emergency bubble gains points on activation. See the [upgrade table](../upgrades.md) for both levels (T103).
 
@@ -10,12 +10,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 22 credits
-- Trade-off: A basic shield. It absorbs about 5 damage in a 30-second battle, for 2 grid cells and energy that weapons could use.
+- Trade-off: A basic shield. Two cells and one energy per second buy steady protection.
 - Type: Shield
 - Tier: Later
 - Shape: `##` (2 cells)
-- Stats: Cap 2 points. Restores 1 point every 10 seconds. 10 energy a point.
+- Stats: Cap 2 points. Restores 1 point every 3 seconds. 3 energy a point.
 
 > **Owner comment:** _none yet_
 
@@ -23,12 +24,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 32 credits
 - Trade-off: A big shield pool for long fights, for 4 grid cells and many credits.
 - Type: Shield
 - Tier: Later
 - Shape: `## / ##` (4 cells)
-- Stats: Cap 5 points. Restores 1 point every 10 seconds. 10 energy a point.
+- Stats: Cap 5 points. Restores 1 point every 2 seconds. 2 energy a point.
 
 > **Owner comment:** _none yet_
 
@@ -36,12 +38,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 28 credits
-- Trade-off: Restores fast, so it blunts many small hits, but it holds only 1 point and its energy drain is high.
+- Trade-off: Restores fast, so it blunts many small hits, but it holds only 2 points and its energy drain is high.
 - Type: Shield
 - Tier: Later
 - Shape: `# / #` (2 cells)
-- Stats: Cap 1 point. Restores 1 point every 4 seconds. 6 energy a point (up to 1.5 energy a second).
+- Stats: Cap 2 points. Restores 1 point every 1.5 seconds. 2.25 energy a point.
 
 > **Owner comment:** _none yet_
 
@@ -49,12 +52,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 28 credits
 - Trade-off: Hurts the attacker whenever it blocks a whole shot, but holds little and costs 3 grid cells.
 - Type: Shield
 - Tier: Later
 - Shape: `###` (3 cells)
-- Stats: Cap 2 points. Restores 1 point every 10 seconds. 10 energy a point. When it absorbs a whole shot, the attacker takes 1 hull damage that skips shields and plating.
+- Stats: Cap 2 points. Restores 1 point every 3 seconds. 3 energy a point. When it absorbs a whole shot, the attacker takes 1 hull damage that skips shields and plating.
 
 > **Owner comment:** _none yet_
 
@@ -62,12 +66,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Each point costs more energy to restore, but absorbed damage pays some energy back. It favours long, heavy fights and wastes energy in short ones.
 - Type: Shield
 - Tier: Later
 - Shape: `## / .#` (3 cells)
-- Stats: Cap 3 points. Restores 1 point every 10 seconds. 10 energy a point. Each point of damage it absorbs adds 1 stored energy.
+- Stats: Cap 3 points. Restores 1 point every 3 seconds. 3 energy a point. Each point of damage it absorbs adds 1 stored energy.
 
 > **Owner comment:** _none yet_
 
@@ -75,12 +80,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Restores for free, but only while stored energy sits at the cap, which means holding back energy that weapons could spend.
 - Type: Shield
 - Tier: Later
-- Shape: `# / # / #` (3 cells)
-- Stats: Cap 3 points. Restores 1 point every 5 seconds, only while stored energy is at the cap. Costs no energy.
+- Shape: `#. / ##` (3 cells)
+- Stats: Cap 3 points. Restores 1 point every 2 seconds, only while stored energy is at the cap. Costs no energy.
 
 > **Owner comment:** _none yet_
 
@@ -88,12 +94,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
-- Cost: 24 credits
+- Rarity: Uncommon
+- Cost: 28 credits
 - Trade-off: Uses fuel instead of energy, so it never starves the weapons, but every point restored brings the run closer to running dry.
 - Type: Shield
 - Tier: Later
-- Shape: `### / #..` (4 cells)
-- Stats: Cap 3 points. Restores 1 point every 6 seconds. 1 fuel per 2 points restored. Costs no energy.
+- Shape: `## / #.` (3 cells)
+- Stats: Cap 3 points. Restores 1 point every 4 seconds. 1 fuel per 2 points restored. Costs no energy.
 
 > **Owner comment:** _none yet_
 
@@ -101,12 +108,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 22 credits
-- Trade-off: A free buffer each battle with no energy cost, but it never restores during a battle and takes 5 grid cells.
+- Trade-off: A free buffer each battle with no energy cost, but it never restores during a battle and takes 3 grid cells.
 - Type: Shield
 - Tier: Later
-- Shape: `### / ##.` (5 cells)
-- Stats: Cap 6 points. Full at the start of each battle. Never restores during a battle. Needs no power.
+- Shape: `###` (3 cells)
+- Stats: Cap 4 points. Full at the start of each battle. Never restores during a battle. Needs no power.
 
 > **Owner comment:** _none yet_
 
@@ -114,12 +122,13 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 30 credits
-- Trade-off: Counters piercing and breaker weapons, but holds no more than a Deflector screen and costs twice the cells and more credits.
+- Trade-off: Counters piercing and breaker weapons, but costs twice the cells of a Deflector screen and more credits.
 - Type: Shield
 - Tier: Later
 - Shape: `### / .#.` (4 cells)
-- Stats: Cap 3 points. Restores 1 point every 10 seconds. 10 energy a point. Piercing shots don't skip it. Breaker shots deal normal damage to it.
+- Stats: Cap 3 points. Restores 1 point every 3 seconds. 3 energy a point. Piercing shots don't skip it. Breaker shots deal normal damage to it.
 
 > **Owner comment:** _none yet_
 
@@ -127,6 +136,7 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Cost: 18 credits
 - Trade-off: Cheap and small, but it acts once a battle, only after the hull is already half gone, and it grabs a lump of energy right when weapons need it.
 - Type: Shield
@@ -138,19 +148,20 @@ Each upgrade adds half the original shield points, rounded up. Emergency bubble 
 
 ## Build proposals
 
-Written to combine with each other: see [archetypes](../../design/archetypes.md). The numbers are not simulated.
+Written to combine with each other: see [archetypes](../../design/archetypes.md). See T203 for individual trials.
 
 ### Pip screen
 
 - Status: In game
 - Review: Approved
+- Rarity: Common
 - Cost: 14 credits
 - Trade-off: A shield in one cell, but a single point that returns slowly and still costs energy.
 - Type: Shield
 - Tier: Later
 - Shape: `#` (1 cell)
 - Archetype: Small frame, Bulwark
-- Stats: Cap 1 point. Restores 1 point every 12 seconds. 6 energy a point.
+- Stats: Cap 1 point. Restores 1 point every 4 seconds. 2 energy a point.
 
 > **Owner comment:** _none yet_
 
@@ -158,13 +169,14 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
-- Cost: 28 credits
+- Rarity: Rare
+- Cost: 26 credits
 - Trade-off: Grows with every other shield aboard, so it rewards giving up cells and energy that weapons could use.
 - Type: Shield
 - Tier: Later
-- Shape: `###` (3 cells)
+- Shape: `##` (2 cells)
 - Archetype: Bulwark
-- Stats: Cap 2 points, plus 1 for each other shield module installed. Restores 1 point every 10 seconds. 10 energy a point.
+- Stats: Cap 2 points, plus 1 for each other shield module installed. Restores 1 point every 3 seconds. 3 energy a point.
 
 > **Owner comment:** _none yet_
 
@@ -172,6 +184,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Uncommon
 - Version: Beta
 - Cost: 28 credits
 - Trade-off: Weakens whoever hits it, but holds little and costs 3 cells and energy.
@@ -179,7 +192,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Tier: Later
 - Shape: `## / #.` (3 cells)
 - Archetype: Expose
-- Stats: Cap 2 points. Restores 1 point every 10 seconds. 10 energy a point. When it absorbs damage, the attacker is Weak for 2 seconds (shortened draft per owner feedback).
+- Stats: Cap 2 points. Restores 1 point every 3 seconds. 3 energy a point. When it absorbs damage, the attacker is Weak for 2 seconds (shortened draft per owner feedback).
 
 > **Owner comment:** decrease weak effect duration
 
@@ -187,13 +200,14 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: In game
 - Review: Approved
+- Rarity: Rare
 - Version: Beta
 - Cost: 30 credits
 - Trade-off: Catch a volley that would land before a normal recharge. Leaving overclock on spends energy needed for weapons and eventually costs hull.
 - Type: Shield
 - Tier: Later
 - Shape: `## / .#` (3 cells)
-- Stats: Cap 3 points. Restores 1 point every 8 seconds for 4 energy. Its built-in overclock restores 1 point every 4 seconds for 8 energy. Every third point restored in overclock costs 1 hull. Switching back does not reset that count (T47).
+- Stats: Cap 3 points. Restores 1 point every 4 seconds for 2 energy. Its built-in overclock restores 1 point every 2 seconds for 4 energy. Every third point restored in overclock costs 1 hull. Switching back does not reset that count (T47).
 
 > **Owner comment:** _none yet_
 
@@ -205,6 +219,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Review: Rejected
 - Rating: 2
 - Batch: 01
+- Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: A cheap enemy burst strips both charges before the heavy shot. Powering this alongside a regular shield costs space and weapon power.
 - Type: Shield
@@ -217,9 +232,10 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Flywheel barrier
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Batch: 01
+- Rarity: Rare
 - Cost: 24 credits
 - Trade-off: Stagger heavy volleys to keep cover. Three cells buy no protection before the first shot, and powering only one gun leaves gaps.
 - Type: Shield
@@ -234,6 +250,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Batch: 01
+- Rarity: Rare
 - Cost: 22 credits
 - Trade-off: A compact defence that rewards keeping a reserve. Spending that reserve to fire sooner might leave the hull exposed.
 - Type: Shield
@@ -241,5 +258,73 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Shape: `# / #` (2 cells)
 - Archetype: Small frame
 - Stats: Starts with 1 point and holds 3. Restores 1 every 2 seconds for 4 energy while its reactor has at least 4 stored. Below 4, recharge pauses and keeps progress.
+
+> **Owner comment:** _none yet_
+
+## Review batch 05
+
+### Pocket screen
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Uncommon
+- Cost: 24 credits
+- Trade-off: Wrap a reactor in three cells to save opening hull damage. That leaves fewer ways to fit a large weapon.
+- Type: Shield
+- Tier: Later
+- Shape: `## / #.`
+- Archetype: Bulwark
+- Stats: Stores 3 shield. Restores 1 every 3 seconds for 4 energy. Starts with 2 if the missing corner contains an installed reactor cell.
+
+> **Owner comment:** _none yet_
+
+### Split horizon
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 05
+- Rarity: Legendary
+- Cost: 52 credits
+- Trade-off: Two reactors and a constrained connection trade grid space and fuel for protection against extended heat damage.
+- Type: Shield
+- Tier: Later
+- Shape: `##`
+- Archetype: Bulwark
+- Stats: Stores 5 shield. Restores 2 every 4 seconds for 6 energy. If its cells touch two distinct reactors along edges and it draws from the smaller capacity reactor, each cycle also cancels 1 Overheat. Equal capacities do not qualify.
+
+> **Owner comment:** _none yet_
+
+## Review batch 07
+
+### Cold storage screen
+
+- Status: Proposed
+- Review: Rejected
+- Rating: 1
+- Batch: 07
+- Rarity: Uncommon
+- Cost: 21 credits
+- Trade-off: Keeping the bay installed saves weapon power. Replacing it costs cargo and shield power together.
+- Type: Shield
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Holds 3 points. Starts empty. Restores 1 every 3 s for 3 energy, or for free while touching a cargo bay.
+
+> **Owner comment:** _none yet_
+
+### Cross guard
+
+- Status: Proposed
+- Review: Rejected
+- Rating: 1
+- Batch: 07
+- Rarity: Unique
+- Cost: 49 credits
+- Trade-off: Two guns must give up adjacent cells. Spending energy on defence can now repair damage between volleys.
+- Type: Shield
+- Tier: Later
+- Shape: `.#. / ###` (4 cells)
+- Stats: Holds 5 points. Starts empty. Restores 1 every 2 s for 2 energy. Each point restored repairs 1 hull if the shield touches two weapons.
 
 > **Owner comment:** _none yet_

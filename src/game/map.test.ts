@@ -1,6 +1,6 @@
 import { createRun } from "./run";
 import { describe, expect, it } from "vitest";
-import { defaultRun } from "../content/run";
+import { betaRun, defaultRun } from "../content/run";
 import { generateMap } from "./map";
 import { Rng } from "./rng";
 
@@ -84,5 +84,52 @@ it("avoids adjacent service stops, immediate rests and forced fourth encounters 
       for (const edge of node.connections) visit(edge.to, service, node.connections.length > 1 ? 0 : length);
     };
     visit(run.currentNodeId, false, 0);
+  }
+});
+
+it("keeps the first two layers shop-free across all three seeded acts", () => {
+  for (const act of [betaRun, ...betaRun.laterActs!]) {
+    const rules = { ...betaRun, ...act };
+    for (const seed of seeds) {
+      const { map } = createRun(rules, seed);
+      if (Object.values(map).some(node => node.layer <= 2 && node.kind === "shop")) {
+        throw Error(`Early shop for seed ${seed}`);
+      }
+      if (seed === 1) expect(map).toEqual(createRun(rules, seed).map);
+    }
+  }
+});
+
+it("offers free repairs early, at commitment and late on every beta path", () => {
+  for (const act of [betaRun, ...betaRun.laterActs!]) {
+    for (const seed of seeds) {
+      const { map, currentNodeId } = createRun({ ...betaRun, ...act }, seed);
+      const count = Object.values(map).filter(n => n.elite).length;
+      expect([3, 4]).toContain(count);
+      const exits = new Set<string>();
+      const visit = (id: string, lastService: number, lastRest: number, elites: number) => {
+        const node = map[id]!;
+        const { layer, kind } = node;
+        const service = kind === "shop" || kind === "rest";
+        if (service && layer === lastService + 1) throw Error(`Adjacent stops at ${id} on seed ${seed}`);
+        if (service) lastService = layer;
+        if (kind === "rest") lastRest = layer;
+        if ((layer === 5 && lastRest < 3) || (layer === 9 && lastRest < 7) || (layer === 14 && lastRest < 12)) {
+          throw Error(`Missing free repair by ${id} on seed ${seed}`);
+        }
+        if (kind === "boss") {
+          exits.add(node.lane!);
+          return elites === 0;
+        }
+        if (layer - lastService > 3) throw Error(`Fourth encounter at ${id} on seed ${seed}`);
+        let bypass = false;
+        for (const edge of node.connections) {
+          if (visit(edge.to, lastService, lastRest, elites + Number(!!node.elite))) bypass = true;
+        }
+        return bypass;
+      };
+      expect(visit(currentNodeId, 0, 0, 0)).toBe(true);
+      expect(exits.size).toBe(3);
+    }
   }
 });

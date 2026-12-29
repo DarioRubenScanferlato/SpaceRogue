@@ -3,7 +3,7 @@ id: T134
 title: Design screens and enemy escapes
 epic: E4
 kind: build
-status: in_review
+status: done
 depends_on: [P04]
 version: beta
 ---

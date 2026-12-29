@@ -1,8 +1,9 @@
-import { sumCosts } from "../shared/cost";
-import { ancestors, byId, depths, descendants, gameUrl, kinds, needsPlaying, ownerQueue, section, setSection, shownStatus, statuses, waitingOn, type Ask, type Epic, type NewDoc, type Task, type Version, type Waiting } from "../shared/task";
+import { costByTask, sumCosts } from "../shared/cost";
+import { costStats, noTask, type Group } from "../shared/stats";
+import { ancestors, byId, byPriority, priorities, readyBuilds, depths, descendants, gameUrl, kinds, needsPlaying, ownerQueue, section, setSection, shownStatus, statuses, waitingOn, type Ask, type Epic, type NewDoc, type Task, type Version, type Waiting } from "../shared/task";
 import { parseEntries, type Entry } from "../shared/wiki";
 import { contentPages, docLink, escape, markdown, wikiLink } from "./html";
-import { askNames, badge, costOf, editor, kindTag, meter, money, shown, spent, taskItems, taskLink } from "./parts";
+import { askNames, badge, costBar, costOf, dollars, editor, kindTag, meter, money, shown, spent, taskItems, taskLink, tokenCount } from "./parts";
 import { files, tracker } from "./store";
 
 /** What the reader chose to see. It lasts while the page is open. */
@@ -110,6 +111,7 @@ const scope = (version: Version) => version.body.split("\n\n")[0] ?? "";
 export function overview(): string {
   const { tasks, epics } = tracker;
   const is = (state: string) => tasks.filter((task) => shownStatus(tasks, task) === state);
+  const ready = readyBuilds(tasks);
   const waiting = queued().map((item) => item.task);
   const entries = contentEntries();
   const reviewed = entries.filter(({ entry }) => entry.review).length;
@@ -121,7 +123,7 @@ export function overview(): string {
   const onTasks = sumCosts(tracker.stretches.filter((stretch) => stretch.tasks.length > 0).map((stretch) => stretch.cost));
   return `<div class="tiles">
       ${tile("Tasks done", `${done} of ${tasks.length}`, `${Math.round((100 * done) / (tasks.length || 1))}% by count`, "#/tasks")}
-      ${tile("Ready to build", String(is("ready").filter(({ kind }) => kind === "build").length), "for agents", "#/graph")}
+      ${tile("Ready to build", String(ready.length), "for agents", "#/graph")}
       ${tile("Waiting on you", String(waiting.length), split(queued()), "#/queue")}
       ${tile("Content reviewed", `${reviewed} of ${entries.length}`, `${commented} with a comment`, "#/wiki")}
       ${total ? tile("Spent", `$${total.usd.toFixed(2)}<sup>est</sup>`, `$${(onTasks?.usd ?? 0).toFixed(2)} on tasks, the rest planning and questions`, "#/docs/docs/tracker/costs.md") : ""}
@@ -139,7 +141,7 @@ export function overview(): string {
       .join("")}</ul>
     <div class="columns">
       <section><h2>In progress, review or blocked</h2>${taskItems([...is("in_progress"), ...is("in_review"), ...is("blocked")], "Nothing in flight.")}</section>
-      <section><h2>Ready to build</h2>${taskItems(is("ready").filter(({ kind }) => kind === "build"), "Nothing is ready. Check your queue.")}</section>
+      <section><h2>Ready to build</h2>${taskItems(ready, "Nothing is ready. Check your queue.")}</section>
       <section><h2><a href="#/queue">Waiting on you</a></h2>${taskItems(waiting, "Nothing is waiting on you.")}</section>
     </div>`;
 }
@@ -241,6 +243,10 @@ const options = (values: readonly string[], chosen: string, label = (value: stri
 
 const statusLabel = (status: string) => (status === "todo" ? "To do" : shown[status as keyof typeof shown].label);
 
+const priorityOptions = (chosen = "normal") => options(priorities, chosen, value => value.charAt(0).toUpperCase() + value.slice(1));
+const prioritySelect = (task: Task) =>
+  `<select data-priority="${task.id}" aria-label="Priority for ${task.id}">${priorityOptions(task.priority)}</select>`;
+
 export function taskList(): string {
   const { tasks, epics, problems } = tracker;
   const search = view.taskSearch.toLowerCase();
@@ -252,21 +258,29 @@ export function taskList(): string {
       shownStatus(tasks, task) === view.taskFilter) &&
     `${task.id} ${task.title} ${task.body}`.toLowerCase().includes(search);
   const filters: Record<string, string> = { all: "All tasks", open: "Not done", clarify: "You: clarify requirements", review: "You: review the app or the work", ...Object.fromEntries(Object.entries(shown).map(([key, { label }]) => [key, label])) };
+  // One scale for every table, taken from all tasks, so a filter doesn't change a bar.
+  const costs = costByTask(tracker.stretches);
+  const dearest = Math.max(0, ...tasks.map((task) => costs.get(task.id)?.usd ?? 0));
+  const costCell = (task: Task) => {
+    const cost = costs.get(task.id);
+    return cost ? `${costBar(cost.usd, dearest)}${money(cost)}` : "—";
+  };
   const groups = epics.map((epic) => {
     const own = tasks.filter((task) => task.epic === epic.id && inVersion(task));
-    const rows = own.filter(wanted);
+    const rows = own.filter(wanted).sort(byPriority);
     if (rows.length === 0 && (view.taskFilter !== "all" || view.version !== "all" || search)) return "";
     const needs = [...new Set(own.flatMap((task) => task.dependsOn).map((id) => tasks.find((task) => task.id === id)?.epic))]
       .filter((id): id is string => Boolean(id) && id !== epic.id)
       .sort((a, b) => byId({ id: a }, { id: b }));
     return `<section><h2><a href="#/epic/${epic.id}">${epic.id} ${escape(epic.title)}</a></h2>
       <p>${meter(own)}${needs.length ? ` <span class="muted">· needs work from ${needs.join(", ")}</span>` : ""}</p>
-      <div class="scroll"><table class="tasks"><thead><tr><th>Task</th><th>State</th><th>Set status</th><th>Waiting on</th><th>Cost</th></tr></thead><tbody>
+      <div class="scroll"><table class="tasks"><thead><tr><th>Task</th><th>State</th><th>Set status</th><th>Priority</th><th>Waiting on</th><th>Cost</th></tr></thead><tbody>
       ${rows
         .map((task) => `<tr><td>${taskLink(task)} ${kindTag(task)}</td><td>${badge(task)}</td>
           <td><select data-status="${task.id}">${options(statuses, task.status, statusLabel)}</select></td>
+          <td>${task.status === "done" ? "—" : prioritySelect(task)}</td>
           <td>${waitingOn(tasks, task).map((id) => `<a class="tag" href="#/task/${id}">${id}</a>`).join(" ") || "—"}</td>
-          <td>${costOf(task) ? money(costOf(task)!) : "—"}</td></tr>`)
+          <td>${costCell(task)}</td></tr>`)
         .join("")}
       </tbody></table></div></section>`;
   });
@@ -278,6 +292,63 @@ export function taskList(): string {
     </div>
     ${problems.length ? `<div class="warning"><b>Problems in the tracker files</b><ul>${problems.map((problem) => `<li>${escape(problem)}</li>`).join("")}</ul></div>` : ""}
     ${groups.join("") || `<p class="muted">No task matches.</p>`}`;
+}
+
+const figure = "<sup>est</sup>";
+
+/** Labelled bars, all on the scale of the largest one in the list. */
+function barList(title: string, rows: readonly Group[], total: number, label: (key: string) => string, note = ""): string {
+  const largest = Math.max(0, ...rows.map(({ usd }) => usd));
+  return `<section><h2>${title}</h2>${note ? `<p class="muted">${note}</p>` : ""}<ul class="bars">${rows
+    .map((row) => `<li title="${tokenCount(row.tokens)} tokens"><span>${label(row.key)}</span>${costBar(row.usd, largest)}
+      <span class="cost">${escape(dollars(row.usd))}${figure} <span class="muted">${total ? Math.round((100 * row.usd) / total) : 0}%</span></span></li>`)
+    .join("")}</ul></section>`;
+}
+
+export function costsPage(): string {
+  const { tasks, epics, versions, stretches } = tracker;
+  const stats = costStats(stretches, tasks);
+  const missing = stats.unpriced
+    ? `${stats.unpriced} ${stats.unpriced === 1 ? "row of costs.md has" : "rows of costs.md have"} no figure (still open, missing logs or an unpriced model), so ${stats.unpriced === 1 ? "it is" : "they are"} in none of these totals.`
+    : "";
+  const source = `<a href="#/docs/docs/tracker/costs.md">costs.md</a>`;
+  if (!stats.total.usd && !stats.total.tokens) {
+    return `<h1>Costs</h1><p class="muted">No cost figures yet. <code>npm run cost</code> fills in ${source}. ${missing}</p>`;
+  }
+  const tile = (label: string, value: string, note: string) =>
+    `<div class="tile"><span>${label}</span><strong>${value}</strong><span class="muted">${note}</span></div>`;
+  const amount = (usd: number) => `${escape(dollars(usd))}${figure}`;
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const other = (key: string) => (key === noTask ? "No task: planning and questions" : "Unknown task");
+  const top = 15;
+  return `<h1>Costs</h1>
+    <p class="muted">Estimates at API list prices, not what a subscription charged. From ${source}. ${missing}</p>
+    <div class="tiles">
+      ${tile("Spent", amount(stats.total.usd), `${tokenCount(stats.total.tokens)} tokens`)}
+      ${tile("On tasks", amount(stats.onTasks.usd), `${tokenCount(stats.onTasks.tokens)} tokens`)}
+      ${tile("On no task", amount(stats.offTasks.usd), `${tokenCount(stats.offTasks.tokens)} tokens`)}
+      ${tile("Tasks with a cost", String(stats.taskCount), `of ${tasks.length} tasks`)}
+      ${tile("Average per task", amount(stats.average), "of tasks with a cost")}
+      ${tile("Median per task", amount(stats.median), "of tasks with a cost")}
+    </div>
+    <div class="columns charts">
+      ${barList("By epic", stats.byEpic, stats.total.usd, (key) => {
+        const epic = epics.find((candidate) => candidate.id === key);
+        return epic ? `<a href="#/epic/${epic.id}"><b>${epic.id}</b> ${escape(epic.title)}</a>` : other(key);
+      })}
+      ${barList(`Top ${Math.min(top, stats.topTasks.length)} tasks`, stats.topTasks.slice(0, top), stats.total.usd, (key) => {
+        const task = byId.get(key);
+        return task ? taskLink(task) : escape(key);
+      }, "A stretch on several tasks is split evenly between them.")}
+      ${barList("By model", stats.byModel, stats.total.usd, escape)}
+      ${barList("By provider", stats.byProvider, stats.total.usd, escape)}
+      ${barList("By version", stats.byVersion, stats.total.usd, (key) => {
+        const version = versions.find((candidate) => candidate.id === key);
+        return version ? escape(version.title) : key === "" ? "No version" : other(key);
+      })}
+      ${barList("By kind of task", stats.byKind, stats.total.usd, (key) => ({ build: "Build", decision: "Decision", playtest: "Playtest" })[key] ?? other(key))}
+      ${barList("By day (UTC)", stats.byDay, stats.total.usd, escape)}
+    </div>`;
 }
 
 const kindNames = { build: "Build: an agent does it", decision: "Decision: you answer it", playtest: "Playtest: you play it" };
@@ -293,6 +364,7 @@ export function newPage(): string {
       <label>Title <input data-new="title" required value="${escape(title)}"/></label>
       ${isTask ? `<label>Epic <select data-new="epic">${options(epics.map(({ id }) => id), epic, (id) => `${id} ${epics.find((candidate) => candidate.id === id)!.title}`)}</select></label>
       <label>Kind <select data-new="kind">${options(kinds, kind, (value) => kindNames[value as keyof typeof kindNames])}</select></label>
+      <label>Priority <select data-new="priority">${priorityOptions(view.draft.priority)}</select></label>
       <label>Version <select data-new="version">${versionOptions(version)}</select></label>` : ""}
       <label>${label} <textarea class="comment" data-new="about" rows="6">${escape(about)}</textarea></label>
       <div class="toolbar"><button class="primary">Create</button><span class="muted">You can write the rest of the spec on the next page.</span></div>
@@ -319,6 +391,7 @@ export function taskPage(id: string): string {
     <h1>${task.id} <input class="title" data-title="${task.path}" value="${escape(task.title)}" aria-label="Title"/></h1>
     <div class="toolbar">${badge(task)} ${kindTag(task)}
       <label>Status <select data-status="${task.id}">${options(statuses, task.status, statusLabel)}</select></label>
+      ${task.status === "done" ? "" : `<label>Priority ${prioritySelect(task)}</label>`}
       <label>Epic <select data-epic="${task.id}">${options(epics.map((epic) => epic.id), task.epic)}</select></label>
       <label>Version <select data-version="${task.id}">${versionOptions(task.version)}</select></label>
     </div>
@@ -383,6 +456,7 @@ export function docs(path: string): string {
 }
 
 const wikiName = (path: string) => {
+  if (path === "docs/content/items.md") return "Ship mods";
   const name = path.replace(/^docs\/content\//, "").replace(/\.md$/, "").replace(/^modules\//, "");
   const spaced = name === "README" ? "Fields and mechanics" : name.replaceAll("-", " ");
   return spaced[0]!.toUpperCase() + spaced.slice(1);
@@ -476,7 +550,7 @@ export function wiki(path: string): string {
     : "";
   const header = batch
     ? `<h2>Review batch ${batch}</h2><p>Ratings, decisions and comments also appear in each catalogue.</p>`
-    : `<div class="toolbar"><span class="muted">${current}</span>${file.readOnly ? `<span class="tag">Generated from src/content</span>` : `<a href="${docLink(current)}">Edit this page's text</a>`}</div>
+    : `<div class="toolbar"><span class="muted">${current === "docs/content/items.md" ? "Ship mods" : current}</span>${file.readOnly ? `<span class="tag">Generated from src/content</span>` : `<a href="${docLink(current)}">Edit this page's text</a>`}</div>
       ${entries.length ? `<details><summary>About this page and its rules</summary><article class="markdown">${markdown(intro, current)}</article></details>` : `<article class="markdown">${markdown(intro, current)}</article>`}`;
   return `<div class="browser"><nav class="side">${nav}</nav><div data-catalogue="${batch ? "batch-" + batch : escape(current)}">
       ${header}

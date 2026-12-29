@@ -1,14 +1,15 @@
-import { dreadnought, enemies } from "../../../src/content/enemies";
-import { events } from "../../../src/content/events";
+import { generateEnemy } from "../../../src/game/variants";
+import { courierEvents, events } from "../../../src/content/events";
 import { startingModules } from "../../../src/content/modules";
 import { betaRun } from "../../../src/content/run";
 import { port } from "../../../src/content/port";
-import { startingShips } from "../../../src/content/ships";
+import { starterExamples, enemyExamples } from "../../../src/content/wikiFleet";
+import { generatedSprite } from "../../../src/scenes/art/generatedShip";
 import type { Module } from "../../../src/game/ship";
 import { moduleSprite } from "../../../src/scenes/art/modules";
 import { eventPicture, goodSprite, itemSprite } from "../../../src/scenes/art/pictures";
 import type { Pixels } from "../../../src/scenes/art/pixels";
-import { enemySprite, hullSprite } from "../../../src/scenes/art/ships";
+import { enemySprite } from "../../../src/scenes/art/ships";
 
 const drawings = new Map<string, () => Pixels>();
 function register(page: string, name: string, draw: () => Pixels) {
@@ -16,7 +17,7 @@ function register(page: string, name: string, draw: () => Pixels) {
 }
 
 const pages: Record<Module["type"], string> = {
-  dronePort: "drone-ports", weapon: "weapons", reactor: "reactors", shield: "shields",
+  booster: "upgrade-modules", dronePort: "drone-ports", weapon: "weapons", reactor: "reactors", shield: "shields",
   thrusters: "thrusters", cargoBay: "cargo-bays", utility: "utilities",
 };
 const starters = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays];
@@ -24,13 +25,11 @@ for (const module of starters) register("starting-modules", module.name, () => m
 for (const module of [...starters, ...betaRun.port.modules]) {
   register("modules/" + pages[module.type], module.name, () => moduleSprite(module));
 }
-for (const ship of startingShips) {
-  for (const page of ["ships", "ship-reviews"]) register(page, ship.name, () => hullSprite(ship));
+for (const ship of starterExamples()) register("ships", ship.name, () => generatedSprite(ship.deck!.seed));
+for (const { enemy } of enemyExamples()) {
+  for (const page of ["enemies", "enemies-in-game"]) register(page, enemy.name, () => enemySprite(generateEnemy(enemy, 216)));
 }
-for (const enemy of [...enemies, dreadnought]) {
-  for (const page of ["enemies", "enemies-in-game"]) register(page, enemy.name, () => enemySprite(enemy));
-}
-for (const event of events) {
+for (const event of [...events, ...courierEvents]) {
   for (const page of ["events", "events-in-game"]) register(page, event.name, () => eventPicture(event.id));
 }
 for (const item of [...betaRun.port.items, ...(betaRun.port.consumables ?? [])]) register("items", item.name, () => itemSprite(item.id));

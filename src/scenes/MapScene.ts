@@ -1,9 +1,12 @@
+import { renderScale } from "./theme";
+import { drawRunSummary } from "./runSummary";
+import { baseModule } from "../game/ship";
 import { generateEnemy } from "../game/variants";
 import { chartTexture, markerTexture } from "./art/textures";
 import { Scene, type GameObjects, type Input } from "phaser";
-import { lanes, type MapNode } from "../game/map";
+import { laneStart, lanes, type MapNode } from "../game/map";
 import { runConfig } from "./runConfig";
-import { gatePrice, stationGuard, stationRefusal, stationWeapons, currentNode, applyAction, canTravel, isOutOfFuel, scannedNodes, travelCost, type RunState } from "../game/run";
+import { manifests, gatePrice, stationGuard, stationRefusal, stationWeapons, currentNode, applyAction, canTravel, isOutOfFuel, scannedNodes, travelCost, type RunState } from "../game/run";
 import { describeTerm } from "./EventScene";
 import { verticalRoute, type Point } from "./mapLayout";
 import { addButton, scope } from "./ui";
@@ -35,6 +38,7 @@ export class MapScene extends Scene {
   }
 
   create(): void {
+    this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
     if (this.run.stage.name === "travel") this.draw();
     else this.drawStation();
   }
@@ -55,11 +59,12 @@ export class MapScene extends Scene {
     const { stage } = this.run;
     if (stage.name !== "station" && stage.name !== "victory") return;
     this.add.image(0, 0, chartTexture(this, this.run)).setOrigin(0).setScale(2);
-    drawShipStatus(this, this.run);
+    drawShipStatus(this, this.run, stage.name === "station" ? run => this.scene.restart({ run }) : undefined);
     scope(this, 220, 106, 840, 528);
     if (stage.name === "victory") {
       this.addText(640, 275, "Victory  ·  Three acts complete", 34);
       this.addText(640, 345, `${stage.ship.design.name} cleared the final gate.`, 21);
+      drawRunSummary(this, this.run, 403);
       addButton(this, { x: 525, y: 460, width: 230, height: 48 }, "New run", () => this.scene.start("shipSelect"), true, true);
       return;
     }
@@ -78,7 +83,7 @@ export class MapScene extends Scene {
       guns.slice(first, first + 8).forEach(({ uid, module, upgrades }, i) => {
         const picked = ids.includes(uid);
         const installed = stage.ship.installed.some(m => m.uid === uid);
-        const label = `${picked ? "✓ " : ""}${module.name}${upgrades ? " +" + upgrades : ""} · ${installed ? "fitted" : "packed"} #${uid}`;
+        const label = `${picked ? "✓ " : ""}${baseModule({ uid, module, upgrades }).name} · ${installed ? "fitted" : "packed"} #${uid}`;
         addButton(this, { x: 293 + i % 2 * 353, y: 266 + Math.floor(i / 2) * 40, width: 340, height: 34 }, label,
           () => {
             if (picked) refresh(ids.filter(id => id !== uid));
@@ -113,6 +118,7 @@ export class MapScene extends Scene {
     for (const node of nodes) this.drawConnections(node, positions);
     for (const node of nodes) this.drawNode(node, positions);
     this.drawScans(positions);
+    this.drawManifests(positions);
     this.chart = this.add.container(0, route.home, this.children.getChildren().slice(start));
     this.enablePan(this.chart, route, sky);
     this.drawStatus();
@@ -133,22 +139,22 @@ export class MapScene extends Scene {
     pan(route.home);
     addButton(this, { x: 1106, y: 658, width: 156, height: 36 }, "Return to ship", () => pan(route.home));
     let drag: { x: number; y: number; offset: number; moved: boolean; target?: string } | undefined;
-    const inChart = (p: Input.Pointer) => p.y > 72 && p.y < 640;
+    const inChart = (p: Input.Pointer) => p.worldY > 72 && p.worldY < 640;
     const target = (over: GameObjects.GameObject[]) =>
       [...this.markers].find(([id, marker]) => over.includes(marker) && canTravel(this.run, id))?.[0];
     this.input.on("pointerdown", (p: Input.Pointer, over: GameObjects.GameObject[]) => {
-      drag = inChart(p) ? { x: p.x, y: p.y, offset: chart.y, moved: false, target: target(over) } : undefined;
+      drag = inChart(p) ? { x: p.worldX, y: p.worldY, offset: chart.y, moved: false, target: target(over) } : undefined;
     });
     this.input.on("pointermove", (p: Input.Pointer) => {
       if (!drag || !p.isDown) return;
-      if (Math.hypot(p.x - drag.x, p.y - drag.y) > 5) drag.moved = true;
-      if (drag.moved) pan(drag.offset + p.y - drag.y);
+      if (Math.hypot(p.worldX - drag.x, p.worldY - drag.y) > 5) drag.moved = true;
+      if (drag.moved) pan(drag.offset + p.worldY - drag.y);
     });
     this.input.on("pointerupoutside", () => { drag = undefined; });
     this.input.on("pointerup", (p: Input.Pointer, over: GameObjects.GameObject[]) => {
       const press = drag;
       drag = undefined;
-      if (press?.target && !press.moved && inChart(p) && Math.hypot(p.x - press.x, p.y - press.y) <= 5 &&
+      if (press?.target && !press.moved && inChart(p) && Math.hypot(p.worldX - press.x, p.worldY - press.y) <= 5 &&
           press.target === target(over)) this.travelTo(press.target);
     });
     this.input.on("wheel", (p: Input.Pointer, _over: unknown, _dx: number, dy: number) => {
@@ -185,7 +191,7 @@ export class MapScene extends Scene {
     if (!position) return;
     const exit = node.kind === "boss" ? node.lane : undefined;
     const label = exit ? laneNames[exit] : node.elite ? "Elite" : nodeStyles[node.kind].label;
-    if (node.lane && node.layer === 6) {
+    if (node.lane && node.layer === laneStart(runConfig.map)) {
       this.addText(position.x, position.y - 42, laneNames[node.lane], 16)
         .setBackgroundColor("#04101a").setPadding(6, 0).setColor("#74e7cf");
     }
@@ -210,6 +216,45 @@ export class MapScene extends Scene {
     }
     this.addText(position.x, position.y + nodeRadius + 16, label, 16)
       .setBackgroundColor("#04101a").setPadding(6, 0);
+  }
+
+  /** The stock badge pins the preview without committing fuel to the trip. */
+  private drawManifests(positions: Map<string, Point>): void {
+    let pinned: GameObjects.Text | undefined;
+    for (const [id, stock] of manifests(runConfig.port, this.run)) {
+      const { x, y } = positions.get(id)!;
+      const badge = this.addText(x, y - 41, "STOCK", 13)
+        .setBackgroundColor("#154455").setColor("#8df5e0").setPadding(6, 2)
+        .setInteractive({ useHandCursor: true });
+      const lines = ["SHOP MANIFEST", ...[...stock.modules, ...stock.items].map(o => o.goods.name + "   " + o.price + " cr")];
+      if (stock.supply) lines.push(stock.supply.name + "   " + stock.supply.price + " cr");
+      const card = this.addText(x, y, lines.join("\n"), 16)
+        .setOrigin(0, 0).setBackgroundColor("#0b2936").setPadding(14, 10).setLineSpacing(4).setVisible(false);
+      card.setX(x > viewport.width / 2 ? x - 44 - card.width : x + 44);
+      const show = () => {
+        if (!this.chart || pinned) return;
+        card.setY(Math.max(80 - this.chart.y, Math.min(628 - this.chart.y - card.height, y - card.height / 2)));
+        this.chart.bringToTop(card);
+        card.setVisible(true);
+      };
+      const marker = this.markers.get(id)!;
+      if (!marker.input) marker.setInteractive();
+      for (const target of [badge, marker]) {
+        target.on("pointerover", show).on("pointerout", () => { if (pinned !== card) card.setVisible(false); });
+      }
+      badge.on("pointerdown", () => {
+        pinned?.setVisible(false);
+        pinned = undefined;
+        show();
+        pinned = card;
+      });
+      this.input.on("pointerdown", (_p: Input.Pointer, over: GameObjects.GameObject[]) => {
+        if (pinned === card && !over.includes(badge)) {
+          card.setVisible(false);
+          pinned = undefined;
+        }
+      });
+    }
   }
 
   /** What a Sensor mast sees: the name under the node, and an event's odds on hover. */
@@ -276,12 +321,14 @@ export class MapScene extends Scene {
         const x = 264 + i * 376;
         const active = !current || current === lane;
         this.addText(x, 658, laneNames[lane], 16).setColor(active ? "#74e7cf" : colors.mutedText);
-        this.addText(x, 679, terms[lane], 15).setAlpha(active ? 1 : 0.55);
+        this.addText(x, 679, terms[lane], 15).setColor(active ? colors.text : colors.mutedText);
       });
-      this.addText(640, 705, `Act ${this.run.act ?? 1}   ·   ${current ? laneNames[current] : "Choose a lane at jump 6"}   ·   Drag or scroll to pan   ·   Numbers show fuel cost`, 14)
+      this.addText(640, 705, `Act ${this.run.act ?? 1}   ·   ${current ? laneNames[current] : `Choose a lane at jump ${laneStart(runConfig.map)}`}   ·   Drag or scroll to pan   ·   Numbers show fuel cost`, 14)
         .setColor(colors.mutedText);
       return;
     }
+    this.add.rectangle(640, 356, 1280, 568, 0x040818, 0.7).setDepth(11).setInteractive();
+    drawRunSummary(this, this.run, 370);
     this.addText(viewport.width / 2, footerY - 22, outcome, 22);
     this.addText(viewport.width / 2, footerY + 14, "New run", 22)
       .setBackgroundColor("#134050")
@@ -297,7 +344,7 @@ export class MapScene extends Scene {
 
   private addText(x: number, y: number, text: string, size: number) {
     return this.add
-      .text(x, y, text, { fontFamily, fontSize: size, color: colors.text })
+      .text(x, y, text, { resolution: renderScale, fontFamily, fontSize: size, color: colors.text, backgroundColor: "#04101a" })
       .setOrigin(0.5);
   }
 }
