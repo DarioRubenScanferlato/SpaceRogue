@@ -47,6 +47,7 @@ const table = (header: string[], rows: (string | number)[][]) =>
 it("keeps docs/content/ships.md in step with the starting ship generator", async () => {
   const markdown = [
     "# Starting ships",
+    generatedNote("src/content/docs.test.ts"),
     "Each run seed generates three different offers. The seed fixes their names, appearance, decks, hull health and starting equipment; the same seed reproduces the same choices. [Run start](../design/run-start.md) explains the pick.",
     "## Hull and space",
     "The generator draws one compact, one medium and one spacious deck and shuffles their order. Their targets are 14–16, 17–20 and 21–24 cells respectively. Compact ships have more base hull health and spacious ships less; the hull shape also affects the result. Ship mods can adjust the final health.",
