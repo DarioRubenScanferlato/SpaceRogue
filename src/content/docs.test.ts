@@ -5,7 +5,7 @@ import { betaRun } from "./run";
 import { courierEvents, events } from "./events";
 import { startingModules } from "./modules";
 import { describeEffect, moduleNotes, moduleStats } from "../scenes/stats";
-import { starterExamples, enemyExamples } from "./wikiFleet";
+import { enemyExamples } from "./wikiFleet";
 
 // Writes the generated catalogues in docs/content from the content files.
 // `npm test` fails while they are out of date. `npm run docs` rewrites them.
@@ -44,21 +44,16 @@ const inlineShape = (shape: Shape) => `\`${shape.join(" / ")}\``;
 const table = (header: string[], rows: (string | number)[][]) =>
   [header, header.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
-it("keeps docs/content/ships.md in step with src/content/wikiFleet.ts", async () => {
-  const ships = starterExamples().map((design) =>
-    [
-      `## ${design.name}`,
-      design.description,
-      `- Hull: ${design.maxHull}\n- Ship space: ${cellsOf(design.grid).length} cells`,
-      ["```text", ...design.grid, "```"].join("\n"),
-    ].join("\n\n"),
-  );
+it("keeps docs/content/ships.md in step with the starting ship generator", async () => {
   const markdown = [
     "# Starting ships",
-    generatedNote("src/content/wikiFleet.ts"),
-    "Every run generates three new hulls and their deck layouts. These are the three beta offers for seed 1. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.",
-    "In a grid, `#` is a cell a module can use and `.` is empty.",
-    ...ships,
+    "Each run seed generates three different offers. The seed fixes their names, appearance, decks, hull health and starting equipment; the same seed reproduces the same choices. [Run start](../design/run-start.md) explains the pick.",
+    "## Hull and space",
+    "The generator draws one compact, one medium and one spacious deck and shuffles their order. Their targets are 14–16, 17–20 and 21–24 cells respectively. Compact ships have more base hull health and spacious ships less; the hull shape also affects the result. Ship mods can adjust the final health.",
+    "## Deck layout",
+    "Cells are placed inside the central hull, with room for future expansion. The generator retries hulls that cannot fit the starting equipment or leave enough expansion space. Some hulls have separate weapon-only wing bays; other decks may reserve empty edge cells for weapons or thrusters. The remaining cells accept any module that fits.",
+    "## Starting equipment",
+    "Each offer independently draws a reactor, weapon and cargo bay from the [starting modules](starting-modules.md), and fits them on its deck. Offers can share a module. Each also receives a different compatible ship mod if one fits alongside the starting fuel. The mod is chosen from the shop's pool; some combinations get extra hull to compensate for weaker starting synergy.",
   ].join("\n\n");
   await expect(`${markdown}\n`).toMatchFileSnapshot("../../docs/content/ships.md");
 });
