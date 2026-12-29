@@ -18,7 +18,7 @@ function terms(choice: EventChoice): string {
     const odds = choice.outcomes.length > 1 ? `${outcome.weight}%: ` : "";
     const gains = outcome.effects.map(effect => {
       switch (effect.kind) {
-        case "module": return effect.pool === "weapon" ? "later weapon" : "later thruster, shield or utility";
+        case "module": return effect.pool === "weapon" ? "non-starter weapon" : "later thruster, shield or utility";
         case "tuning": return describeEffect(effect);
         case "delivery": return `carry ${effect.space} crates for ${effect.payout} credits at the next shop`;
         case "ammo": return `up to ${effect.amount} ammo`;

@@ -280,6 +280,6 @@ A wreck still has a loaded weapon rack. Someone wired the release to a bomb.
 
 | Choice | Price and odds |
 | --- | --- |
-| Grab it fast | 65%: later weapon. 35%: lose 6 hull |
-| Disarm it | Pay 4 fuel. 90%: later weapon. 10%: lose 3 hull |
+| Grab it fast | 65%: non-starter weapon. 35%: lose 6 hull |
+| Disarm it | Pay 4 fuel. 90%: non-starter weapon. 10%: lose 3 hull |
 | Leave | no change |
