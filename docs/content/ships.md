@@ -1,48 +1,15 @@
 # Starting ships
 
-<!-- Generated from src/content/wikiFleet.ts by `npm run docs`. Edit that file, not this one. -->
+Each run seed generates three different offers. The seed fixes their names, appearance, decks, hull health and starting equipment; the same seed reproduces the same choices. [Run start](../design/run-start.md) explains the pick.
 
-Every run generates three new hulls and their deck layouts. These are the three beta offers for seed 1. Each one comes with a reactor, a weapon and a cargo bay, drawn at random from the [starting modules](starting-modules.md). [Run start](../design/run-start.md) explains the pick.
+## Hull and space
 
-In a grid, `#` is a cell a module can use and `.` is empty.
+The generator draws one compact, one medium and one spacious deck and shuffles their order. Their targets are 14–16, 17–20 and 21–24 cells respectively. Compact ships have more base hull health and spacious ships less; the hull shape also affects the result. Ship mods can adjust the final health.
 
-## Winter Keel-3B
+## Deck layout
 
-Planar wedge   •   16 deck cells
+Cells are placed inside the central hull, with room for future expansion. The generator retries hulls that cannot fit the starting equipment or leave enough expansion space. Some hulls have separate weapon-only wing bays; other decks may reserve empty edge cells for weapons or thrusters. The remaining cells accept any module that fits.
 
-- Hull: 28
-- Ship space: 16 cells
+## Starting equipment
 
-```text
-####..
-######
-######
-```
-
-## Marrow Claw-6X
-
-Barge box   •   21 deck cells
-
-- Hull: 19
-- Ship space: 21 cells
-
-```text
-..###..
-#######
-#######
-.####..
-```
-
-## Plumb Loom-3A
-
-Hunchback   •   20 deck cells
-
-- Hull: 23
-- Ship space: 20 cells
-
-```text
-#####
-#####
-#####
-#####
-```
+Each offer independently draws a reactor, weapon and cargo bay from the [starting modules](starting-modules.md), and fits them on its deck. Offers can share a module. Each also receives a different compatible ship mod if one fits alongside the starting fuel. The mod is chosen from the shop's pool; some combinations get extra hull to compensate for weaker starting synergy.
