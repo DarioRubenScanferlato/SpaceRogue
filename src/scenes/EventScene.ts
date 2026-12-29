@@ -140,7 +140,7 @@ type Part = { text: string; color: string };
 export function describeTerm(effect: EventEffect): Part {
   switch (effect.kind) {
     case "ammo": return { text: `+${effect.amount} ammo if space`, color: gain };
-    case "module": return { text: effect.pool === "weapon" ? "Later weapon" : "Thruster, shield or utility", color: gain };
+    case "module": return { text: effect.pool === "weapon" ? "Non-starter weapon" : "Thruster, shield or utility", color: gain };
     case "tuning": return { text: describeEffect(effect), color: effect.output ? colors.mutedText : loss };
     case "delivery": return { text: `+${effect.payout} credits next shop`, color: gain };
     case "credits":
