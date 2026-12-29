@@ -54,8 +54,11 @@ export function drawShipStatus(
   const last = Math.max(...Object.values(run.map).map(node => node.layer));
   const jump = currentNode(run).layer;
   background.fillStyle(0x071b26).fillRect(14, 2, 184, 60);
-  addText(scene, 24, 38, `SEED  ${run.seed}`, 14, "#b1cada");
-  addText(scene, 24, 19, `ACT ${run.act ?? 1}   ·   JUMP ${jump}/${last}`, 15, "#bdeeff");
+  const seed = addText(scene, 24, 38, `SEED  ${run.seed}`, 14, "#b1cada").setVisible(false);
+  addText(scene, 24, 19, `ACT ${run.act ?? 1}   ·   JUMP ${jump}/${last}`, 15, "#bdeeff")
+    .setInteractive()
+    .on("pointerover", () => seed.setVisible(true))
+    .on("pointerout", () => seed.setVisible(false));
   background.fillStyle(0x264757).fillRect(24, 56, 164, 3);
   if (last) background.fillStyle(0x6ce1ca).fillRect(24, 56, Math.round(164 * jump / last), 3);
   let left = 210;
