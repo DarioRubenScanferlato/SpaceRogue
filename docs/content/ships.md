@@ -1,5 +1,7 @@
 # Starting ships
 
+<!-- Generated from src/content/docs.test.ts by `npm run docs`. Edit that file, not this one. -->
+
 Each run seed generates three different offers. The seed fixes their names, appearance, decks, hull health and starting equipment; the same seed reproduces the same choices. [Run start](../design/run-start.md) explains the pick.
 
 ## Hull and space
