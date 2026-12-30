@@ -3,20 +3,24 @@ id: T286
 title: Write art style rules that agents follow
 epic: E8
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-Two things to judge: the rules in [art-style.md](../../design/art-style.md), and the examples drawn with new shared scenery helpers. `AGENTS.md` already sends drawing work to the rules. **None of the examples is in the game.**
+Revised for your note. Two things to judge: the rules in [art-style.md](../../design/art-style.md), and these examples.
+
+- **More roof.** Buildings, tanks and domes now show their roofs at the station's angle, with parapets and roof plant.
+- **A stocked station.** Below the station: fuel pumps, ammo boxes, trade containers, ship parts, drones and a ship filling up.
+- **Softer colour.** Less saturation and contrast, and darker shades for edges instead of black.
 
 **1. Objects to build scenery from.** 1 control tower, 2 fuel tanks, 3 relay with dish, 4 habitat dome, 5 greenhouse, 6 tower block, 7 noodle bar, 8 freight stack, 9 gantry crane, 10 snack kiosk.
 
 ![Ten scenery objects](../../design/pictures/t286-objects.png)
 
-**2. A station with more on it** (as now, then with a control tower, a dish and tanks in its own metal).
+**2. The station** (as now, then with a control tower, a dish and a mart quay in its own metal).
 
 ![Station before and after](../../design/pictures/t286-station.png)
 
@@ -32,9 +36,11 @@ Two things to judge: the rules in [art-style.md](../../design/art-style.md), and
 
 ![Auction pod before and after](../../design/pictures/t286-auction.png)
 
-**Trade-off.** The new pieces are built quickly from a few shapes. They are flatter than the generated station, so the closest match is where they stand beside it, as in picture 2.
+**In the game.** None of these examples. The Star Stop uses the same helpers, so its yard changed a little with them: clearer decks and pumps with hoses (see T282).
 
-**Not checked.** Nothing has been seen inside the game's screens, only over the game's sky in rendered sheets.
+**Trade-off.** The new pieces are built from a few shapes, so they are simpler than the generated station. The match is closest where they stand beside it, as in picture 2.
+
+**Not checked.** The examples have not been seen inside the game's screens, only over the game's sky in rendered sheets.
 
 **Questions.**
 
@@ -77,3 +83,5 @@ the perspective is off in some elements. For example, the city buildings  should
 - 2026-12-30, `main`. Draft in `docs/design/art-style.md`, waiting on the owner. `npm test` 872 pass before these wording edits; rerun at handoff. No art drawn, no code changed, `AGENTS.md` not yet pointing at the draft.
 - 2026-12-30, `development`. Claimed for the owner note: shared scenery helpers and a showcase of example art.
 - 2026-12-30, `development`. Added scenery helpers (`structures.ts`, `lettering.ts` shared with the shop front), a study that draws ten objects, a fuller station, a city and two event pictures redrawn, and Scenes and Scenery helpers sections to art-style.md. Nothing changed in the game. Checks: `npm test`, `npm run typecheck`, review card pictures loaded in My queue. Not checked: the examples inside game screens.
+- 2026-12-30, `development`. Claimed for the owner note: more roof at the station's angle, a stocked station example, softer colours.
+- 2026-12-30, `development`. 2026-12-30, `development`. Owner note: roofs at the station's angle (deeper blocks, tanks, domes, parapets and roof plant), a mart quay under the station example, softer colours, `yard.ts` and `soften` shared with the Star Stop, art-style.md updated, five pictures redrawn and the card rewritten. Checks: `npm test` (902), `npm run typecheck`, the shop in muted headless Chrome, card pictures in My queue. Not checked: the examples inside game screens.

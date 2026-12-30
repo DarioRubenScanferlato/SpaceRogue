@@ -12,9 +12,10 @@ import { installedSprite } from "./installedModule";
 import { textWidth, write } from "./lettering";
 import { canvas, get, set, type Pixels } from "./pixels";
 import { noise } from "./scenery";
-import { colours, sculptor, type Alloy, type Ink } from "./sculpt";
+import { colours, sculptor, type Ink } from "./sculpt";
 import { stationAlloy } from "./station";
-import { block, containers, cylinder, figure, sign, stamp } from "./structures";
+import { block, containers, cylinder, figure, sign, soften } from "./structures";
+import { ammoBox, drone, fuelPump, partPallet } from "./yard";
 
 export const shopSize = { width: 640, height: 360 };
 /** Where the player's ship is parked when it leaves: the middle of its picture, and how much it is enlarged. */
@@ -52,49 +53,6 @@ function wash(c: Pixels, x: number, y: number, colour: string, strength: number)
     mixed |= Math.round(((a >> shift) & 255) * (1 - strength) + ((b >> shift) & 255) * strength) << shift;
   }
   set(c, x, y, mixed.toString(16).padStart(6, "0"));
-}
-
-/** Takes a little colour and contrast out, so the yard sits behind the shop's panels (owner, T282). */
-function soften(c: Pixels, grey: number): void {
-  c.data.forEach((colour, at) => {
-    if (!colour) return;
-    const n = parseInt(colour, 16), parts = [n >> 16, (n >> 8) & 255, n & 255];
-    const light = parts[0]! * 0.3 + parts[1]! * 0.55 + parts[2]! * 0.15;
-    c.data[at] = parts.map(v => {
-      const quiet = v + (light - v) * grey;
-      return Math.round(quiet * 0.9 + 9).toString(16).padStart(2, "0");
-    }).join("");
-  });
-}
-
-/** A low pallet with one module of the game's own art lying on it. */
-function part(c: Pixels, x: number, base: number, sprite: Pixels, alloy: Alloy): void {
-  const w = sprite.width + 6;
-  block(c, x, base, { w, h: 4, d: sprite.height + 4, alloy });
-  for (let j = 0; j < sprite.height; j++) for (let i = 0; i < sprite.width; i++) {
-    const colour = get(sprite, i, j);
-    if (colour) set(c, x + 3 + i, base - 6 - sprite.height + j, colour);
-  }
-}
-
-/** A squat crate of ammunition: shells showing on its lid. */
-function ammoBox(c: Pixels, x: number, base: number, alloy: Alloy): void {
-  block(c, x, base, { w: 16, h: 8, d: 8, alloy, stripe: true });
-  for (let i = 0; i < 4; i++) {
-    fill(c, x + 2 + i * 3, base - 14, 2, 5, colours("solar").mid.slice(1));
-    fill(c, x + 2 + i * 3, base - 14, 2, 1, colours("solar").light.slice(1));
-  }
-}
-
-/** A drone at rest: a round body, two arms and a lens. */
-function drone(c: Pixels, x: number, y: number, alloy: Alloy): void {
-  const k = colours(alloy);
-  stamp(c, layer => {
-    fill(layer, x - 6, y - 1, 13, 2, k.metal.slice(1));
-    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 11) set(layer, x + i, y + j, (j < -1 ? k.light : j > 1 ? k.shadow : k.mid).slice(1));
-    fill(layer, x - 1, y - 1, 2, 2, k.glass.slice(1));
-    for (const tip of [-7, 6]) fill(layer, x + tip, y - 2, 2, 4, k.shadow.slice(1));
-  }, 2);
 }
 
 export function shopfront(seed: number): Pixels {
@@ -140,17 +98,17 @@ export function shopfront(seed: number): Pixels {
   containers(c, 420, 250, ["harbor", "copper"], 30);
   containers(c, 452, 244, ["polar"], 30);
   sign(c, 430, 208, { text: "TRADE", alloy: "solar", post: 4 });
-  block(c, 480, 252, { w: 92, h: 6, d: 46, alloy });
+  block(c, 480, 252, { w: 92, h: 6, d: 46, alloy, bare: true });
   const shelf: [Pixels, number, number][] = [
     [installedSprite(startingWeapons[0], 0, seed), 484, 224], [installedSprite(portShields[0]!, 0, seed), 516, 220],
     [installedSprite(startingReactors[0], 0, seed), 544, 228], [installedSprite(portThrusters[0]!, 0, seed), 494, 246],
     [installedSprite(startingWeapons[1]!, 0, seed), 534, 248],
   ];
-  for (const [sprite, at, base] of shelf) part(c, at, base, sprite, alloy);
+  for (const [sprite, at, base] of shelf) partPallet(c, at, base, sprite, alloy);
   sign(c, 526, 202, { text: "PARTS", alloy: "solar", post: 4 });
   for (const [at, base] of [[582, 226], [600, 226], [582, 244], [600, 244], [618, 236]] as const) ammoBox(c, at, base, "verdant");
   sign(c, 604, 208, { text: "AMMO", alloy: "solar", post: 4 });
-  block(c, 290, 244, { w: 40, h: 6, d: 26, alloy });
+  block(c, 290, 244, { w: 40, h: 6, d: 26, alloy, bare: true });
   for (const [dx, dy] of [[300, 224], [318, 224], [300, 236], [318, 236]] as const) drone(c, dx, dy, "polar");
   sign(c, 310, 200, { text: "DRONES", alloy: "solar", post: 4 });
 
@@ -235,13 +193,8 @@ export function shopfront(seed: number): Pixels {
   }
 
   // By the doors: a fuel pump with its hose, ammunition stacked for loading, freight and someone shopping.
-  block(c, x + width - 66, front + 40, { w: 56, h: 4, d: 14, alloy });
-  for (const at of [x + width - 60, x + width - 36]) {
-    block(c, at, front + 34, { w: 14, h: 18, d: 6, alloy: "harbor", stripe: true });
-    fill(c, at + 3, front + 19, 8, 5, lamp("glow"));
-    fill(c, at + 3, front + 19, 8, 1, lamp("glowHi"));
-    for (let j = 0; j < 12; j++) set(c, at + 15 + Math.round(Math.sin(j / 3)), front + 20 + j, hex("deep"));
-  }
+  block(c, x + width - 66, front + 40, { w: 56, h: 4, d: 14, alloy, bare: true });
+  for (const at of [x + width - 60, x + width - 36]) fuelPump(c, at, front + 34, "harbor");
   sign(c, x + width - 2, front + 38, { text: "FUEL", alloy: "solar", post: 6 });
   ammoBox(c, x + 92, front + 22, "verdant");
   ammoBox(c, x + 110, front + 22, "verdant");

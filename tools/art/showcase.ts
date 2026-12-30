@@ -10,7 +10,14 @@ import { canvas, get, outline, paste, set, type Pixels } from "../../src/scenes/
 import { ink, lamp, tone } from "../../src/scenes/art/relief";
 import { noise } from "../../src/scenes/art/scenery";
 import { station, stationAlloy } from "../../src/scenes/art/station";
-import { block, containers, cylinder, dish, dome, figure, mast, platform, pylon, sign, stamp } from "../../src/scenes/art/structures";
+import { block, containers, cylinder, dish, dome, figure, mast, platform, pylon, sign, soften, stamp } from "../../src/scenes/art/structures";
+import { ammoBox, drone, fuelPump, partPallet } from "../../src/scenes/art/yard";
+import { installedSprite } from "../../src/scenes/art/installedModule";
+import { startingReactors } from "../../src/content/modules/reactors";
+import { portShields } from "../../src/content/modules/shields";
+import { portThrusters } from "../../src/content/modules/thrusters";
+import { startingWeapons } from "../../src/content/modules/weapons";
+import type { Module } from "../../src/game/ship";
 import type { Alloy } from "../../src/scenes/art/sculpt";
 import { writePng } from "./png";
 
@@ -92,85 +99,106 @@ function objects(): Pixels {
   [[36, top], [110, top], [178, top], [246, top], [324, top], [38, bottom], [114, bottom], [190, bottom], [288, bottom], [362, bottom]].forEach(([x, y], n) => {
     write(c, String(n + 1), x!, y! + 12, "fffbe0");
   });
+  soften(c, 0.22);
   return c;
 }
 
-/** The compact station as it is, and with a control tower, a dish and tanks added in its own alloy. */
+/**
+ * The compact station as it is, and with a control tower, a dish, tanks and a mart quay below it in its own
+ * alloy: fuel pumps, ammunition, trade containers, ship parts and drones (owner, T286).
+ */
 function stations(seed: number): { before: Pixels; after: Pixels } {
   const before = station(seed);
-  const after = canvas(before.width, before.height);
-  after.data = [...before.data];
   const alloy = stationAlloy(seed);
-  cylinder(after, 150, 60, { r: 7, h: 30, alloy, windows: true });
-  block(after, 138, 29, { w: 24, h: 9, d: 6, alloy, windows: true, stripe: true });
+  const after = canvas(before.width, before.height + 98);
+  platform(after, 16, 176, { w: 286, d: 90, alloy });
+  // A covered way from the station down to the quay.
+  block(after, 148, 184, { w: 18, h: 6, d: 34, alloy });
+  paste(after, before, 0, 0);
+  const plain = [...after.data];
+  cylinder(after, 150, 62, { r: 7, h: 28, alloy, windows: true });
+  block(after, 138, 33, { w: 24, h: 8, d: 12, alloy, windows: true, stripe: true });
   mast(after, 150, 16, { h: 13, alloy });
   dish(after, 222, 86, { r: 12, alloy });
-  for (const [x, h] of [[68, 16], [82, 21]] as const) cylinder(after, x, 130, { r: 6, h, alloy, stripe: true, ladder: true });
+  // Back of the quay: tanks, containers and the parts deck.
+  for (const [x, h] of [[34, 22], [50, 28]] as const) cylinder(after, x, 204, { r: 7, h, alloy, stripe: true, ladder: true });
+  containers(after, 66, 204, ["copper", "glacial"], 26);
+  containers(after, 94, 206, ["harbor"], 26);
+  block(after, 186, 214, { w: 66, h: 4, d: 30, alloy, bare: true });
+  [[startingWeapons[0], 190, 196], [portShields[0]!, 218, 194], [startingReactors[0], 232, 212], [portThrusters[0]!, 196, 212]].forEach(([module, x, base]) =>
+    partPallet(after, x as number, base as number, installedSprite(module as Module, 0, seed), alloy));
+  for (const [x, base] of [[264, 198], [282, 198], [264, 214], [282, 214]] as const) ammoBox(after, x, base, "verdant");
+  // Front: pumps with a ship filling up, and drones on their rack.
+  for (const x of [36, 68]) fuelPump(after, x, 244, "harbor");
+  block(after, 126, 244, { w: 34, h: 4, d: 20, alloy, bare: true });
+  for (const [x, y] of [[135, 228], [151, 228], [135, 237], [151, 237]] as const) drone(after, x, y, "polar");
+  // Each board stands clear of the goods it names: behind the back row, in front of the front one.
+  for (const [text, x, base] of [["FUEL", 62, 264], ["TRADE", 92, 176], ["PARTS", 220, 174], ["AMMO", 280, 176], ["DRONES", 143, 264]] as const) {
+    sign(after, x, base, { text, alloy: "solar", post: 3 });
+  }
+  figure(after, 102, 240, "polar");
+  // Only what was added is softened: the station is the game's own.
+  const added = canvas(after.width, after.height);
+  added.data = after.data.map((colour, at) => colour === plain[at] ? null : colour);
+  soften(added, 0.22);
+  paste(after, added, 0, 0);
+  ship(after, 232, 244, 250, true);
   return { before, after };
 }
 
-/** A port city on a deck in the dark: far towers faded, the near street detailed. */
+/** A port town on one great deck, seen from above at the station's angle: roofs first, walls under them. */
 function city(seed: number): Pixels {
   const random = noise(seed);
   const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
-  const alloys = ["harbor", "polar", "abyssal", "glacial"] as const;
+  const alloys = ["harbor", "polar", "abyssal", "glacial", "ferric"] as const;
   const c = canvas(640, 360);
+  platform(c, 12, 84, { w: 616, d: 256, alloy: "ferric" });
 
+  // The far quarter: low sheds, dimmer for the distance.
   const far = canvas(640, 360);
-  for (let x = 24; x < 600; x += int(22, 34)) {
-    const alloy: Alloy = pick(alloys);
-    const h = int(50, 150) - Math.floor(Math.abs(x - 320) / 7);
-    if (random() < 0.3) cylinder(far, x + 10, 262, { r: int(7, 11), h, alloy, windows: true });
-    else block(far, x, 262, { w: int(18, 30), h, d: 6, alloy, windows: true });
-    if (random() < 0.35) mast(far, x + 10, 262 - h - 8, { h: int(10, 22), alloy });
+  for (let x = 22; x < 590; x += int(34, 46)) {
+    const alloy: Alloy = pick(alloys), w = int(22, 30);
+    if (random() < 0.25) cylinder(far, x + 12, 138, { r: int(9, 12), h: int(14, 30), alloy, windows: true });
+    else block(far, x, 138, { w, h: int(12, 26), alloy, windows: true });
   }
-  // Distance: the far row is dimmer and bluer than what stands in front of it.
   far.data.forEach((colour, at) => {
-    if (colour) c.data[at] = tone(colour, 0.5);
+    if (colour) c.data[at] = tone(colour, 0.72);
   });
 
-  platform(c, 12, 244, { w: 616, d: 34, alloy: "ferric" });
-  // Covered walkways between the near towers, drawn first so the towers stand in front of their ends.
-  for (const [from, to, y] of [[84, 150, 236], [222, 260, 214], [352, 404, 208], [426, 496, 232]] as const) {
-    stamp(c, layer => {
-      for (let x = from; x < to; x++) {
-        for (const [dy, name] of [[0, "light"], [1, "metal"], [2, "deep"], [3, "deep"], [4, "shadow"]] as const) set(layer, x, y + dy, ink("ferric", name));
-        if (x % 5 < 2) for (const dy of [2, 3]) set(layer, x, y + dy, ink("ferric", "glow"));
-      }
-    }, 0);
-  }
-  block(c, 34, 268, { w: 56, h: 46, d: 12, alloy: "harbor", windows: true, stripe: true, door: true });
-  containers(c, 98, 272, ["ferric", "solar"]);
-  dome(c, 160, 270, { r: 30, alloy: "polar" });
-  cylinder(c, 214, 268, { r: 13, h: 74, alloy: "harbor", windows: true });
-  block(c, 194, 191, { w: 40, h: 13, d: 8, alloy: "harbor", windows: true, stripe: true });
-  mast(c, 214, 170, { h: 26, alloy: "harbor" });
-  block(c, 246, 270, { w: 74, h: 24, d: 14, alloy: "obsidian", windows: true, door: true });
-  sign(c, 283, 232, { text: "BIG NOODLE", alloy: "obsidian", post: 14 });
-  dome(c, 362, 270, { r: 27, alloy: "verdant", glazed: true });
-  block(c, 398, 268, { w: 34, h: 84, d: 11, alloy: "abyssal", windows: true, stripe: true });
-  block(c, 405, 173, { w: 20, h: 9, d: 7, alloy: "abyssal", windows: true });
-  for (const [x, h] of [[452, 30], [472, 40]] as const) cylinder(c, x, 270, { r: 9, h, alloy: "copper", stripe: true, ladder: true });
-  block(c, 490, 270, { w: 62, h: 30, d: 12, alloy: "polar", windows: true, stripe: true });
-  dish(c, 506, 228, { r: 13, alloy: "polar" });
-  block(c, 562, 270, { w: 44, h: 18, alloy: "candy", windows: true, stripe: true });
-  sign(c, 584, 248, { text: "SNACKS", alloy: "candy", post: 3 });
-  for (const [x, alloy] of [[128, "solar"], [190, "glacial"], [240, "candy"], [330, "ferric"], [439, "verdant"], [556, "solar"]] as const) {
-    figure(c, x, 276, alloy);
-  }
+  // The middle street: towers, domes and a relay.
+  block(c, 30, 214, { w: 56, h: 30, alloy: "harbor", windows: true, stripe: true, door: true });
+  containers(c, 96, 214, ["ferric", "solar"], 30);
+  dome(c, 166, 214, { r: 30, alloy: "polar" });
+  cylinder(c, 230, 214, { r: 20, h: 42, alloy: "harbor", windows: true });
+  block(c, 262, 214, { w: 70, h: 22, alloy: "obsidian", windows: true, door: true });
+  dome(c, 376, 214, { r: 27, alloy: "verdant", glazed: true });
+  block(c, 418, 214, { w: 40, h: 52, alloy: "abyssal", windows: true, stripe: true });
+  for (const [x, h] of [[478, 24], [500, 32]] as const) cylinder(c, x, 214, { r: 10, h, alloy: "copper", stripe: true, ladder: true });
+  block(c, 528, 214, { w: 60, h: 24, alloy: "polar", windows: true, stripe: true });
+  dish(c, 546, 162, { r: 12, alloy: "polar" });
+  sign(c, 297, 168, { text: "BIG NOODLE", alloy: "obsidian", post: 4 });
 
-  // The landing pads below the street.
-  for (const [x, w, seedOfShip] of [[84, 150, 58], [396, 160, 193]] as const) {
-    platform(c, x, 304, { w, d: 30, alloy: "ferric" });
+  // The near street: the landing pads, a kiosk and the people.
+  for (const [x, seedOfShip] of [[44, 58], [452, 193]] as const) {
+    block(c, x, 326, { w: 144, h: 4, d: 62, alloy: "ferric", bare: true });
     // The painted landing circle.
     for (let a = 0; a < Math.PI * 2; a += 0.02) {
       if (Math.floor(a * 8) % 3 === 0) continue;
-      set(c, Math.round(x + w / 2 + Math.cos(a) * w * 0.34), Math.round(319 + Math.sin(a) * 13), ink("solar", "light"));
+      set(c, Math.round(x + 72 + Math.cos(a) * 52), Math.round(291 + Math.sin(a) * 25), ink("solar", "light"));
     }
-    ship(c, x + Math.floor(w / 2), 318, seedOfShip, x > 320);
-    for (let i = 8; i < w - 6; i += 16) lamp(c, x + i, 332, "ferric");
+    ship(c, x + 72, 291, seedOfShip, x > 320);
+    for (let i = 8; i < 138; i += 16) lamp(c, x + i, 323, "ferric");
   }
+  block(c, 214, 300, { w: 46, h: 14, alloy: "candy", windows: true, stripe: true });
+  sign(c, 237, 256, { text: "SNACKS", alloy: "candy", post: 3 });
+  block(c, 286, 316, { w: 60, h: 18, alloy: "glacial", windows: true, door: true });
+  containers(c, 362, 312, ["molten", "copper"], 30);
+  cylinder(c, 414, 310, { r: 12, h: 30, alloy: "verdant", windows: true });
+  for (const [x, y, alloy] of [[130, 236, "solar"], [200, 248, "glacial"], [268, 334, "candy"], [356, 244, "ferric"], [470, 238, "verdant"], [600, 250, "solar"], [356, 332, "polar"]] as const) {
+    figure(c, x, y, alloy);
+  }
+  soften(c, 0.22);
   return c;
 }
 
@@ -223,6 +251,7 @@ function toll(): Pixels {
   stamp(c, layer => {
     for (let x = 129; x < 142; x++) set(layer, x, 101 - Math.round(Math.sin(((x - 129) / 13) * Math.PI) * 3), ink("ferric", "mech"));
   }, 0);
+  soften(c, 0.22);
   ship(c, 36, 62, 193);
   ship(c, 170, 56, 401, true);
   return c;
@@ -233,6 +262,11 @@ function lot(c: Pixels, x: number, base: number, alloy: Alloy, number: string): 
   block(c, x, base, { w: 28, h: 22, d: 10, alloy });
   stamp(c, layer => {
     const paint = (name: Parameters<typeof ink>[1]) => ink(alloy, name);
+    for (let y = base - 32; y < base - 22; y++) for (let i = 0; i < 28; i++) set(layer, x + i, y, paint(y === base - 32 || i === 0 ? "light" : "metal"));
+    for (const at of [2, 23]) for (let y = base - 31; y < base - 22; y++) {
+      set(layer, x + at, y, paint("light"));
+      set(layer, x + at + 2, y, paint("shadow"));
+    }
     for (let y = base - 22; y < base; y++) for (let i = 0; i < 28; i++) set(layer, x + i, y, paint("mid"));
     for (let i = 0; i < 28; i++) { set(layer, x + i, base - 22, paint("light")); set(layer, x + i, base - 1, paint("deep")); }
     for (const at of [2, 23]) for (let y = base - 22; y < base; y++) {
@@ -297,6 +331,7 @@ function auction(): Pixels {
     for (const x of [92, 116, 140, 164]) for (let y = 93; y < 99; y++) set(layer, x, y, ink("solar", y === 93 ? "glowHi" : "metal"));
     for (let x = 93; x < 164; x++) if (![116, 140].includes(x)) set(layer, x, 94 + Math.round(Math.sin((((x - 92) % 24) / 24) * Math.PI) * 2), ink("molten", "metal"));
   }, 0);
+  soften(c, 0.22);
   ship(c, 34, 60, 250);
   return c;
 }

@@ -1,6 +1,6 @@
 /**
  * Buildings and fittings for scenery, seen as the station is: from above at an angle, so a flat roof shows
- * over the front wall (docs/design/art-style.md). Each piece is one alloy, lit from the upper left, outlined,
+ * well over the front wall, at the station's angle (docs/design/art-style.md). Each piece is one alloy, lit from the upper left, outlined,
  * and casts a shadow on what is already behind it. `x` is the piece's left edge or middle and `base` the row
  * its front stands on, so pieces can be lined up on a deck. No Phaser here.
  */
@@ -60,7 +60,7 @@ const lit = (x: number, y: number) => (x * 7 + y * 13 + (x >> 2) * 5) % 7 > 2;
 
 export interface Block {
   w: number;
-  /** The height of the front wall, and the depth of the roof seen above it. */
+  /** The height of the front wall, and the depth of the roof seen above it: most of the footprint's depth. */
   h: number;
   d?: number;
   alloy: Alloy;
@@ -70,34 +70,44 @@ export interface Block {
   stripe?: boolean;
   /** A lit doorway in the front wall. */
   door?: boolean;
+  /** Nothing standing on the roof, for a pad, a pallet or a freight box. */
+  bare?: boolean;
 }
 
 /** A flat-roofed building, tank room or shed. */
-export function block(onto: Pixels, x: number, base: number, { w, h, d = Math.max(4, Math.round(w / 4)), alloy, windows = false, stripe = false, door = false }: Block): void {
+export function block(onto: Pixels, x: number, base: number, { w, h, d = Math.max(6, Math.round(w * 0.65)), alloy, windows = false, stripe = false, door = false, bare = false }: Block): void {
   const paint = (name: Ink) => ink(alloy, name);
   stamp(onto, c => {
     const wall = base - h, roof = wall - d;
-    // The roof: lit at the back and left, with seams and a hatch.
+    // The roof: lit at the back and left, with seams.
     rect(c, x, roof, w, d, paint("metal"));
     rect(c, x, roof, w, 1, paint("light"));
     rect(c, x, roof, 1, d, paint("light"));
     rect(c, x + w - 1, roof, 1, d, paint("mid"));
     for (let i = 8; i < w - 3; i += 9) rect(c, x + i, roof + 1, 1, d - 1, paint("mid"));
-    if (w >= 14 && d >= 5) {
-      rect(c, x + 3, roof + 2, 6, d - 3, paint("shadow"));
-      rect(c, x + 3, roof + 2, 6, 1, paint("light"));
-      rect(c, x + 4, roof + 3, 4, 1, paint("deep"));
+    // A parapet, its inner face in shadow at the back and left, so a deep roof reads as a roof.
+    if (w >= 12 && d >= 8) {
+      rect(c, x + 2, roof + 2, w - 4, 1, paint("shadow"));
+      rect(c, x + 2, roof + 2, 1, d - 3, paint("shadow"));
     }
-    // Gear on wider roofs: a fan in its housing and a run of pipe.
-    if (w >= 24 && d >= 6) {
-      const fx = x + w - 9, fy = roof + 1;
-      rect(c, fx, fy, 6, d - 2, paint("mid"));
-      rect(c, fx, fy, 6, 1, paint("light"));
-      rect(c, fx + 1, fy + 1, 4, d - 4, paint("deep"));
-      for (let i = 1; i < 5; i += 2) rect(c, fx + i, fy + 1, 1, d - 4, paint("mech"));
-      rect(c, x + 11, roof + d - 3, w - 21, 1, paint("light"));
-      rect(c, x + 11, roof + d - 2, w - 21, 1, paint("shadow"));
+    // Plant standing on the roof, each piece a little box of its own: a lit lid over a dark front.
+    const box = (bx: number, by: number, bw: number, bd: number) => {
+      rect(c, bx + 1, by + 1, bw, bd + 2, paint("mid"));
+      rect(c, bx, by, bw, bd, paint("light"));
+      rect(c, bx + 1, by + 1, bw - 2, bd - 2, paint("metal"));
+      rect(c, bx, by + bd, bw, 2, paint("shadow"));
+    };
+    if (!bare && w >= 14 && d >= 9) box(x + 4, roof + 4, Math.min(9, w - 9), Math.min(6, d - 8));
+    // Wider roofs also carry a fan in its housing and a run of pipe.
+    if (!bare && w >= 24 && d >= 9) {
+      const fx = x + w - 12, fy = roof + 4, deep = Math.min(7, d - 7);
+      box(fx, fy, 8, deep);
+      rect(c, fx + 1, fy + 1, 6, deep - 2, paint("deep"));
+      for (let i = 2; i < 7; i += 2) rect(c, fx + i, fy + 1, 1, deep - 2, paint("mech"));
+      rect(c, x + 14, roof + d - 4, w - 24, 1, paint("light"));
+      rect(c, x + 14, roof + d - 3, w - 24, 1, paint("shadow"));
     }
+    if (!bare && w >= 34 && d >= 18) box(x + Math.floor(w / 2) - 3, roof + d - 12, 7, 5);
     // The front wall, under a lit cornice.
     rect(c, x, wall, w, h, paint("mid"));
     rect(c, x, wall, w, 1, paint("light"));
@@ -135,7 +145,7 @@ export function block(onto: Pixels, x: number, base: number, { w, h, d = Math.ma
 /** A round tower, silo or drum: lit down its left side, banded, with a ringed roof. */
 export function cylinder(onto: Pixels, cx: number, base: number, { r, h, alloy, windows = false, stripe = false, ladder = false }: { r: number; h: number; alloy: Alloy; windows?: boolean; stripe?: boolean; ladder?: boolean }): void {
   const paint = (name: Ink) => ink(alloy, name);
-  const ry = Math.max(2, Math.round(r * 0.45));
+  const ry = Math.max(2, Math.round(r * 0.75));
   stamp(onto, c => {
     for (let i = -r; i <= r; i++) {
       const round = Math.sqrt(Math.max(0, 1 - (i / (r + 0.5)) ** 2));
@@ -175,22 +185,25 @@ export function cylinder(onto: Pixels, cx: number, base: number, { r, h, alloy, 
 /** A pressure dome on a lit skirt: a habitat, a greenhouse or a tent. */
 export function dome(onto: Pixels, cx: number, base: number, { r, alloy, glazed = false }: { r: number; alloy: Alloy; glazed?: boolean }): void {
   const ramp: Ink[] = ["deep", "shadow", "mid", "metal", "light"];
+  // The near side of the hemisphere shows below its widest line, so the skirt curves round the front.
+  const near = Math.round(r * 0.55), lift = near + 6;
   stamp(onto, c => {
-    for (let j = -r; j <= 0; j++) for (let i = -r; i <= r; i++) {
-      const d = Math.hypot(i, j) / (r + 0.4);
+    for (let j = 0; j <= near + 5; j++) for (let i = -r - 1; i <= r + 1; i++) {
+      const rim = near * Math.sqrt(Math.max(0, 1 - (i / (r + 1.4)) ** 2));
+      if (j > rim + 5) continue;
+      set(c, cx + i, base - lift + j, ink(alloy, j > rim + 4 ? "deep" : j <= rim + 1 ? "light" : j >= rim + 2 && j <= rim + 3 && lit(cx + i, base) && (i + r) % 5 < 2 ? "glow" : "shadow"));
+    }
+    for (let j = -r; j <= near; j++) for (let i = -r; i <= r; i++) {
+      const d = Math.hypot(i, j > 0 ? j * r / near : j) / (r + 0.4);
       if (d > 1) continue;
       const nz = Math.sqrt(1 - d * d);
-      const light = Math.max(0, Math.min(0.99, (-i / r) * 0.45 + (-j / r) * 0.35 + nz * 0.4));
+      const light = Math.max(0, Math.min(0.99, (-i / r) * 0.45 + (-(j > 0 ? j * r / near : j) / r) * 0.35 + nz * 0.4));
       let colour = ink(alloy, ramp[Math.floor(light * ramp.length)]!);
       const rib = Math.abs(Math.round(i / Math.max(0.35, Math.sqrt(1 - (j / (r + 0.4)) ** 2)))) % 6 === 0 || j % 6 === 0;
       if (rib) colour = tone(colour, glazed ? 1.25 : 0.82);
       else if (glazed) colour = ink(alloy, light > 0.7 ? "glassHi" : light > 0.35 ? "glass" : "deep");
-      set(c, cx + i, base - 6 + j, colour);
+      set(c, cx + i, base - lift + j, colour);
     }
-    rect(c, cx - r - 1, base - 6, r * 2 + 3, 6, ink(alloy, "shadow"));
-    rect(c, cx - r - 1, base - 6, r * 2 + 3, 1, ink(alloy, "light"));
-    rect(c, cx - r - 1, base - 1, r * 2 + 3, 1, ink(alloy, "deep"));
-    for (let i = -r + 1; i <= r - 2; i += 5) rect(c, cx + i, base - 4, 2, 2, ink(alloy, lit(cx + i, base) ? "glow" : "deep"));
     if (r >= 16) {
       const at = cx + Math.floor(r / 4);
       rect(c, at - 5, base - 13, 11, 13, ink(alloy, "metal"));
@@ -264,6 +277,16 @@ export function dish(onto: Pixels, cx: number, base: number, { r, alloy }: { r: 
   }, 2);
 }
 
+/** Takes a little colour and contrast out, so scenery sits behind what is on it (owner, T282 and T286). */
+export function soften(c: Pixels, grey: number): void {
+  c.data.forEach((colour, at) => {
+    if (!colour) return;
+    const n = parseInt(colour, 16), parts = [n >> 16, (n >> 8) & 255, n & 255];
+    const light = parts[0]! * 0.3 + parts[1]! * 0.55 + parts[2]! * 0.15;
+    c.data[at] = parts.map(v => Math.round((v + (light - v) * grey) * 0.9 + 9).toString(16).padStart(2, "0")).join("");
+  });
+}
+
 /** A deck for things to stand on: plated top, a lit front edge and struts into the dark. */
 export function platform(onto: Pixels, x: number, y: number, { w, d, alloy }: { w: number; d: number; alloy: Alloy }): void {
   const paint = (name: Ink) => ink(alloy, name);
@@ -299,7 +322,7 @@ export function sign(onto: Pixels, x: number, base: number, { text, alloy, post 
 export function containers(onto: Pixels, x: number, base: number, alloys: readonly Alloy[], w = 22): void {
   alloys.forEach((alloy, level) => {
     const foot = base - level * 10, left = x + (level % 2) * 3;
-    block(onto, left, foot, { w, h: 7, d: 3, alloy });
+    block(onto, left, foot, { w, h: 7, d: Math.max(4, Math.round(w * 0.35)), alloy, bare: true });
     for (let i = 3; i < w - 3; i += 3) rect(onto, left + i, foot - 5, 1, 4, ink(alloy, i < w / 2 ? "shadow" : "deep"));
   });
 }

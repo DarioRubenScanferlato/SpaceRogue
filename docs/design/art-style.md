@@ -17,7 +17,7 @@
 
 - **Ships and modules** are seen straight from above, as a plan. Never draw a side view.
 - **Stations, scenery and backgrounds** are seen from above at an angle, so the walls show. In `station.ts` the floor is slightly foreshortened, everything has a height, and the walls hang below the roofs. No pure side view, no diamond isometric.
-- **One view angle.** Scenery matches the station's: you see plenty of each roof, not mostly the front wall (owner, T282 and T286).
+- **One view angle.** Scenery matches the station's: you see plenty of each roof, not mostly the front wall (owner, T282 and T286). A building's roof is about two thirds as deep as it is wide, with a parapet and some plant on it so it reads as a roof.
 
 ## Colour
 
@@ -61,7 +61,8 @@ Proposed with the T286 examples. A picture that tells a situation, such as an ev
 
 | File | What it draws |
 | --- | --- |
-| `src/scenes/art/structures.ts` | `platform`, `block`, `cylinder`, `dome`, `mast`, `dish`, `pylon`, `sign`, `containers`, `figure`. Each takes one alloy and brings its own outline and shadow. `stamp` does the same for a one-off shape. |
+| `src/scenes/art/structures.ts` | `platform`, `block`, `cylinder`, `dome`, `mast`, `dish`, `pylon`, `sign`, `containers`, `figure`. Each takes one alloy and brings its own outline and shadow. `stamp` does the same for a one-off shape, `soften` takes colour and contrast out of a finished picture, and `block`'s `bare` leaves a roof clear for a pad or a pallet. |
+| `src/scenes/art/yard.ts` | `ammoBox`, `partPallet`, `drone`, `fuelPump`: what a mart has lying about. |
 | `src/scenes/art/lettering.ts` | Five by seven letters for signs. |
 | `src/scenes/art/relief.ts` | Raised detail on things seen from straight above. |
 
