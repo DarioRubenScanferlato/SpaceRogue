@@ -3,10 +3,75 @@ id: T274
 title: Offer four designs for the energy allocation bars
 epic: E9
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
+
+## Review brief
+
+Pick one of four designs for setting energy. Each picture shows the fight on the left and the ship panel's Power tab on the right, at play size, with two reactors. All show the same moment: reactor 1 is asked for 1 energy a second more than it makes and has nothing stored, one module is off with its timed-defence countdown, one is at full, one is stunned, and the panel's second reactor has no fuel. These are drawn mock-ups. The game has not changed.
+
+**Recommendation: A, power cells.** It is the smallest change that makes both screens the same, shows every step the rules allow (no module takes more than six cells), and reaches any setting, including off, in one click.
+
+### A. Power cells
+
+One cell for each 0.5 of energy, with an off switch. Cells the reactor can't feed are striped.
+
+- **Set it:** click a cell, or the switch for off. The mouse wheel moves one step. Same in both screens.
+- **Cost:** small. One drawing shared by both screens, replacing the slider and the − + buttons.
+- **Gives up:** the cells and the half-unit marks on the charge bar are both rows of blocks. The slant and the amber keep them apart, but check that in the pictures.
+
+![A, power cells: fight and ship panel](../../design/pictures/t274-a-cells.png)
+
+### B. Throttle levers
+
+A lever for each module, grouped under its reactor, with charge filling beside it.
+
+- **Set it:** drag the handle or click a notch. Same in both screens.
+- **Cost:** large. Both screens get a new layout. A crowded ship needs narrower levers or a second page.
+- **Gives up:** the line of weapon numbers under each charge bar moves to hover, and names get little room. It is the most like a cockpit.
+
+![B, throttle levers: fight and ship panel](../../design/pictures/t274-b-levers.png)
+
+### C. Switch keys
+
+OFF, −, + and MAX around a lit readout.
+
+- **Set it:** press a key. Same in both screens.
+- **Cost:** small. The panel's buttons move into the fight and gain OFF and MAX.
+- **Gives up:** a middle setting takes several presses, and five keys on every row add clutter, which T276 is trying to remove.
+
+![C, switch keys: fight and ship panel](../../design/pictures/t274-c-keys.png)
+
+### D. Reactor bar
+
+Each reactor's output is one bar and every module takes a block of it. Anything past the output mark is the shortfall.
+
+- **Set it:** drag a block's edge, or press off, − or + on the module's row. Same in both screens.
+- **Cost:** medium to large. A new bar, dragging its blocks and keeping small ones readable.
+- **Gives up:** a small draw is a sliver, and an off module has no block. It explains a shortfall best.
+
+![D, reactor bar: fight and ship panel](../../design/pictures/t274-d-bar.png)
+
+### With the other UI tasks
+
+| Design | Dark glass (T264) | Cockpit (T277) |
+| --- | --- | --- |
+| A | Lit cells glow well. Empty cells need a solid dark fill. | Reads as indicator lamps and fits any panel. |
+| B | Slots and handles must stay solid. | A throttle quadrant. Would shape the whole cockpit. |
+| C | Small glass keys would lose contrast. | A switch panel. |
+| D | The bar's track must stay solid. | An engineer's power bus. |
+
+### Not checked
+
+Nobody has clicked these: they are pictures. I did not draw a ship with more than five powered modules, a Release or Overclock button beside the control, or the two-ship fight layout.
+
+### Question
+
+**Which design should T275 build?** Suggested: A, with the charge bars left as they are.
+
+Accepting this task means choosing a design. T275 builds it.
 
 ## Goal
 
@@ -26,3 +91,7 @@ You can choose one good-looking way to set energy that works the same in a fight
 
 - The review card shows the four designs in both screens with pictures, their trade-offs and a recommendation, readable without opening another page.
 - Run `npm test` and `npm run typecheck`.
+
+## Progress log
+- 2026-12-30, `development`. Draw four energy control designs as study pictures under tools/art; shipped screens unchanged.
+- 2026-12-30, `development`. Added tools/art/energyStudy.mjs and four 1280x720 mock-ups (docs/design/pictures/t274-*.png); shipped screens unchanged. Recommended A. Did not draw crowded ships, Release/Overclock buttons or the two-ship layout.
