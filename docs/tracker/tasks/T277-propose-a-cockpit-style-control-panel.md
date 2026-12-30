@@ -3,81 +3,76 @@ id: T277
 title: Propose a cockpit style control panel
 epic: E9
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-Four proposals for making the controls feel like your ship's cockpit. Each is shown under a real fight and in the ship panel, with two reactors and six powered modules. They are drawn mock-ups: the game has not changed. You can take single pieces.
+**Four new proposals, after your note that none of the first four were good or matched the game.** These are screenshots of the game itself, run from a temporary copy with each look added under its real controls, using the game's own pixel art. The game you play has not changed. Energy is drawn blue, as you asked on T274; the sliders stay until that design is built.
 
-**Recommendation: A, the console, built one piece at a time.** It reads as a cockpit at a glance, every number sits on dark glass, and its first piece is small.
+**Recommendation: A's plating and dark wells first, then C's module pictures.** A reads most like being inside your ship, and C's pictures tell you which module on the deck each row is.
 
-### A. Console
+### A. Bulkhead
 
-One metal dashboard: reactor dials on the left, a switch row for each module, the enemy on a target scope, and a helm corner with a big Pause button.
+The lower screen is the inside of your ship: hull plating, controls let into dark wells, a pipe run between them.
 
-- **Pieces:** 1. the metal deck and dark wells behind today's layout (suggested first). 2. Reactor dials. 3. Module rows with lamps. 4. The target scope. 5. The helm corner: Pause, speed keys and a guarded Escape.
-- **Cost:** medium. Small for piece 1.
-- **Readability:** good. The pale metal pulls a little attention from the fight and may need darkening.
+- **Pieces:** 1. plating and wells (suggested first). 2. Pipes and lamps. 3. The same frame in the ship panel.
+- **Cost:** small to medium. The wells have to follow however many rows a ship has.
+- **Readability:** good. Text stays on dark wells. The middle pipe is the one piece of pure decoration.
 
-![A, console: in a fight](../../design/pictures/t277-a-console-fight.png)
+![A, bulkhead: in a fight](../../design/pictures/t277-a-bulkhead-fight.png)
 
-![A, console: in the ship panel](../../design/pictures/t277-a-console-panel.png)
+![A, bulkhead: in the ship panel](../../design/pictures/t277-a-bulkhead-panel.png)
 
 ### B. Canopy
 
-Window struts around the fight and today's layout sunk into dark inset panels.
+The view of the fight is a window: posts at each side and a sill with a lamp for every reactor and module.
 
-- **Pieces:** 1. inset panels (suggested first). 2. Window struts. 3. The bottom sill. 4. The same skin on the ship panel.
+- **Pieces:** 1. the sill and lamps (suggested first). 2. The posts. 3. The frame in the ship panel.
 - **Cost:** small. Nothing moves.
-- **Readability:** best, since it is today's layout. It feels least like a new cockpit.
+- **Readability:** best, since the controls are untouched. It also feels least like a new cockpit.
 
 ![B, canopy: in a fight](../../design/pictures/t277-b-canopy-fight.png)
 
 ![B, canopy: in the ship panel](../../design/pictures/t277-b-canopy-panel.png)
 
-### C. Engineering rack
+### C. Ship's systems
 
-Reactors as glass tanks, modules as drawers with flip switches, and the enemy on a printed report.
+A rack where every row carries that module's own art from your deck, with a line down the side from its reactor.
 
-- **Pieces:** 1. reactor tanks (suggested first). 2. Module drawers. 3. Flip switches. 4. The enemy report. 5. The key row.
-- **Cost:** medium to large.
-- **Readability:** the tanks show stored energy very clearly. The pale report is the brightest thing on screen, and switches read slower than cells.
+- **Pieces:** 1. module pictures beside rows (suggested first). 2. Reactor lines. 3. Rack plating.
+- **Cost:** medium. Rows move right and charge bars get shorter.
+- **Readability:** the pictures help. The reactor lines are thin and you may not read them as wiring.
 
-![C, engineering rack: in a fight](../../design/pictures/t277-c-rack-fight.png)
+![C, ship systems: in a fight](../../design/pictures/t277-c-systems-fight.png)
 
-![C, engineering rack: in the ship panel](../../design/pictures/t277-c-rack-panel.png)
+![C, ship systems: in the ship panel](../../design/pictures/t277-c-systems-panel.png)
 
-### D. Schematic
+### D. Instrument cards
 
-A blueprint of your ship with each module's control on it, and power lines from the reactors.
+The cards of the top bar continued down the screen, each edged in its module's colour.
 
-- **Pieces:** 1. reactor cores and power lines in the ship panel only (suggested first). 2. Module cards placed as on your deck. 3. The same board in a fight. 4. The enemy column.
-- **Cost:** large. Cards must be placed for every hull and module count.
-- **Readability:** shows which reactor feeds what better than anything else. With many modules the cards crowd and the lines cross.
+- **Pieces:** 1. cards for reactors and modules (suggested first). 2. Enemy cards. 3. The button strip.
+- **Cost:** small. No new art.
+- **Readability:** good. It matches the game most closely and feels least like a cockpit.
 
-![D, schematic: in a fight](../../design/pictures/t277-d-schematic-fight.png)
+![D, instrument cards: in a fight](../../design/pictures/t277-d-cards-fight.png)
 
-![D, schematic: in the ship panel](../../design/pictures/t277-d-schematic-panel.png)
+![D, instrument cards: in the ship panel](../../design/pictures/t277-d-cards-panel.png)
 
 ### With the other UI tasks
 
-| Proposal | Dark glass (T264) | Energy bars (T274) | Hover chips (T276) |
-| --- | --- | --- | --- |
-| A | Glass goes in the wells, metal frames them. | Drawn with design A's cells. Any design fits a row. | Kept. |
-| B | The inset panels are the natural place for glass. | Any design fits. | Kept. |
-| C | Glass suits only the tanks. | Its flip switches would replace T274's choice. | Kept. |
-| D | Module cards could be glass. | Cells fit a card. Levers would not. | Kept. |
+All four keep the hover chips (T276) and can hold the energy cells you chose (T274, built by T275). The dark wells and cards are where dark glass (T264) would go.
 
 ### Not checked
 
-These are pictures, so nothing was clicked. I did not draw two enemy ships, a shield bar on the enemy, more than six modules or the Release and Overclock states in detail. Colours are one metal; a panel that takes your hull's paint is possible and not drawn.
+Nothing was clicked in these looks. Not drawn: two or three enemy ships, more than five modules, Release, Overclock and Escape buttons, or a window of another size.
 
 ### Question
 
-**Which proposal, or which pieces?** Suggested: A, starting with piece 1.
+**Which looks, or which pieces?** Suggested: A piece 1, then C piece 1.
 
 Accepting this task means choosing. Chosen pieces become build tasks (T278).
 
@@ -108,3 +103,5 @@ None of these are good, or match the visual style of the game
 ## Progress log
 - 2026-12-30, `development`. Draw four cockpit panel proposals as study pictures under tools/art; shipped screens unchanged.
 - 2026-12-30, `development`. Added tools/art/cockpitStudy.mjs (with two backdrop screenshots) and eight 1280x720 mock-ups (docs/design/pictures/t277-*.png); shipped screens unchanged. Recommended A, built in pieces. Did not draw two enemy ships, more than six modules or other hull alloys.
+- 2026-12-30, `development`. Claimed for the owner note: none of the first four proposals matched the game's visual style; draw new ones from real screenshots in the game's pixel art.
+- 2026-12-30, `development`. Owner note: four new proposals as screenshots of the real game from a temporary copy, with pixel art drawn by tools/art/cockpitKit.ts; removed the rejected mock-ups, their script and backdrops; added T290 for a name overlap seen while shooting. npm test 902 pass, typecheck clean, muted headless Chrome. Shipped screens unchanged. Nothing clicked inside the looks.
