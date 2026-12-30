@@ -5,7 +5,7 @@ import { parts, tempo } from "./audio/song";
 import { colors, renderScale, viewport } from "./theme";
 import { addButton, addText } from "./ui";
 
-const names = { pad: "Synth pads", lead: "Lead", bass: "Bass", drums: "Drums" };
+const names = { pad: "Synth pads", lead: "Lead", theremin: "Theremin", bass: "Bass", drums: "Drums" };
 const track = { x: 520, width: 420 };
 
 export class OptionsScene extends Scene {
@@ -31,7 +31,7 @@ export class OptionsScene extends Scene {
     addText(this, 640, 80, "Options", 34).setOrigin(0.5);
     addText(this, 640, 128, "Music", 20, colors.mutedText).setOrigin(0.5);
     parts.forEach((part, index) => {
-      const y = 186 + index * 76;
+      const y = 186 + index * 68;
       addText(this, 220, y, names[part], 22).setOrigin(0, 0.5);
       const { on, level } = settings.mix[part];
       addButton(this, { x: 390, y: y - 20, width: 90, height: 40 }, on ? "On" : "Off", () => {
@@ -44,7 +44,7 @@ export class OptionsScene extends Scene {
         value.setText(`${Math.round(share * 100)}%${on ? "" : "  (off)"}`);
       });
     });
-    const y = 186 + parts.length * 76 + 30;
+    const y = 186 + parts.length * 68 + 30;
     addText(this, 220, y, "Speed", 22).setOrigin(0, 0.5);
     const value = addText(this, 970, y, "", 18).setOrigin(0, 0.5);
     const span = tempo.max - tempo.min;

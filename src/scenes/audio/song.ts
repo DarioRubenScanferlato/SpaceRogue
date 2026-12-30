@@ -1,6 +1,6 @@
 /** The soundtrack as data: 8-bar sections in A minor on a grid of sixteenth notes (T254). */
 
-export const parts = ["pad", "lead", "bass", "drums"] as const;
+export const parts = ["pad", "lead", "theremin", "bass", "drums"] as const;
 export type Part = (typeof parts)[number];
 export type Drum = "kick" | "snare" | "hat";
 
@@ -40,7 +40,7 @@ export const barsPerSection = 8;
 export const sectionSteps = barsPerSection * stepsPerBar;
 
 export type Note =
-  | { part: "pad" | "lead" | "bass"; midi: number; steps: number }
+  | { part: "pad" | "lead" | "theremin" | "bass"; midi: number; steps: number }
   | { part: "drums"; drum: Drum };
 
 // Which pad note the lead takes, by step, for two alternating bars. Null rests.
@@ -51,6 +51,35 @@ const phrases: readonly Phrase[] = [
   [[_, _, 3, _, 2, _, _, _, _, _, 1, _, 2, _, 3, _], [_, _, 2, _, 1, _, _, _, 0, _, _, _, _, _, _, _]],
   [[0, _, 1, _, 2, _, 3, _, 2, _, 1, _, 0, _, _, _], [3, _, _, _, _, _, _, _, 2, _, _, _, _, _, _, _]],
 ];
+
+// The theremin's long notes, over two alternating bars: the step, how long, and which pad note it sings.
+const songs: readonly (readonly (readonly (readonly [at: number, steps: number, tone: number])[])[])[] = [
+  [[[0, 10, 3], [10, 6, 2]], [[0, 12, 1]]],
+  [[[4, 12, 0]], [[0, 8, 2], [8, 8, 3]]],
+  [[[0, 16, 2]], [[0, 6, 3], [6, 8, 1]]],
+];
+
+// A natural minor, so that a chord's seventh and ninth stay in the key.
+const scale = [9, 11, 0, 2, 4, 5, 7];
+
+/**
+ * The pad's notes on the way out of a chord (T281): its seventh, then its ninth, above the held
+ * voicing, falling instead when the next chord sits lower. A ninth only a half step over the root
+ * clashes, so those chords pass on the seventh alone.
+ */
+function passing({ bass, notes }: Chord, next: Chord): { at: number; steps: number; midi: number }[] {
+  const degree = scale.indexOf(bass % 12);
+  const above = (floor: number, steps: number) => {
+    const pitch = scale[(degree + steps) % scale.length]!;
+    return floor + 1 + ((pitch - floor - 1) % 12 + 12) % 12;
+  };
+  const top = Math.max(...notes);
+  const seventh = above(top, 6);
+  const ninth = above(seventh, 1);
+  if ((ninth - bass) % 12 !== 2) return [{ at: 8, steps: 8, midi: seventh }];
+  const line = Math.max(...next.notes) > top ? [seventh, ninth] : [ninth, seventh];
+  return line.map((midi, i) => ({ at: 8 + i * 4, steps: 4, midi }));
+}
 
 interface Groove { name: string; kick: readonly number[]; snare: readonly number[]; hat: readonly number[] }
 export const grooves: readonly Groove[] = [
@@ -68,9 +97,10 @@ const basslines: readonly { name: string; steps: readonly number[]; high: readon
   { name: "offbeats", steps: [2, 6, 10, 14], high: [10], length: 2 },
 ];
 
-/** Which parts play. The player's own switches and levels apply on top. */
+/** Which parts play, the theremin in every other section. The player's own switches and levels apply on top. */
 export const arrangements: readonly (readonly Part[])[] = [
-  parts, ["pad", "bass", "drums"], parts, ["pad", "lead", "bass"], ["lead", "bass", "drums"], ["pad", "lead", "drums"],
+  ["pad", "lead", "bass", "drums"], ["pad", "theremin", "bass", "drums"], ["pad", "lead", "bass", "drums"],
+  ["pad", "lead", "theremin", "bass"], ["lead", "bass", "drums"], ["pad", "lead", "theremin", "drums"],
 ];
 
 /**
@@ -84,6 +114,7 @@ export function sectionPlan(section: number) {
     groove: (section + turn) % grooves.length,
     bass: (section * 3 + turn) % basslines.length,
     phrase: Math.floor(section / 2) % phrases.length,
+    song: Math.floor(section / 2) % songs.length,
     parts: arrangements[section % arrangements.length]!,
   };
 }
@@ -92,11 +123,24 @@ export function sectionPlan(section: number) {
 export function notesAt(step: number): Note[] {
   const at = step % stepsPerBar;
   const bar = Math.floor((step % sectionSteps) / stepsPerBar);
-  const plan = sectionPlan(Math.floor(step / sectionSteps));
-  const { notes, bass } = progressions[plan.progression]![bar]!;
+  const section = Math.floor(step / sectionSteps);
+  const plan = sectionPlan(section);
+  const chord = progressions[plan.progression]![bar]!;
+  const { notes, bass } = chord;
   const plays = (part: Part) => plan.parts.includes(part);
   const out: Note[] = [];
   if (at === 0 && plays("pad")) for (const midi of notes) out.push({ part: "pad", midi, steps: stepsPerBar });
+  if (plays("pad")) {
+    const next = bar < barsPerSection - 1
+      ? progressions[plan.progression]![bar + 1]!
+      : progressions[sectionPlan(section + 1).progression]![0]!;
+    if (next !== chord) {
+      for (const note of passing(chord, next)) if (note.at === at) out.push({ part: "pad", midi: note.midi, steps: note.steps });
+    }
+  }
+  for (const [start, steps, sung] of songs[plan.song]![bar % 2]!) {
+    if (plays("theremin") && start === at) out.push({ part: "theremin", midi: notes[sung % notes.length]! + 12, steps });
+  }
   const tone = phrases[plan.phrase]![bar % 2]![at];
   if (plays("lead") && tone !== null && tone !== undefined) {
     out.push({ part: "lead", midi: notes[tone % notes.length]! + 12, steps: 2 });
