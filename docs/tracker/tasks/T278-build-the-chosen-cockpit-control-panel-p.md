@@ -3,7 +3,7 @@ id: T278
 title: Build the chosen cockpit control panel pieces
 epic: E9
 kind: build
-status: todo
+status: done
 depends_on: [T277]
 version: beta
 ---
@@ -22,3 +22,7 @@ The controls take the first step towards a ship's cockpit.
 
 - In the browser, play a fight and open the ship panel with one and two reactors. Include screenshots before and after.
 - Run `npm test` and `npm run typecheck`.
+
+## Progress log
+
+- 2026-12-30, `development`. Closed without implementation. The owner declined all the T277 proposals and asked to close the work for now. There are no selected pieces to build. Reopen with T277 if a design is chosen later.

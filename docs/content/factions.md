@@ -4,7 +4,7 @@ Proposals (T272). Nothing here is in the game yet: putting approved factions int
 
 ## How they sit with today's five families
 
-Suggested: the factions reskin the five families of T171. A faction supplies the names, paint, hull style and one bonus, and today's ten enemies keep their guns as ships of one faction. The Wooden frigate, station bosses and support ships stay as they are.
+The owner chose to reskin existing enemies so all four factions appear in the game (T272). Some enemies can keep their current look. The table suggests one way to divide up the ten enemies of T171. In this proposal, factions supply the names, paint, hull style and one bonus. Ships keep their guns. The Wooden frigate, station bosses and support ships stay as they are.
 
 | Faction | Takes over | Its ships today |
 | --- | --- | --- |
@@ -12,8 +12,6 @@ Suggested: the factions reskin the five families of T171. A faction supplies the
 | Unflinching Dominion | Lancers, part of Arc | Lancer interceptor, Bastion picket |
 | Omnigrasp Holdings | Corsairs, part of Arc | Corsair cutter, Corsair support frigate, Static wisp |
 | The Long Table | Pyre | Cinder moth, Pyre carrier |
-
-The other choices are to add the four beside the five families, which leaves nine looks to tell apart, or to replace the ten enemies with new ones, which needs new guns and a new balance pass.
 
 Every number is a first guess. None has been simulated.
 

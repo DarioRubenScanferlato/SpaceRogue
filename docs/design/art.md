@@ -63,11 +63,12 @@ Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. 
 
 ## Interface after the generator pass (T145, T146)
 
-Match the tool’s cream text on petrol blue, mint meters, amber primary actions, cyan focus and 44-pixel guide mesh. Use locally packaged Chakra Petch for labels and IBM Plex Mono for controls. Keep the deck at six times the source pixel size in shops, with a separate packed equipment list and narrower stock cards. Keep text free of glow (T206).
+Match the tool’s cream text on petrol blue, mint hull meters, amber primary actions, cyan focus and 44-pixel guide mesh. Follow the [energy colours](art-style.md#interface) for power and charge (T274). Use locally packaged Chakra Petch for labels and IBM Plex Mono for controls. Keep the deck at six times the source pixel size in shops, with a separate packed equipment list and narrower stock cards. Keep text free of glow (T206).
 
 ## Enemies, damage and stations
 
 - **D43:** Enemies are themed by faction, with shared colour and shapes and different classes and strengths. Generation picks a faction, then builds a ship from that faction's rules.
+- **T272:** Introduce the four new factions by reskinning existing enemies so the player meets each faction in battle. Some ships can keep their current appearance. See the [proposed mapping](../content/factions.md#how-they-sit-with-todays-five-families).
 - **T171** Enemy ships should match the player ships’ pixel scale, colours, shading and mechanical detail when seen together in battle. The generators may differ.
 - **D44:** Visible damage on generated hulls is approved.
 - **D45:** Stations get the proposed scenery. On leaving a port, hide the shop interface and show the full station for 3 to 5 seconds while the ship undocks and flies off screen.

@@ -9,7 +9,6 @@
 | Ships: `src/scenes/art/generatedShip.ts`, `shipPalettes.ts` | Good. Copy this. |
 | Space port: `src/scenes/art/station.ts` | Good. Copy this. |
 | Modules: `installedModule.ts` | Acceptable. Needs more detail. |
-| Event pictures: `eventArt.ts` | Not good. Don't copy them. |
 
 ![The target: the space port](pictures/t179-glass-ring3.png)
 
@@ -21,7 +20,7 @@
 
 ## Colour
 
-- Take colours from the alloys in `shipPalettes.ts`. Don't use the three-tone `ramps` in `pixels.ts` for new art.
+- Take colours from the alloys in `shipPalettes.ts`.
 - One alloy to an object, with its own trim and accent. Lamps and glass are the few bright points.
 - A background is darker and quieter than whatever sits on it.
 - Hold back saturation and contrast. Scenery should sit softer than a bright sign (owner, T282 and T286).
@@ -40,12 +39,13 @@
 
 - Light comes from above.
 - Build an object from parts at different heights: hull, drives, bridge, mounts. A rectangle with stripes on it is not a ship.
+- Follow the shape of the site. Vary angles and offsets so buildings and stock do not all line up with the screen. Connect merchandise to the station with loading bays, walkways or service lines. Check the scale of a shop against neighbouring doors, ships and people (owner, T282 and T286).
 - Jokes and faction marks are built into the structure and shaded like it, not pasted on.
 - Same art pixel size as the generated ships, scaled by whole numbers, never smoothed.
 
 ## Interface
 
-- Energy is blue, both what is allocated and what is stored (owner, T274).
+- Use the same rectangular cells for module charge, stored energy and power allocation in both the ship panel and combat. Empty cells are dark blue and full cells light blue (owner, T274).
 - A proposal for new controls starts from screenshots of the game and matches its visual style (owner, T277).
 
 ## Scenes

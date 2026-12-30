@@ -3,7 +3,7 @@ id: T277
 title: Propose a cockpit style control panel
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---
@@ -98,10 +98,11 @@ You can choose how the controls start to feel like the cockpit of your ship.
 
 ## Owner note
 
-None of these are good, or match the visual style of the game
+none of these are good, close the task for now
 
 ## Progress log
 - 2026-12-30, `development`. Draw four cockpit panel proposals as study pictures under tools/art; shipped screens unchanged.
 - 2026-12-30, `development`. Added tools/art/cockpitStudy.mjs (with two backdrop screenshots) and eight 1280x720 mock-ups (docs/design/pictures/t277-*.png); shipped screens unchanged. Recommended A, built in pieces. Did not draw two enemy ships, more than six modules or other hull alloys.
 - 2026-12-30, `development`. Claimed for the owner note: none of the first four proposals matched the game's visual style; draw new ones from real screenshots in the game's pixel art.
 - 2026-12-30, `development`. Owner note: four new proposals as screenshots of the real game from a temporary copy, with pixel art drawn by tools/art/cockpitKit.ts; removed the rejected mock-ups, their script and backdrops; added T290 for a name overlap seen while shooting. npm test 902 pass, typecheck clean, muted headless Chrome. Shipped screens unchanged. Nothing clicked inside the looks.
+- 2026-12-30, `development`. Closed at the owner’s request. No cockpit design was selected. Leave the game controls as they are for this task.
