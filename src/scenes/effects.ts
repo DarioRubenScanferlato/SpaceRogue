@@ -75,7 +75,9 @@ export function fire(scene: Scene, look: ShotLook, shot: Shot) {
       body.fillStyle(0xffffff).fillRect(-4, -2, 4, 4);
       break;
     case "needles":
-      for (const [dx, dy] of [[0, 0], [-14, -7], [-22, 6]] as const) body.fillStyle(look.colour).fillRect(dx - 12, dy - 1, 12, 3);
+      // One needle a shot, so a volley's shots can be counted.
+      body.fillStyle(look.colour, 0.4).fillRect(-48, -1, 20, 3).fillStyle(look.colour).fillRect(-28, -3, 28, 6);
+      body.fillStyle(0xffffff).fillRect(-8, -1, 8, 3);
       break;
     case "lance":
       body.fillStyle(look.colour, 0.4).fillRect(-90, -2, 70, 4).fillStyle(look.colour);

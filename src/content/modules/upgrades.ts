@@ -21,6 +21,10 @@ const reactors: Forms<Reactor> = {
 const gun = (name: string, cooldownSeconds: number, energyPerShot: number, extra: Partial<Weapon> = {}) =>
   ({ name, cooldownSeconds, energyPerShot, ...extra });
 const weapons: Forms<Weapon> = {
+  "plasma-spark": [gun("Spark coil", 3.6, 9), gun("Arc spark", 3.2, 8, { damage: 5 })],
+  "plasma-lance": [gun("Long lance", 9, 18, { damage: 13 }), gun("Sun lance", 10, 20, { damage: 16 })],
+  "plasma-scatter": [gun("Wide scatter", 6, 16, { shots: 5 }), gun("Storm scatter", 5.7, 15, { shots: 6 })],
+  "plasma-scorcher": [gun("Hot scorcher", 6, 12, { overheat: 3 }), gun("Furnace scorcher", 6, 12, { damage: 6 })],
   "pulse-laser": [gun("Rapid pulse", 2.6, 5.2), gun("Pulse train", 2.2, 4.4)],
   "ion-cannon": [gun("Ion slug", 5, 10, { damage: 6 }), gun("Ion burst", 4.9, 9.8, { damage: 7 })],
   "rail-driver": [gun("Long rail", 7.7, 15.4, { damage: 9 }), gun("Coil driver", 7.5, 15, { damage: 11 })],

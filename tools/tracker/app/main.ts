@@ -1,15 +1,35 @@
 import { shipLab } from "./shipLab";
 import "./style.css";
 import { illustrateWiki } from "./art";
+import { canRequestDeletion, deletionsPath, setDeletion } from "../shared/deletions";
 import { formatList, newDoc, respond, section, setMeta, type Ask, type Status } from "../shared/task";
-import { reviews, setComment, setRating, setReview } from "../shared/wiki";
+import { editRating, ratingsPath } from "../shared/inGame";
+import { flags, parseEntries, reviews, setComment, setFlag, setRating, setReview } from "../shared/wiki";
 import { change, create, drafts, editable, files, load, locked, saveDraft, tracker } from "./store";
-import { costsPage, docs, epicPage, graph, newPage, overview, queue, queued, taskList, taskPage, trace, versionPage, view, wiki } from "./views";
+import { approvals, inGame, pendingContent, costsPage, docs, epicPage, graph, newPage, overview, queue, queued, taskList, taskPage, trace, versionPage, view, wiki } from "./views";
 
 const container = document.querySelector<HTMLElement>("#view")!;
 const notice = document.querySelector<HTMLElement>("#notice")!;
 /** Comments typed but not saved, so a redraw doesn't lose them. */
 const comments = new Map<string, string>();
+const revisionOf = (element: HTMLElement) => element.closest<HTMLElement>("[data-revision]")?.dataset.revision;
+const commentKey = (element: HTMLElement) =>
+  `${element.dataset.path}:${element.dataset.name}:${revisionOf(element) ?? ""}`;
+
+async function editContent(element: HTMLElement, edit: (text: string) => string, saveComment = false) {
+  const { path = "", name = "", kind = "" } = element.dataset;
+  const revision = Number(revisionOf(element));
+  const key = commentKey(element);
+  const draft = saveComment ? comments.get(key) : undefined;
+  const apply = (text: string) => {
+    const current = parseEntries(text).find(entry => entry.name === name);
+    if (current?.revision !== revision) throw new Error("This proposal changed. Review the latest version first.");
+    const updated = edit(text);
+    return draft === undefined ? updated : setComment(updated, name, draft);
+  };
+  await change(path, path === ratingsPath ? text => editRating(text, name, kind, apply) : apply);
+  if (draft !== undefined && comments.get(key) === draft) comments.delete(key);
+}
 let route = "";
 
 function say(message: string, problem = false): void {
@@ -31,6 +51,8 @@ function render(): void {
   const graphScroll = container.querySelector(".graph")?.scrollLeft ?? 0;
   const views: Record<string, () => string> = {
     overview,
+    approvals: () => approvals(path),
+    ingame: inGame,
     queue,
     graph,
     new: newPage,
@@ -46,14 +68,15 @@ function render(): void {
   container.innerHTML = banner + (views[name] ?? overview)();
   const lab = container.querySelector<HTMLElement>("#ship-lab");
   if (lab) shipLab(lab);
-  if (name === "wiki") illustrateWiki(container);
+  if (name === "wiki" || name === "approvals" || name === "ingame") illustrateWiki(container);
+  document.querySelector("#pending")!.textContent = String(pendingContent().length);
   document.querySelector("#waiting")!.textContent = String(queued().length);
   for (const link of document.querySelectorAll("header nav a")) {
     const target = link.getAttribute("href")!.slice(2);
     link.classList.toggle("current", target === name || (target === "tasks" && (name === "task" || name === "epic")));
   }
   for (const form of container.querySelectorAll<HTMLFormElement>("form[data-path]")) {
-    const typed = comments.get(`${form.dataset.path}:${form.dataset.name}`);
+    const typed = comments.get(commentKey(form));
     if (typed !== undefined) form.querySelector("textarea")!.value = typed;
   }
   const moved = route !== location.hash;
@@ -97,15 +120,30 @@ container.addEventListener("click", (event) => {
     render();
   } else if (action === "save") void save(path);
   else if (action === "overwrite") void save(path, true);
-  else if (action === "zoom") {
+  else if (action === "requestDeletion" || action === "undoDeletion") {
+    const request = action === "requestDeletion";
+    const version = button.dataset.version!;
+    if (request && !confirm(`Request deletion of ${path}?\n\nAn agent will remove the file later. You can undo this request in Docs until then.`)) return;
+    void act(() => change(deletionsPath, text => {
+      const file = files.get(path);
+      if (request && (!file || !canRequestDeletion(file) || file.version !== version)) {
+        throw new Error("Page changed. Review it before requesting deletion.");
+      }
+      return setDeletion(text, path, version, request);
+    }), request ? "Deletion requested" : "Deletion request removed");
+  } else if (action === "zoom") {
     view.zoom = Math.min(1.6, Math.max(0.4, view.zoom + Number(by)));
     render();
+  } else if (action === "flag") {
+    const flag = flags.find(value => value === button.dataset.flag);
+    const selected = button.getAttribute("aria-pressed") !== "true";
+    if (flag) void act(() => editContent(button, text => setFlag(text, name, flag, selected)));
   } else if (action === "rate") {
     const rating = button.dataset.rating ? Number(button.dataset.rating) : undefined;
-    void act(() => change(path, text => setRating(text, name, rating)), `${name}: ${rating ? rating + "/5" : "rating cleared"}`);
+    void act(() => editContent(button, text => setRating(text, name, rating)), `${name}: ${rating ? rating + "/5" : "rating cleared"}`);
   } else if (action === "review") {
     const verdict = reviews.find((candidate) => candidate === review);
-    void act(() => change(path, (text) => setReview(text, name, verdict)), `${name}: ${verdict ?? "review cleared"}`);
+    void act(() => editContent(button, text => setReview(text, name, verdict), true), `${name}: ${verdict ?? "review cleared"}`);
   } else if (action === "skip") {
     view.skipped = [...view.skipped.filter((other) => other !== task), task];
     render();
@@ -129,9 +167,9 @@ container.addEventListener("input", (event) => {
   if (draft) draft.text = input.value;
   if (input.dataset.new) view.draft = { ...view.draft, [input.dataset.new]: input.value };
   const form = input.closest<HTMLFormElement>("form[data-path]");
-  if (form) comments.set(`${form.dataset.path}:${form.dataset.name}`, input.value);
+  if (form) comments.set(commentKey(form), input.value);
   if (input.type === "search") {
-    const key = input.dataset.view as "taskSearch" | "wikiSearch";
+    const key = input.dataset.view as "taskSearch" | "wikiSearch" | "inSearch";
     view[key] = input.value;
     const caret = input.selectionStart;
     render();
@@ -156,7 +194,8 @@ container.addEventListener("change", (event) => {
   else if (key === "hideDone") {
     view.hideDone = input.checked;
     render();
-  } else if (key === "taskFilter" || key === "wikiFilter" || key === "wikiOrder" || key === "version") {
+  } else if (key === "taskFilter" || key === "wikiFilter" || key === "wikiOrder" || key === "version" ||
+    key === "inKind" || key === "inFilter" || key === "inOrder") {
     view[key] = input.value;
     render();
   }
@@ -179,13 +218,13 @@ const responses: Record<Ask, { heading: string; status: Status }> = {
 
 /** Writes what the owner typed in the queue into the task, which brings up the next card. */
 async function respondTo(form: HTMLFormElement, words: string, accepted: boolean): Promise<void> {
-  const { path = "", name = "", task = "", ask = "answer" } = form.dataset;
+  const { path = "", task = "", ask = "answer" } = form.dataset;
   const { heading, status } = responses[ask as Ask];
   const needsWords = ask === "answer" || ask === "unblock" || !accepted;
   if (needsWords && !words.trim()) return say("Write something first, or skip it for now.", true);
   await act(async () => {
     await change(path, (text) => respond(text, heading, words, accepted ? status : "todo"));
-    comments.delete(`${path}:${name}`);
+    comments.delete(commentKey(form));
   }, `${task} saved`);
 }
 
@@ -198,11 +237,7 @@ container.addEventListener("submit", (event) => {
     const verdict = (event as SubmitEvent).submitter?.getAttribute("value") ?? "yes";
     void respondTo(form, String(data.get("answer")), verdict === "yes");
   } else {
-    const { path = "", name = "" } = form.dataset;
-    void act(async () => {
-      await change(path, (text) => setComment(text, name, String(data.get("comment"))));
-      comments.delete(`${path}:${name}`);
-    }, `Comment saved on ${name}`);
+    void act(() => editContent(form, text => text, true), `Comment saved on ${form.dataset.name}`);
   }
 });
 

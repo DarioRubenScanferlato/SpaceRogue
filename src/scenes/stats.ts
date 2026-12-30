@@ -1,3 +1,4 @@
+import { releaseMinimum } from "../game/battle";
 import { runConfig } from "./runConfig";
 import { cellsOf, baseModule, type Effect, type Job, type Module, type WeaponTrait } from "../game/ship";
 
@@ -163,6 +164,13 @@ export function moduleNotes(module: Module): string {
     notes.push(`Brownout cuts enemy reactor output by ${reduction}/s for ${seconds}s. Hits stack independently.`);
   }
   if (module.type === "weapon" && module.trait) notes.push(describeTrait(module.trait));
+  if (module.type === "weapon" && module.loneFactor) notes.push("Double damage while it is the only weapon on the deck");
+  if (module.type === "weapon" && module.exhaust) notes.push(`Touching a thruster, each shot adds ${module.exhaust} Overheat`);
+  if (module.type === "weapon" && module.grows) notes.push("Each enemy ship it kills adds 1 damage and 1s of cooldown for the run");
+  if (module.type === "reactor" && module.perWeapon) notes.push(`+${module.perWeapon} energy/s for each weapon it touches`);
+  if (module.type === "cargoBay") {
+    for (const effect of module.effects ?? []) if (effect.kind === "hopper") notes.push(describeEffect(effect));
+  }
   if (module.type === "dronePort") {
     const { action, launchEnergy, upkeep } = module;
     const job = action.kind === "shield" ? "Restores 1 missing shield point" :
@@ -172,6 +180,10 @@ export function moduleNotes(module: Module): string {
     notes.push(`${job} every ${action.seconds}s. Launch: 1 drone unit and ${launchEnergy} energy. Upkeep: ${upkeep}/s.`);
   }
   if (module.type === "utility" && module.job) notes.push(describeJob(module.job));
+  if (module.type === "weapon" && module.release) {
+    const scales = module.release === "shots" ? "Shots scale" : module.overheat ? "Damage and Overheat scale" : "Damage scales";
+    notes.push(`Stores up to ${module.energyPerShot} energy and fires when you press Release, from ${releaseMinimum} energy. ${scales} with the store. Keeps its store without power`);
+  }
   if (module.type === "weapon" && module.overheat) notes.push(`Each shot adds ${module.overheat} Overheat`);
   if (module.type === "weapon" && module.piercing) notes.push("Goes through shields");
   if (module.type === "thrusters" && module.escapeSeconds) {
@@ -215,6 +227,12 @@ export function describeEffect(effect: Effect): string {
       : `First reactor ${effect.capacity} storage · this run`;
     case "maxHull":
       return `${signed(effect.amount)} maximum hull`;
+    case "evasion": return `+${Math.round(effect.amount * 100)}% evasion, with nothing to power`;
+    case "crit": return `${Math.round(effect.chance * 100)}% chance a weapon shot deals ×${effect.factor} damage`;
+    case "fuelHeat": return `Each fuel burnt in a fight adds ${effect.stacks} Overheat to the enemy`;
+    case "creditRepair": return `Every ${effect.per} credits gained repair 1 hull`;
+    case "auxCoil": return `First reactor +${effect.output}/s and +${effect.start} starting energy`;
+    case "reactive": return `Each enemy hit on the hull gives ${effect.points} shield, up to ${effect.cap}`;
     case "scan":
       return `The map shows enemies and event odds up to ${effect.steps} jumps ahead`;
     case "cargo":
@@ -270,6 +288,10 @@ export function describeEffect(effect: Effect): string {
       return `Shops pay ${effect.amount} more for each unit of trade goods bought elsewhere`;
     case "hampered":
       return `Weapon shots deal +${effect.damage} to an enemy with Slow, Stun or Brownout`;
+    case "hopper": return `Every fourth ammo volley costs no ammo`;
+    case "dynamo": return `Each dodge puts ${effect.energy} energy into the emptiest reactor. One per ship`;
+    case "counterclaim": return `Hull you lose to enemy shots, the enemy loses too. One per ship`;
+    case "pads": return `First shot to reach your hull each fight spends 1 ${effect.good.name} to block ${effect.block}. One per ship`;
     case "rhythm":
       return `Every ${effect.every === 2 ? "second" : effect.every === 3 ? "third" : `${effect.every}th`} shot of each weapon deals +${effect.damage} damage`;
   }

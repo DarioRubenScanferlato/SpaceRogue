@@ -3,11 +3,11 @@ import { encounterEnemy, encounterFleet } from "./variants";
 import { createBattle } from "./battle";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
-import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets } from "./port";
+import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets, usable } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { NonEmpty, RunConfig, RunState } from "./run";
-import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood } from "./ship";
+import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell } from "./ship";
 
 /** Something a beaten enemy leaves, to take or leave. */
 export type Prize = { kind: "module"; module: Module } | { kind: "item"; item: Item }
@@ -30,6 +30,8 @@ export type EventEffect =
   /** As much fuel as fits and can be paid for, rounded up to a whole credit. */
   | { kind: "buyFuel"; upTo: number; unitsPerCredit: number }
   | { kind: "swapAmmo"; upTo: number }
+  /** Move up to this many empty cells along the edge of the deck. */
+  | { kind: "recut"; cells: number }
   /** `advance` is paid now and `payout` on arrival. `mod` adds a ship mod to the pay. */
   | { kind: "passenger"; space: number; advance: number; payout: number; mod: boolean }
   /** Buys the refitted module or the two ship mods at list price. */
@@ -70,6 +72,8 @@ export interface GameEvent {
 /** What a choice did. */
 export interface EventResult {
   offer?: Module;
+  /** Deck cells still to be moved, before leaving. */
+  recuts?: number;
   tuning?: ReactorTuning;
   delivery?: Ship["delivery"];
   text: string;
@@ -102,7 +106,8 @@ export interface EventStage {
 
 export type EventAction =
   | { type: "choose"; index: number; uid?: number; upgrade?: number }
-  | { type: "leaveEvent"; take?: boolean; upgrade?: number };
+  | { type: "leaveEvent"; take?: boolean; upgrade?: number }
+  | { type: "recutCell"; from: Cell; to: Cell };
 
 export function eventById(config: RunConfig, id: string): GameEvent {
   const event = config.events.find((candidate) => candidate.id === id);
@@ -166,8 +171,15 @@ function whyNotTrade(state: RunState, ship: Ship, stock: "module" | "bundle", te
 export function applyEventAction(state: RunState, config: RunConfig, action: EventAction): RunState {
   const { stage } = state;
   if (stage.name !== "event") throw new Rejected("There is no event");
+  if (action.type === "recutCell") return recut(state, stage, action.from, action.to);
   return action.type === "choose" ? choose(state, stage, config, action.index, action.uid, action.upgrade)
     : leaveEvent(state, stage, config, action.take, action.upgrade);
+}
+
+function recut(state: RunState, stage: EventStage, from: Cell, to: Cell): RunState {
+  const { result } = stage;
+  if (!result?.recuts) throw new Rejected("There are no cells to move");
+  return { ...state, stage: { ...stage, ship: moveCell(stage.ship, from, to), result: { ...result, recuts: result.recuts - 1 } } };
 }
 
 function choose(state: RunState, stage: EventStage, config: RunConfig, index: number, uid?: number, upgrade?: number): RunState {
@@ -205,6 +217,9 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
   const terms = stage.terms ?? {};
   for (const effect of outcome.effects) {
     switch (effect.kind) {
+      case "recut":
+        result.recuts = effect.cells;
+        break;
       case "passenger":
         ship = { ...ship, passenger: { to: terms.destination!, space: effect.space, payout: effect.payout, mod: effect.mod } };
         if (effect.advance) credits(effect.advance);
@@ -280,7 +295,7 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
       case "module": {
         const pool = config.port.modules.filter(m => effect.pool === "weapon" ? m.type === "weapon" :
           m.type === "thrusters" || m.type === "shield" || m.type === "utility");
-        result.offer = draw(pool, 1, rng)[0];
+        result.offer = usable(draw(pool, 1, rng), pool, ship, config.port.maxUpgrades, rng.state)[0];
         break;
       }
       case "credits":
@@ -371,6 +386,8 @@ function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take 
   return { ...next, stage: { ...next.stage, rescue, battle: { ...next.stage.battle, ally: newAlly(rescue) } } };
 }
 
+export const battleSeed = (rng: Rng) => rng.int(0, 2 ** 31 - 1);
+
 /** Opens a battle, using up a charge an event left. */
 export function startBattle(config: RunConfig, state: RunState, ship: Ship, enemy: RunConfig["enemies"][number]): RunState {
   const node = state.map[state.currentNodeId]!;
@@ -381,18 +398,19 @@ export function startBattle(config: RunConfig, state: RunState, ship: Ship, enem
   const choosing = config.fightChoices && node.kind !== "boss";
   const foe = choosing ? { ...listed, rewards: { credits: 0, fuel: 0, ...(listed.rewards.offer && { offer: listed.rewards.offer }) } } : listed;
   const rng = new Rng(state.rngState);
-  let battle = createBattle(ship, foe, rng.int(0, 2 ** 31 - 1), state, config.spreadWeaponPower, escorts);
+  let battle = createBattle(ship, foe, battleSeed(rng), state, config.spreadWeaponPower, escorts);
   const { charged, ...rest } = state;
   if (state.escort) battle = { ...battle, ally: newAlly(state.escort) };
-  if (charged) {
-    battle = { ...battle, reactors: battle.reactors.map((reactor) => ({ ...reactor, energy: reactor.energyCap })) };
-  }
   // Drawn now, so that the same seed offers the same things however the fight is fought.
   const { offer } = enemy.rewards;
+  const drawnModules = (ids: readonly string[] | undefined, count: number) => {
+    const pool = config.port.modules.filter(m => !ids || ids.includes(m.id));
+    return usable(draw(pool, count, rng), pool, ship, config.port.maxUpgrades, rng.state);
+  };
   const prizes: Prize[] | undefined =
     offer && (offer.chance === undefined || rng.next() < offer.chance) ?
     (offer.kind === "module"
-      ? draw(config.port.modules.filter(m => !offer.ids || offer.ids.includes(m.id)), offer.choices, rng).map((module) => ({ kind: "module", module }))
+      ? drawnModules(offer.ids, offer.choices).map((module) => ({ kind: "module", module }))
       : draw(config.port.items, offer.choices, rng).map((item) => ({ kind: "item", item }))) : undefined;
   // Keep the existing equipment roll and run RNG. The extra choices must not reroll later encounters.
   const choices = choosing

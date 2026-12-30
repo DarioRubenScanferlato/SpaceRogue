@@ -217,7 +217,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
-- Rating: 2
+- Rating: 1
+- Prior rating: 2
 - Batch: 01
 - Rarity: Uncommon
 - Cost: 26 credits
@@ -267,6 +268,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Uncommon
 - Cost: 24 credits
@@ -283,6 +285,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Legendary
 - Cost: 52 credits

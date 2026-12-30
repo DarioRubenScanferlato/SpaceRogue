@@ -5,14 +5,14 @@ import { marker, starChart, titleSky, type Marker } from "./starChart";
 import type { Scene } from "phaser";
 import type { Enemy } from "../../game/battle";
 import type { RunState } from "../../game/run";
-import type { Module, Rotation, ShipDesign } from "../../game/ship";
+import type { Module, Rotation, Ship } from "../../game/ship";
 import { background, seedOf, type Place } from "./backgrounds";
 import { installedSprite } from "./installedModule";
 import { moduleSprite } from "./modules";
 import { instruments, eventPicture, goodSprite, itemSprite } from "./pictures";
 import { mute, type Pixels } from "./pixels";
-import { generatedSprite } from "./generatedShip";
-import { enemySprite, hullSprite } from "./ships";
+import { gearOf, generatedSprite, playerSprite } from "./generatedShip";
+import { fleetSprite } from "./fleet";
 
 function texture(scene: Scene, key: string, draw: () => Pixels): string {
   if (scene.textures.exists(key)) return key;
@@ -39,11 +39,13 @@ export const fittedTexture = (scene: Scene, module: Module, rotation: Rotation, 
 /** The rescued ship flying with the player. */
 export const allyTexture = (scene: Scene, seed: number) => texture(scene, `ally:${seed}`, () => generatedSprite(seed));
 
-export const hullTexture = (scene: Scene, design: ShipDesign) =>
-  design.deck ? texture(scene, `hull:${design.id}`, () => generatedSprite(design.deck!.seed)) :
-  texture(scene, `hull:${design.id}:${design.grid.join("/")}`, () => hullSprite(design));
+/** Everything a player's hull is drawn from: what it has grown, what rides on that and its deck. */
+export const hullKey = ({ design, installed }: Pick<Ship, "design" | "installed">) =>
+  `hull:${design.id}:${design.grid.join("/")}:${JSON.stringify([design.deck, design.parts, gearOf({ installed })])}`;
+export const hullTexture = (scene: Scene, ship: Ship) =>
+  texture(scene, hullKey(ship), () => playerSprite(ship));
 export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame">) =>
-  texture(scene, `enemy:${enemy.id}:${enemy.build}`, () => enemySprite(enemy));
+  texture(scene, `enemy:${enemy.id}:${enemy.build}`, () => fleetSprite(enemy));
 export const instrumentTexture = (scene: Scene, id: keyof typeof instruments) =>
   texture(scene, `instrument:${id}`, instruments[id]);
 export const itemTexture = (scene: Scene, id: string) => texture(scene, `item:${id}`, () => itemSprite(id));

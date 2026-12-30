@@ -3,7 +3,8 @@ import { drawRunSummary } from "./runSummary";
 import { purchaseDestination } from "../game/port";
 import { claimCopy, copyNote } from "./copies";
 import type { EventTerms } from "../game/encounters";
-import { upgradedModule } from "../game/ship";
+import { canLift, cellsOf, moveSpots, upgradedModule, type Cell } from "../game/ship";
+import { deckPosition, drawGrid } from "./shipView";
 import { shopModule } from "./shopModule";
 import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
@@ -35,6 +36,9 @@ export class EventScene extends Scene {
   /** The choice waiting for a module to be picked. */
   private refitting?: number;
 
+  /** The deck cell picked up, while the deck is being recut. */
+  private lifted?: Cell;
+
   constructor() {
     super("event");
   }
@@ -42,6 +46,7 @@ export class EventScene extends Scene {
   init(data: { run: RunState }): void {
     this.run = data.run;
     this.refitting = (data as { refitting?: number }).refitting;
+    this.lifted = (data as { lifted?: Cell }).lifted;
   }
 
   create(): void {
@@ -50,6 +55,7 @@ export class EventScene extends Scene {
     const event = eventById(runConfig, stage.eventId);
     drawBackground(this, "event", this.run);
     drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
+    if (stage.result?.recuts && stage.ship.hull > 0) return this.drawRecut(stage, stage.result.recuts);
     // A proposed event gets no picture of its own until the owner approves it.
     if (event.id !== escortEvent.id) {
       const picture = this.add.image(middle, 184, eventTexture(this, event.id));
@@ -97,6 +103,31 @@ export class EventScene extends Scene {
       if (copy) addText(this, area.x + 16, y + 74, copy, 12, gain).setOrigin(0, 0.5);
       addButton(this, button, choice.label, choose, !reason);
     });
+  }
+
+  /** Pick up an empty cell, then put it down on the edge of the deck. */
+  private drawRecut({ ship }: EventStage, left: number): void {
+    const size = 7;
+    const { x, y, cell } = deckPosition(ship, middle - 38 * size, 180, size);
+    addText(this, middle, 90, "Recut the deck", 28).setOrigin(0.5);
+    addText(this, middle, 132, this.lifted ? "Put it down on a green cell, or pick another"
+      : "Pick an outlined empty cell to move", 18, colors.mutedText).setOrigin(0.5);
+    addText(this, middle, 158, `${left} ${left === 1 ? "move" : "moves"} left`, 16, gain).setOrigin(0.5);
+    drawGrid(this, ship, x, y, cell);
+    const marks = this.add.graphics().setDepth(3);
+    const mark = (at: Cell, colour: number, fill: number, act: () => void) => {
+      const left = x + at.x * cell, top = y + at.y * cell;
+      marks.fillStyle(colour, fill).fillRect(left, top, cell, cell);
+      marks.lineStyle(2, colour).strokeRect(left + 3, top + 3, cell - 6, cell - 6);
+      this.add.zone(left, top, cell, cell).setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", act);
+    };
+    for (const at of cellsOf(ship.design.grid).filter((c) => canLift(ship, c))) {
+      const held = this.lifted?.x === at.x && this.lifted.y === at.y;
+      mark(at, 0xffd76a, held ? 0.45 : 0, () => this.scene.restart({ run: this.run, lifted: held ? undefined : at }));
+    }
+    const from = this.lifted;
+    if (from) for (const to of moveSpots(ship, from)) mark(to, colors.good, 0.2, () => this.act({ type: "recutCell", from, to }));
+    addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Done", () => this.act({ type: "leaveEvent" }));
   }
 
   private drawRefit(stage: EventStage, index: number): void {
@@ -159,7 +190,7 @@ export class EventScene extends Scene {
     const left = describeLeftBehind(result);
     if (left) line(514, `No cargo room for ${left}`, 15, "#ffb4b4");
     if (lost) drawRunSummary(this, this.run, 665);
-    if (lost) line(548, "Your ship was destroyed. The run is over.", 17, "#ffb4b4");
+    if (lost) line(548, "Your ship was destroyed. The run is over. The event will continue without you.", 17, "#ffb4b4");
     const label = lost ? "New run" : result.battle ? "Fight" : "Continue";
     addButton(this, { x: middle - 90, y: 570, width: 180, height: 40 }, label, () => {
       if (lost) this.scene.start("shipSelect");
@@ -213,6 +244,8 @@ export function describeTerm(effect: EventEffect, terms?: EventTerms): Part {
       return { text: `Buy up to ${effect.upTo} fuel, 1 credit for ${effect.unitsPerCredit}`, color: gain };
     case "swapAmmo":
       return { text: `Trade up to ${effect.upTo} ammo for as much fuel`, color: gain };
+    case "recut":
+      return { text: `Move up to ${effect.cells} empty cells`, color: gain };
   }
 }
 

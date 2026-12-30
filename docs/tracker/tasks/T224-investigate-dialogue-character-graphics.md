@@ -3,20 +3,19 @@ id: T224
 title: Investigate graphics for dialogue and talking characters
 epic: E8
 kind: build
-status: todo
+status: done
 depends_on: []
 version: v1
 ---
 
 ## Review brief
 
-I recommend characters seen in helmets, visors and hoods, built in code like the ships, with a radio waveform instead of a moving mouth and short synthesized voice blips. It costs nothing per character and matches the game. The limit is that they are told apart by shape, colour, kit and voice, not by face.
+Redone for your notes. The portrait is now a third larger each way (96 px art at 4×) and the choices are about twice as tall in larger type. A conversation is now a one-colour terminal: header with the speaker, portrait, typed text with a block cursor, numbered choices with the chosen one inverted. No glow, and the rest of the game keeps its colours. I still recommend helmets, visors and hoods built in code, drawn in the same single colour. One colour also makes a generated or commissioned portrait easier to fit than before. [Full comparison and sources](../../design/characters.md).
 
-The other ways: faces built in code (likely to look poor), an image generator (subscription, its own style, and purely generated images have no US copyright) or a commissioned artist (about $25 to $55 a still portrait on marketplace listings, with rights to agree). [Full comparison and sources](../../design/characters.md).
+Two questions. **Amber or green?** I suggest amber, which matches the game's action buttons. **Helmets built in code?** I suggest yes. Accepting means I write text proposals for two characters for your approval, then build the terminal screen with an empty portrait box.
 
-Which way should it be? Accepting means I write text proposals for two characters for your approval, then build the speech panel with an empty portrait box. No character is drawn before you approve it. Suggested answer: the helmets.
-
-![Layout sketch with an empty portrait box](../../design/pictures/t224-layout.png)
+![The terminal in amber](../../design/pictures/t224-terminal-amber.png)
+![The same in green](../../design/pictures/t224-terminal-green.png)
 
 ## Goal
 
@@ -36,9 +35,13 @@ Find out how to show characters who talk, in a way that fits the game.
 
 ## Owner note
 
-it should look like a monochromatic terminal
+make portrait and choices larger
 
 ## Progress log
 
 - 2026-12-30 (`main`): claimed. Investigation only.
 - 2026-12-30 (`main`): wrote `docs/design/characters.md` and a layout wireframe. Prices and terms come from web pages read today and are rough. PixelLab subscription prices were not confirmed. No dependency or service added and no character drawn. `npm test` 748 passed.
+- 2026-12-30, `main`. Reopened by the owner note: monochrome terminal look.
+- 2026-12-30, `main`. Reworked `docs/design/characters.md` and the sketches as a monochrome terminal. Sketches are mock-ups rendered from a throwaway page, not game screens. No character drawn. `npm test` passed. The prices and terms were not re-read.
+- 2026-12-30, `main`. Reopened by the owner note: larger portrait and choices.
+- 2026-12-30, `main`. Re-rendered both mock-ups with a 384 px portrait and larger choices; looked at the amber one. Not a game screen. A fourth choice was not rendered.

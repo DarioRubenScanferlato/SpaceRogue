@@ -4,7 +4,7 @@
 
 The home screen (T184) shows New Game, Tutorial and Options in that order. Options is disabled. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
 
-Tutorial (T185) uses the regular beta rules with seed 215. The suggested route is Dove of Ashes, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a power slider ends guidance and the run continues. New Game and restarts have no guidance.
+Tutorial (T185) uses the regular beta rules with seed 1629 (moved by T270). The suggested route is Quoin of Charter, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a power slider ends guidance and the run continues. New Game and restarts have no guidance.
 
 A run starts with three steps, in this order:
 
@@ -16,13 +16,19 @@ All three steps are built. Every number here is a first guess for playtesting, a
 
 ## Pick a ship
 
-The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [how the offers are generated](../content/ships.md) (T191). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. Starters wear grey, white, beige or dark grey primer (T265) and a single engine, and earn colour, wings and hardware from station rewards (T258). The deck is centred on the axis and narrows where the hull does. Every cell, and every cell that can be bought, lies on the plating between the engine and the cockpit. Reinforced weapon bays are the exception (T168). A deck can land one cell either side of its drawn size, within its band. One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [how the offers are generated](../content/ships.md) (T191). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
 Starting modules are slightly weaker than the modules found later in a run. Every starting reactor makes around 3 energy a second. Every starting weapon does roughly 1 damage a second on average, with a cooldown from 3 to 8 seconds. Starting weapons use energy from the reactor, not ammo.
 
 Compare hull strength, firepower and efficiency with a few bars. Once a ship is selected, mark better and worse stats on the other ships with up and down triangles (T76).
+
+T263 puts the starting mod icon beside the ship name. Hover it for the name and effect. Click to pin the details. On the preview, hover W or T for the restriction or click a module to pin its stats. Inspecting the deck never chooses a ship. Pick the ship from the rest of the card.
+
+![Starter cards with mod icons](pictures/t263-idle3.png)
+
+![Starters before and after T258](pictures/t258-starters-before-after.png)
 
 ## Beta reserved cells (T147)
 
@@ -72,7 +78,7 @@ After the pick, the ship docks at a space port. The port offers three bonuses, a
 | A module upgrade | Yes |
 | Extra credits (25) | Yes |
 | A stat buff, such as more maximum hull (4) | Maximum hull |
-| Grid extension: 2 more cells, placed where you want | Yes |
+| Grid extension: 2 more cells, placed where you want or grown as a [hull refit](edge-rewards.md#port-hull-refit) (T258) | Yes |
 | Trade goods: 10 ore | Yes |
 | Extra fuel: 10 fuel, up to the room in cargo | Yes |
 | A module blueprint: turns Scrap into a built module in your inventory, at a shop or port. A bigger module takes more Scrap | Yes |
@@ -139,7 +145,7 @@ The player can repair 30% of maximum hull, or explore, but not both. Exploring i
 
 The beta has three acts of sixteen jumps each (T229), including the exit station. The starting port is jump zero. After the first and second bosses, carry the ship, cargo and credits into a new port. The player keeps the same hull and can upgrade it, attach a station module and shop before travelling. Each new act has its own enemy and event pools, a harder boss and better rewards. The third boss ends the run. Nothing transfers into the next run.
 
-The beta offers the [three edge modules](edge-rewards.md) or a skip (T181). Before the Act 2 and 3 rewards, any successful station exit restores half the missing hull for free, rounded up (T231). The port shows the amount. Supplies carry over. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
+The beta offers the [three station modules](edge-rewards.md), each growing a component on the hull, or a skip (T181, T258). Before the Act 2 and 3 rewards, any successful station exit restores half the missing hull for free, rounded up (T231). The port shows the amount. Supplies carry over. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
 
 The owner ruled out ship changes in T80 (D42). T81 covers the later encounters.
 
@@ -169,4 +175,4 @@ Each act has a seeded sky that moves more slowly than the route. Returning from 
 
 ## Boss module placement (T133)
 
-The first attachment adds permanent cells to that ship for the run. Moving, packing or selling the reward leaves the cells fixed and available to other modules. See [edge rewards](edge-rewards.md).
+The first attachment adds permanent cells to that ship for the run. Moving, packing or selling the reward leaves the cells fixed and available to other modules. See [station rewards](edge-rewards.md).

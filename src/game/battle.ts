@@ -160,6 +160,9 @@ export interface Charging extends Powered {
 }
 
 export interface BattleWeapon extends Charging, ShotTraits {
+  release?: "damage" | "shots";
+  /** Released and due to fire on the next step. */
+  releasing?: boolean;
   baseCooldownSeconds: number;
   firstHit?: number;
   freeEvery?: number;
@@ -173,8 +176,35 @@ export interface BattleWeapon extends Charging, ShotTraits {
   trait?: WeaponTrait;
   /** Extra damage a ramping weapon has built up. */
   ramp: number;
+  /** A gun that grows with its kills, and how many it has made in this fight. */
+  grows?: boolean;
+  kills?: number;
   /** Shots fired this battle. */
   fired?: number;
+  /** The shots of the current volley still to leave (T269). */
+  volley?: Volley;
+}
+
+/** A volley's shots leave one step apart. What was settled when the first one left travels with it. */
+export interface Volley {
+  left: number;
+  /** The next shot, counted from 0. */
+  next: number;
+  damage: number;
+  overheat?: number;
+  /** The ship it is committed to. */
+  enemyIndex: number;
+  /** The drone it is committed to, if any. */
+  droneIndex?: number;
+}
+
+/** The same for an enemy gun: who the volley picked on as it began. */
+export interface EnemyVolley {
+  left: number;
+  decoy?: true;
+  ally?: true;
+  /** The drone port whose drone it picked. */
+  drone?: number;
 }
 
 interface DefensiveTiming {
@@ -257,7 +287,7 @@ export interface EnemyState extends Omit<Enemy, "weapons" | "hull"> {
   hull: number;
   maxHull: number;
   reactor: Output & Pick<BattleReactor, "energy" | "energyCap">;
-  weapons: (EnemyWeapon & ModuleStatus & { cooldownSteps: number; charge: number; following?: boolean; droneHull?: number; units?: number })[];
+  weapons: (EnemyWeapon & ModuleStatus & { cooldownSteps: number; charge: number; following?: boolean; droneHull?: number; units?: number; volley?: EnemyVolley })[];
   shieldStatus?: ModuleStatus & { name: string };
   opening?: number;
   /** Steps of blackout left. */
@@ -286,6 +316,21 @@ export interface BattleState {
   /** Gross damage before onboard repairs. */
   damageTaken?: number;
   breech?: { every: number; volleys: number };
+  /** Every `every`th ammo volley is free. */
+  hopper?: { every: number; volleys: number };
+  /** Energy a dodge puts back into a reactor. */
+  dynamo?: number;
+  counterclaim?: true;
+  /** Each weapon shot's chance to deal more, from a station upgrade. */
+  crit?: { chance: number; factor: number };
+  /** Overheat stacks the enemy takes for each fuel burnt. */
+  fuelHeat?: number;
+  /** Shield points the ship builds by being hit, with no module. */
+  reactive?: { points: number; gain: number; cap: number };
+  /** Damage the scrap pads can still stop, once. */
+  pads?: { block: number };
+  /** Set once the pads have used their unit of Scrap. */
+  padsSpent?: true;
   gel?: { every: number; bonus: number; hits: number };
   reclaimSteps?: number;
   focus?: number;
@@ -336,11 +381,12 @@ export interface BattleState {
 export type BattleAction =
   | { type: "target"; uid: number; enemyIndex?: number; aim: "drone" | "hull"; droneIndex?: number }
   | { type: "allocate"; uid: number; energyPerSecond: number }
-  | { type: "overclock"; uid: number; on: boolean };
+  | { type: "overclock"; uid: number; on: boolean }
+  | { type: "release"; uid: number };
 
 export type BattleEvent =
   /** `absorbed` is the part of the damage the player's shields took. */
-  | { type: "shot"; enemyIndex?: number; by: "player" | "enemy"; name: string; damage: number; droneHit?: true; droneIndex?: number; absorbed?: number; missed?: true; ally?: true }
+  | { type: "shot"; enemyIndex?: number; by: "player" | "enemy"; name: string; damage: number; droneHit?: true; droneIndex?: number; absorbed?: number; missed?: true; ally?: true; nth?: number; crit?: true }
   | { type: "overheat"; enemyIndex?: number; on: "player" | "enemy"; damage: number }
   /** A support ship restored an ally's hull. `enemyIndex` is the ship that was repaired. */
   | { type: "mend"; enemyIndex: number; amount: number }
@@ -380,7 +426,9 @@ export const evasionOf = ({
 };
 
 type Users = Pick<BattleState, "weapons" | "shields" | "devices" | "workshops">;
-const powered = (state: Users) => [...state.weapons, ...state.shields, ...state.devices, ...(state.workshops ?? [])];
+type PowerSystem = Users & Pick<BattleState, "reactors">;
+type FlowState = Users & Pick<BattleState, "step" | "fuel" | "hull" | "maxHull" | "ammo" | "ammoLimit" | "droneUnits">;
+export const powered = (state: Users) => [...state.weapons, ...state.shields, ...state.devices, ...(state.workshops ?? [])];
 /** A stunned shield stops nothing, though it keeps its points. */
 const enemyScreen = (enemy: EnemyState) => (enemy.shieldStatus?.stunLeft ? 0 : enemy.shieldPoints);
 
@@ -408,7 +456,7 @@ export function allocationLimit(state: Users, reactor: BattleReactor, user: Char
 
 /** What a reactor makes and what draws on it, in energy a second, as things stand. */
 export function energyFlow(
-  state: BattleState,
+  state: FlowState,
   reactor: BattleReactor,
 ): { produced: number; users: { uid: number; name: string; rate: number }[]; net: number } {
   const produced = reactor.fuelLeft > epsilon || state.fuel > 0 ? outputRate(reactor) : 0;
@@ -489,7 +537,7 @@ export function powerUp(ship: Ship, rng?: Rng) {
 function preparePower(
   ship: Ship,
   rng?: Rng,
-): Pick<BattleState, "reactors" | "weapons" | "shields" | "devices" | "workshops"> {
+): PowerSystem {
   const installed = ship.installed.map((owned) => ({
     uid: owned.uid,
     chosen: owned.reactorUid,
@@ -537,9 +585,11 @@ function preparePower(
         ...(module.brownout && { brownout: module.brownout }),
         ...(module.overheat && { overheat: module.overheat }),
         ...(module.piercing && { piercing: true }),
+        ...(module.release && { release: module.release }),
         charge: (module.openingCharge ?? 0) * (module.energyPerShot || steps(module.cooldownSeconds)),
         ...(module.firstHit && { firstHit: module.firstHit }),
         ...(module.freeEvery && { freeEvery: module.freeEvery, volleys: 0 }),
+        ...(module.grows && { grows: true, kills: 0 }),
         ramp: 0,
       });
     } else if (module.type === "shield") {
@@ -663,6 +713,32 @@ function spreadOpeningPower(reactors: BattleReactor[], weapons: BattleState["wea
   }
 }
 
+/** The energy a second the player last gave each module, by its uid (T253). */
+export type PowerSettings = Readonly<Record<number, number>>;
+
+/**
+ * Gives the modules the player has set their old energy first, cut to what the module and its
+ * reactor can take now. The others keep their opening share of what is left. Uids are never reused,
+ * so a setting for a module that is gone matches nothing.
+ */
+function applyPower(reactors: readonly BattleReactor[], users: readonly User[], power: PowerSettings) {
+  for (const reactor of reactors) {
+    let spare = reactor.energyPerSecond;
+    const served = users.filter(user => user.reactorUid === reactor.uid);
+    for (const user of [...served.filter(u => u.uid in power), ...served.filter(u => !(u.uid in power))]) {
+      const asked = Math.min(maxAllocation(user), power[user.uid] ?? user.allocation);
+      // A thruster or drone port that was off or on by default is never given part of its upkeep.
+      const whole = !(user.uid in power) && "upkeep" in user;
+      // A valid explicit order may draw on storage. A stale setting after a refit
+      // falls back to what the new module and the reactor can sustain.
+      const stored = reactor.energy > epsilon && power[user.uid] === asked;
+      user.allocation = stored || spare + epsilon >= asked ? asked
+        : whole ? 0 : Math.max(0, Math.floor(spare / allocationStep + epsilon)) * allocationStep;
+      spare -= user.allocation;
+    }
+  }
+}
+
 /** Slots never move. Guns aimed at a surviving ship keep their orders. */
 export function opponents(state: BattleState): EnemyState[] {
   return [state.enemy, ...(state.escorts ?? [])];
@@ -716,19 +792,75 @@ function destroyed(state: BattleState, enemy: EnemyState): void {
   }
 }
 
+type BattleSupplies = Omit<Hold, "goods"> & {
+  goods?: Hold["goods"];
+  power?: PowerSettings;
+  ammoVolleys?: number;
+  charged?: boolean;
+};
+
+/** The panel and the first combat step use the same plugs, charge bonuses and power limits. */
+export function openingSystems(ship: Ship, rng: Rng, supplies: BattleSupplies, spreadWeaponPower = false) {
+  const { reactors, weapons, shields, devices, workshops = [] } = powerUp(ship, rng);
+  if (spreadWeaponPower) spreadOpeningPower(reactors, weapons, rng);
+  // Fuel a once-a-battle booster needs is burnt as the battle starts. Without it, nothing happens.
+  let fuel = supplies.fuel;
+  const boosters = ship.installed.flatMap((owned): Booster[] => {
+    const module = moduleOnShip(ship, owned);
+    if (module.type !== "thrusters" || !module.onFuel) return [];
+    const { seconds, repeats } = module.onFuel;
+    const booster = { ...(module.vanes && { vanes: module.vanes }), evasion: module.evasion ?? 0, left: 0, on: false };
+    if (repeats) return [{ ...booster, every: steps(seconds) }];
+    if (fuel < 1) return [];
+    fuel -= 1;
+    return [{ ...booster, left: steps(seconds), on: true }];
+  });
+  const hold = { consumables: supplies.consumables, droneUnits: supplies.droneUnits, fuel: supplies.fuel, ammo: supplies.ammo, goods: supplies.goods ?? [] };
+  const ballast = effectsOf(ship).find(e => e.kind === "ballast");
+  if (ballast) {
+    let extra = Math.min(ballast.cap, Math.floor(cargoUsed(ship, hold) / ballast.units));
+    for (const reactor of reactors) {
+      const gain = Math.min(extra, reactor.energyCap - reactor.energy);
+      reactor.energy += gain;
+      extra -= gain;
+    }
+  }
+  if (supplies.charged) for (const reactor of reactors) reactor.energy = reactor.energyCap;
+  if (supplies.power) applyPower(reactors, [...weapons, ...shields, ...devices, ...workshops], supplies.power);
+  const room = cargoRoom(ship, hold, "ammo");
+  const size = ammoSize(ship);
+  return {
+    step: 0,
+    ...(boosters.length > 0 && { boosters }),
+    fuel,
+    ammo: supplies.ammo,
+    hull: ship.hull,
+    maxHull: maxHull(ship),
+    reactors,
+    weapons,
+    shields,
+    devices,
+    ...(workshops.length > 0 && { workshops }),
+    ...(supplies.droneUnits !== undefined && { droneUnits: supplies.droneUnits }),
+    ...(workshops.some(({ job }) => job === "ammo") && {
+      ammoLimit: supplies.ammo + Math.floor(room / size),
+      ammoSpace: { size, spare: room % size },
+    }),
+  };
+}
+
 /** A battle at its start: weapons normally uncharged, and each already given what energy there is for it. */
 export function createBattle(
   ship: Ship,
   enemy: Enemy,
   seed: number,
-  supplies: { ammoVolleys?: number; consumables?: Hold["consumables"]; droneUnits?: number; fuel: number; ammo: number; goods?: Hold["goods"] },
+  supplies: BattleSupplies,
   spreadWeaponPower = false,
   escorts: readonly Enemy[] = [],
 ): BattleState {
   const baseCredits = enemy.rewards.credits;
   const rng = new Rng(seed);
-  const { reactors, weapons, shields, devices, workshops = [] } = powerUp(ship, rng);
-  if (spreadWeaponPower) spreadOpeningPower(reactors, weapons, rng);
+  const opening = openingSystems(ship, rng, supplies, spreadWeaponPower);
   const effects = effectsOf(ship);
   let plating = 0;
   for (const effect of effects) {
@@ -746,42 +878,25 @@ export function createBattle(
   );
   const opportunity = effects.reduce((sum, effect) => sum + (effect.kind === "hampered" ? effect.damage : 0), 0);
   let passiveVanes = 0;
-  const passiveEvasion = ship.installed.reduce((sum, owned) => {
+  const thrusterEvasion = ship.installed.reduce((sum, owned) => {
     const module = moduleOnShip(ship, owned);
     const free = module.type === "thrusters" && module.upkeep === undefined && !module.onFuel;
     if (free && module.vanes) passiveVanes = Math.min(module.vanes.limit, passiveVanes + module.vanes.evasion);
     return sum + (free ? (module.evasion ?? 0) : 0);
   }, 0);
-  // Fuel a once-a-battle booster needs is burnt as the battle starts. Without it, nothing happens.
-  let fuel = supplies.fuel;
-  const boosters = ship.installed.flatMap((owned): Booster[] => {
-    const module = moduleOnShip(ship, owned);
-    if (module.type !== "thrusters" || !module.onFuel) return [];
-    const { seconds, repeats } = module.onFuel;
-    const booster = { ...(module.vanes && { vanes: module.vanes }), evasion: module.evasion ?? 0, left: 0, on: false };
-    if (repeats) return [{ ...booster, every: steps(seconds) }];
-    if (fuel < 1) return [];
-    fuel -= 1;
-    return [{ ...booster, left: steps(seconds), on: true }];
-  });
+  const passiveEvasion = effects.reduce((sum, e) => sum + (e.kind === "evasion" ? e.amount : 0), thrusterEvasion);
   const vent = effects.find((effect) => effect.kind === "vent");
-  const hold = { consumables: supplies.consumables, droneUnits: supplies.droneUnits, fuel: supplies.fuel, ammo: supplies.ammo, goods: supplies.goods ?? [] };
-  const ballast = effects.find(e => e.kind === "ballast");
-  if (ballast) {
-    let extra = Math.min(ballast.cap, Math.floor(cargoUsed(ship, hold) / ballast.units));
-    for (const reactor of reactors) {
-      const gain = Math.min(extra, reactor.energyCap - reactor.energy);
-      reactor.energy += gain;
-      extra -= gain;
-    }
-  }
   const breech = effects.find(e => e.kind === "breech");
+  const hopper = effects.find(e => e.kind === "hopper");
+  const dynamo = effects.reduce((sum, e) => sum + (e.kind === "dynamo" ? e.energy : 0), 0);
+  const crit = effects.find(e => e.kind === "crit");
+  const fuelHeat = effects.reduce((sum, e) => sum + (e.kind === "fuelHeat" ? e.stacks : 0), 0);
+  const reactive = effects.find(e => e.kind === "reactive");
+  const pads = effects.find(e => e.kind === "pads" && supplies.goods?.some(g => g.good.id === e.good.id && g.units > 0));
   const gels = effects.filter(e => e.kind === "gel");
   const focus = effects.reduce((n, e) => n + (e.kind === "focus" ? e.bonus : 0), 0);
   const charts = effects.find(e => e.kind === "charts");
   const reclaim = effects.find(e => e.kind === "reclaim");
-  const room = cargoRoom(ship, hold, "ammo");
-  const size = ammoSize(ship);
   const feed = ship.installed.map(baseModule).find((module) => module.type === "cargoBay" && module.feed);
   return {
     baseCredits,
@@ -789,31 +904,23 @@ export function createBattle(
     rngState: rng.state,
     ...(plating && { plating }),
     ...(breech && { breech: { every: breech.every, volleys: supplies.ammoVolleys ?? 0 } }),
+    ...(hopper && { hopper: { every: hopper.every, volleys: 0 } }),
+    ...(dynamo && { dynamo }),
+    ...(effects.some(e => e.kind === "counterclaim") && { counterclaim: true as const }),
+    ...(crit?.kind === "crit" && { crit: { chance: crit.chance, factor: crit.factor } }),
+    ...(fuelHeat && { fuelHeat }),
+    ...(reactive?.kind === "reactive" && { reactive: { points: 0, gain: reactive.points, cap: reactive.cap } }),
+    ...(pads?.kind === "pads" && { pads: { block: pads.block } }),
     ...(gels.length && { gel: { every: gels[0]!.every, bonus: gels.length, hits: 0 } }),
     ...(focus && { focus }),
     ...(charts && { vulnerableFactor: charts.factor }),
     ...(reclaim && { reclaimSteps: steps(reclaim.seconds) }),
-    step: 0,
+    ...opening,
     ...(feed?.type === "cargoBay" && { feed: feed.feed }),
-    fuel,
-    ammo: supplies.ammo,
-    hull: ship.hull,
-    maxHull: maxHull(ship),
-    reactors,
-    weapons,
-    shields,
-    devices,
-    ...(workshops.length > 0 && { workshops }),
-    ...(supplies.droneUnits !== undefined && { droneUnits: supplies.droneUnits }),
-    ...(workshops.some(({ job }) => job === "ammo") && {
-      ammoLimit: supplies.ammo + Math.floor(room / size),
-      ammoSpace: { size, spare: room % size },
-    }),
     ...(passiveEvasion > 0 && { passiveEvasion }),
     ...(passiveVanes && { passiveVanes }),
     ...(rhythm.length > 0 && { rhythm }),
     ...(opportunity && { opportunity }),
-    ...(boosters.length > 0 && { boosters }),
     ...(vent?.kind === "vent" && { vent: vent.fuel }),
     heat: 0, heatWait: 0,
     enemy: enemyState(enemy),
@@ -930,21 +1037,7 @@ function startCycle(state: BattleState, shield: BattleShield): void {
   shield.allocation = atFull ? most : Math.min(shield.allocation, maxAllocation(shield));
 }
 
-export function applyBattleAction(state: BattleState, action: BattleAction): BattleState {
-  if (state.outcome) throw new Rejected("The battle is over");
-  if (action.type === "target") {
-    if (!state.weapons.some(w => w.uid === action.uid)) throw new Rejected("Select a weapon");
-    const ships = opponents(state);
-    const enemyIndex = action.enemyIndex ?? ships.findIndex(e => e.hull > 0);
-    const enemy = ships[enemyIndex];
-    if (!enemy || enemy.hull <= 0) throw new Rejected("Select a live ship");
-    const index = action.droneIndex ?? enemy.weapons.findIndex(w => w.droneHull);
-    if (action.aim === "drone" && !enemy.weapons[index]?.droneHull) throw new Rejected("No drone in flight");
-    return { ...state, weapons: state.weapons.map(w =>
-      w.uid === action.uid ? { ...w, ...(state.escorts && { enemyIndex }), targetDrone: action.aim === "drone", droneIndex: action.aim === "drone" ? index : undefined } : w) };
-  }
-  if (action.type === "overclock") return setOverclock(state, action.uid, action.on);
-  const { uid, energyPerSecond } = action;
+export function checkAllocation(state: PowerSystem, uid: number, energyPerSecond: number) {
   const user = powered(state).find((candidate) => candidate.uid === uid);
   if (!user) throw new Rejected("That module can't be given energy");
   if ("energyPerShot" in user && user.energyPerShot === 0) throw new Rejected(`${user.name} needs no energy`);
@@ -959,6 +1052,32 @@ export function applyBattleAction(state: BattleState, action: BattleAction): Bat
   if (energyPerSecond > allocationLimit(state, reactor, user)) {
     throw new Rejected(`${reactor.name} makes ${outputRate(reactor)} a second. Take energy from another module first`);
   }
+  return { user, reactor };
+}
+
+export function applyBattleAction(state: BattleState, action: BattleAction): BattleState {
+  if (state.outcome) throw new Rejected("The battle is over");
+  if (action.type === "target") {
+    if (!state.weapons.some(w => w.uid === action.uid)) throw new Rejected("Select a weapon");
+    const ships = opponents(state);
+    const enemyIndex = action.enemyIndex ?? ships.findIndex(e => e.hull > 0);
+    const enemy = ships[enemyIndex];
+    if (!enemy || enemy.hull <= 0) throw new Rejected("Select a live ship");
+    const index = action.droneIndex ?? enemy.weapons.findIndex(w => w.droneHull);
+    if (action.aim === "drone" && !enemy.weapons[index]?.droneHull) throw new Rejected("No drone in flight");
+    return { ...state, weapons: state.weapons.map(w =>
+      w.uid === action.uid ? { ...w, ...(state.escorts && { enemyIndex }), targetDrone: action.aim === "drone", droneIndex: action.aim === "drone" ? index : undefined } : w) };
+  }
+  if (action.type === "overclock") return setOverclock(state, action.uid, action.on);
+  if (action.type === "release") {
+    const gun = state.weapons.find(w => w.uid === action.uid);
+    if (!gun?.release) throw new Rejected("That gun fires by itself");
+    const blocked = releaseBlocked(gun);
+    if (blocked) throw new Rejected(`${gun.name} ${blocked === "Firing" ? "is already releasing" : blocked === "Stunned" ? "is stunned" : `needs ${releaseMinimum} energy to release`}`);
+    return { ...state, weapons: state.weapons.map(w => w.uid === action.uid ? { ...w, releasing: true } : w) };
+  }
+  const { uid, energyPerSecond } = action;
+  checkAllocation(state, uid, energyPerSecond);
   return {
     ...state,
     weapons: state.weapons.map((weapon) =>
@@ -975,6 +1094,26 @@ export function applyBattleAction(state: BattleState, action: BattleAction): Bat
       drive.uid === uid ? { ...drive, allocation: energyPerSecond, running: false } : drive,
     ),
   };
+}
+
+/** The least a Plasma gun can let go of (D58). */
+export const releaseMinimum = 4;
+
+/** Why a Plasma gun can't be released right now, or nothing. */
+export function releaseBlocked(gun: BattleWeapon): "Firing" | "Stunned" | `Needs ${number} energy` | undefined {
+  if (gun.releasing) return "Firing";
+  if (gun.stunLeft) return "Stunned";
+  return gun.charge < releaseMinimum - epsilon ? `Needs ${releaseMinimum} energy` : undefined;
+}
+
+/** What a Plasma gun would fire if released now. Other guns are returned as they are. */
+export function volleyOf(gun: BattleWeapon): { damage: number; shots: number; overheat?: number } {
+  if (!gun.release) return gun;
+  const part = Math.min(1, gun.charge / gun.energyPerShot);
+  const scale = (full: number) => Math.floor(full * part + epsilon);
+  return gun.release === "shots"
+    ? { damage: gun.damage, shots: scale(gun.shots), overheat: gun.overheat }
+    : { damage: scale(gun.damage), shots: gun.shots, ...(gun.overheat && { overheat: scale(gun.overheat) }) };
 }
 
 export const defenceSteps = steps(2);
@@ -1005,7 +1144,9 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     ...state,
     step: state.step + 1,
     ...(state.breech && { breech: { ...state.breech } }),
+    ...(state.hopper && { hopper: { ...state.hopper } }),
     ...(state.gel && { gel: { ...state.gel } }),
+    ...(state.reactive && { reactive: { ...state.reactive } }),
     reactors: state.reactors.map((reactor) => ({ ...reactor })),
     weapons: state.weapons.map((weapon) => ({ ...weapon })),
     shields: state.shields.map((shield) => ({ ...shield, ...(shield.overclock && { overclock: { ...shield.overclock } }) })),
@@ -1041,6 +1182,13 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
   // A point restored on this step can absorb this step's hits.
   restoreShields(next);
   emergencies(next);
+  // Everything that burns fuel in a step has burnt it by now.
+  if (next.fuelHeat && !next.outcome && next.fuel < state.fuel) {
+    const ships = opponents(next);
+    const aimed = next.weapons.map((weapon) => ships[weapon.enemyIndex ?? 0]).find((enemy) => enemy && enemy.hull > 0)
+      ?? ships.find((enemy) => enemy.hull > 0);
+    if (aimed) addHeat(aimed, (state.fuel - next.fuel) * next.fuelHeat);
+  }
 
   if (!next.outcome) work(next);
   for (const drive of next.devices) {
@@ -1082,8 +1230,9 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
   for (const module of stunned) if (--module.stunLeft! === 0) delete module.stunLeft;
   const stuck = ships.every(enemy => enemy.hull <= 0 || (enemy.heat === 0 && (!enemy.weapons.some(w => armed(w) && !w.mends) ||
     (enemy.reactor.energyPerSecond === 0 && !enemy.weapons.some(w => !w.mends && Number.isFinite(enemyShotSeconds(enemy, w)))))));
+  const inFlight = next.weapons.some(w => w.volley) || ships.some(e => e.hull > 0 && e.weapons.some(w => w.volley));
   const allyCanHurt = !!next.ally?.hull && opponents(next).some(e => e.hull > 0 && next.ally!.weapon.damage > (e.plating ?? 0));
-  if (!next.outcome && stuck && !allyCanHurt && !next.weapons.some((weapon) => canEverFire(next, weapon)) && !canStrike(next)) {
+  if (!next.outcome && stuck && !inFlight && !allyCanHurt && !next.weapons.some((weapon) => canEverFire(next, weapon)) && !canStrike(next)) {
     next.outcome = "draw";
   }
   if (next.outcome) {
@@ -1112,7 +1261,8 @@ function power(state: BattleState, reactor: BattleReactor): void {
   const restoring = restoringShields(state);
   const working = (state.workshops ?? []).filter((shop) => isNeeded(state, shop));
   const users = [...state.weapons, ...restoring, ...working].filter(
-    (user) => user.reactorUid === reactor.uid && user.energyPerShot > 0 && !user.stunLeft,
+    // A released gun takes no more, so what it showed is what it fires.
+    (user) => user.reactorUid === reactor.uid && user.energyPerShot > 0 && !user.stunLeft && !("releasing" in user && user.releasing),
   );
   for (const user of users) {
     if (user.freeRate) user.charge = Math.min(user.energyPerShot, user.charge + user.freeRate * stepSeconds * chargeRate(user));
@@ -1172,7 +1322,7 @@ function power(state: BattleState, reactor: BattleReactor): void {
 }
 
 /** A full shield charges nothing, so no energy is paid for a point that doesn't fit. */
-function restoringShields(state: BattleState): BattleShield[] {
+function restoringShields(state: FlowState): BattleShield[] {
   return state.shields.filter((shield) => (shield.allocation > 0 || shield.freeRate) && !shield.stunLeft && shield.points < shield.capacity);
 }
 
@@ -1235,7 +1385,7 @@ function emergencies(state: BattleState): void {
 }
 
 /** Nothing is charged that would have nowhere to go. */
-function isNeeded(state: BattleState, shop: BattleWorkshop): boolean {
+function isNeeded(state: FlowState, shop: BattleWorkshop): boolean {
   if (shop.left === 0 || shop.stunLeft) return false;
   return shop.job === "repair" ? state.hull < state.maxHull : state.ammo < (state.ammoLimit ?? 0);
 }
@@ -1519,105 +1669,178 @@ const hampered = (enemy: EnemyState) =>
 
 export function volleyCost(state: BattleState, weapon: Pick<BattleWeapon, "ammoPerShot" | "freeEvery" | "volleys">): number {
   if (weapon.freeEvery && ((weapon.volleys ?? 0) + 1) % weapon.freeEvery === 0) return 0;
+  if (weapon.ammoPerShot && state.hopper && (state.hopper.volleys + 1) % state.hopper.every === 0) return 0;
   const discount = state.breech && (state.breech.volleys + 1) % state.breech.every === 0;
   return Math.max(0, weapon.ammoPerShot - (discount ? 1 : 0));
 }
 
 function playerFires(state: BattleState, events: BattleEvent[]): void {
   for (const weapon of state.weapons) {
-    const charged = weapon.energyPerShot === 0 ? weapon.cooldownSteps : weapon.energyPerShot;
-    if (weapon.stunLeft || weapon.charge < charged - epsilon) continue;
-    const cost = volleyCost(state, weapon);
-    if (cost > state.ammo) {
-      weapon.ramp = 0;
-      continue;
+    // A volley under way finishes before the gun can start another.
+    if (weapon.volley) {
+      playerShot(state, weapon, events);
+    } else {
+      startVolley(state, weapon, events);
     }
-    state.ammo -= cost;
-    const freeVolley = weapon.freeEvery && ((weapon.volleys ?? 0) + 1) % weapon.freeEvery === 0;
-    if (weapon.freeEvery) weapon.volleys = (weapon.volleys ?? 0) + 1;
-    if (state.breech && weapon.ammoPerShot && !freeVolley) state.breech.volleys++;
-    const { trait } = weapon;
-    const reactor = state.reactors.find((candidate) => candidate.uid === weapon.reactorUid);
-    const full = reactor !== undefined && reactor.energy >= reactor.energyCap - epsilon;
-    const shots = weapon.shots + (trait?.kind === "extraShotAtFullEnergy" && full ? 1 : 0);
-    // An upgrade can put the first hit above where the ramp stops.
-    const ramped =
-      trait?.kind === "ramp" ? Math.max(weapon.damage, Math.min(trait.max, weapon.damage + weapon.ramp)) : weapon.damage;
-    // A volley commits to one target. Remaining projectiles cannot spill onto the hull.
-    const enemy = opponents(state)[weapon.enemyIndex ?? 0]!;
-    const target = weapon.targetDrone && weapon.droneIndex !== undefined && enemy.weapons[weapon.droneIndex];
-    for (let shot = 0; shot < shots && !state.outcome; shot++) {
-      const hurt = enemy.hull < enemy.maxHull / 2;
-      const open = enemyScreen(enemy) === 0;
-      const holds =
-        (trait?.kind === "bonusBelowHalfHull" && hurt) || (trait?.kind === "bonusNoShields" && open);
-      let damage = ramped + (holds ? trait.damage : 0) + (shot === 0 ? weapon.firstHit ?? 0 : 0);
-      if (trait?.kind === "bonusPerShieldPoint") damage += Math.min(trait.max, shieldPoints(state));
-      if (trait?.kind === "bonusPerOverheat") damage += Math.min(trait.max, trait.damage * enemy.heat);
-      weapon.fired = (weapon.fired ?? 0) + 1;
-      for (const beat of state.rhythm ?? []) if (weapon.fired % beat.every === 0) damage += beat.damage;
-      if (enemy.opening) damage += Math.ceil(damage / 2);
-      damage += state.feint ?? 0;
-      for (const device of state.devices) if (device.running && device.job === "targeting") damage += device.damage ?? 0;
-      if (hampered(enemy)) damage += state.opportunity ?? 0;
-      delete state.feint;
-      const event = { type: "shot", ...slot(state, enemy), by: "player", name: weapon.name } as const;
-      if (target) {
-        const dealt = Math.min(target.droneHull!, Math.round(damage * (state.weakLeft ? 0.75 : 1)));
-        target.droneHull! -= dealt;
-        events.push({ ...event, damage: dealt, droneHit: true, droneIndex: enemy.weapons.indexOf(target) });
-        if (!target.droneHull) {
-          target.charge = 0;
-          target.cooldownSteps = steps(target.launch!.seconds);
-          for (const gun of state.weapons) {
-            if ((gun.enemyIndex ?? 0) === (weapon.enemyIndex ?? 0) && gun.droneIndex !== undefined && enemy.weapons[gun.droneIndex] === target) {
-              delete gun.targetDrone;
-              delete gun.droneIndex;
-            }
-          }
-        }
-        continue;
-      }
-      if (roll(state, enemy.evasion ?? 0)) {
-        events.push({ ...event, damage, missed: true });
-        continue;
-      }
-      const up = enemyScreen(enemy);
-      const shielded = up > 0;
-      const breaker = trait?.kind === "breaker" ? trait : undefined;
-      const screen = { points: up };
-      const traits = { ...weapon, breaker: breaker !== undefined };
-      const taken = hit(state, enemy, [screen], enemy.plating ?? 0, damage, traits);
-      if (state.gel && weapon.overheat && !screen.points && ++state.gel.hits % state.gel.every === 0) {
-        addHeat(enemy, state.gel.bonus);
-      }
-      if (state.focus && !weapon.ammoPerShot && !weapon.piercing && screen.points > 0) {
-        const stripped = Math.min(screen.points, state.focus);
-        screen.points -= stripped;
-        taken.absorbed += stripped;
-        taken.damage += stripped;
-      }
-      if (weapon.slow) affectModules(state, enemyModules(enemy), weapon.slow, "slowLeft");
-      if (weapon.stun) affectModules(state, enemyModules(enemy), weapon.stun, "stunLeft");
-      if (weapon.brownout) limitOutput(enemy.reactor, weapon.brownout);
-      enemy.shieldPoints -= up - screen.points;
-      if (breaker && shielded && screen.points === 0) enemy.shieldPause = steps(breaker.pauseSeconds);
-      events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
-      if (enemy.hull <= 0) {
-        destroyed(state, enemy);
-        break;
-      }
-    }
-    for (const shield of state.shields) {
-      const trigger = shield.restores;
-      if (typeof trigger === "object" && !shield.stunLeft && weapon.baseCooldownSeconds >= trigger.minCooldown) {
-        shield.points = Math.min(shield.capacity, shield.points + trigger.points);
-      }
-    }
-    if (trait?.kind === "ramp") weapon.ramp += trait.step;
-    weapon.charge = 0;
     if (state.outcome) return;
   }
+}
+
+/** Pays for a volley, settles what it will do and lets the first shot go. */
+function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEvent[]): void {
+  const charged = weapon.energyPerShot === 0 ? weapon.cooldownSteps : weapon.energyPerShot;
+  if (weapon.stunLeft || (weapon.release ? !weapon.releasing : weapon.charge < charged - epsilon)) return;
+  const volley = volleyOf(weapon);
+  delete weapon.releasing;
+  const cost = volleyCost(state, weapon);
+  if (cost > state.ammo) {
+    weapon.ramp = 0;
+    return;
+  }
+  state.ammo -= cost;
+  const freeVolley = weapon.freeEvery && ((weapon.volleys ?? 0) + 1) % weapon.freeEvery === 0;
+  if (weapon.freeEvery) weapon.volleys = (weapon.volleys ?? 0) + 1;
+  // A volley that was free anyway advances no other counter.
+  const hopped = !freeVolley && !!weapon.ammoPerShot && !!state.hopper && ++state.hopper.volleys % state.hopper.every === 0;
+  if (state.breech && weapon.ammoPerShot && !freeVolley && !hopped) state.breech.volleys++;
+  const { trait } = weapon;
+  const reactor = state.reactors.find((candidate) => candidate.uid === weapon.reactorUid);
+  const full = reactor !== undefined && reactor.energy >= reactor.energyCap - epsilon;
+  const shots = volley.shots + (trait?.kind === "extraShotAtFullEnergy" && full ? 1 : 0);
+  // An upgrade can put the first hit above where the ramp stops.
+  const ramped =
+    trait?.kind === "ramp" ? Math.max(weapon.damage, Math.min(trait.max, weapon.damage + weapon.ramp)) : volley.damage;
+  if (trait?.kind === "ramp") weapon.ramp += trait.step;
+  weapon.charge = 0;
+  // A volley commits to one target. Remaining projectiles cannot spill onto the hull.
+  weapon.volley = {
+    left: shots,
+    next: 0,
+    damage: ramped,
+    ...(volley.overheat && { overheat: volley.overheat }),
+    enemyIndex: weapon.enemyIndex ?? 0,
+    ...(weapon.targetDrone && weapon.droneIndex !== undefined && { droneIndex: weapon.droneIndex }),
+  };
+  playerShot(state, weapon, events);
+}
+
+/** The shields that a slow gun's volley feeds get their points once it has all left. */
+function endVolley(state: BattleState, weapon: BattleWeapon): void {
+  delete weapon.volley;
+  for (const shield of state.shields) {
+    const trigger = shield.restores;
+    if (typeof trigger === "object" && !shield.stunLeft && weapon.baseCooldownSeconds >= trigger.minCooldown) {
+      shield.points = Math.min(shield.capacity, shield.points + trigger.points);
+    }
+  }
+}
+
+function playerShot(state: BattleState, weapon: BattleWeapon, events: BattleEvent[]): void {
+  const volley = weapon.volley!;
+  const enemy = opponents(state)[volley.enemyIndex]!;
+  // Whatever is left of a volley at a wreck is lost.
+  if (enemy.hull <= 0 || volley.left <= 0) return endVolley(state, weapon);
+  const index = volley.next;
+  weapon.volley = { ...volley, left: volley.left - 1, next: index + 1 };
+  // A volley whose drone is already down takes the next live one, or the hull (T255).
+  let target = volley.droneIndex === undefined ? undefined : enemy.weapons[volley.droneIndex];
+  if (volley.droneIndex !== undefined && !target?.droneHull) {
+    target = enemy.weapons.find(w => w.droneHull);
+    if (target) weapon.volley.droneIndex = enemy.weapons.indexOf(target);
+    else delete weapon.volley.droneIndex;
+  }
+  shootAt(state, weapon, enemy, target, index, events);
+  if (weapon.volley!.left === 0 || enemy.hull <= 0) endVolley(state, weapon);
+}
+
+function shootAt(
+  state: BattleState,
+  weapon: BattleWeapon,
+  enemy: EnemyState,
+  target: EnemyState["weapons"][number] | undefined,
+  index: number,
+  events: BattleEvent[],
+): void {
+  const { trait } = weapon;
+  const volley = weapon.volley!;
+  const hurt = enemy.hull < enemy.maxHull / 2;
+  const open = enemyScreen(enemy) === 0;
+  const holds =
+    (trait?.kind === "bonusBelowHalfHull" && hurt) || (trait?.kind === "bonusNoShields" && open);
+  let damage = volley.damage + (holds ? trait.damage : 0) + (index === 0 ? weapon.firstHit ?? 0 : 0);
+  if (trait?.kind === "bonusPerShieldPoint") damage += Math.min(trait.max, shieldPoints(state));
+  if (trait?.kind === "bonusPerOverheat") damage += Math.min(trait.max, trait.damage * enemy.heat);
+  weapon.fired = (weapon.fired ?? 0) + 1;
+  for (const beat of state.rhythm ?? []) if (weapon.fired % beat.every === 0) damage += beat.damage;
+  if (enemy.opening) damage += Math.ceil(damage / 2);
+  damage += state.feint ?? 0;
+  for (const device of state.devices) if (device.running && device.job === "targeting") damage += device.damage ?? 0;
+  if (hampered(enemy)) damage += state.opportunity ?? 0;
+  delete state.feint;
+  // Rolled only on a ship that has the upgrade, so it changes no other fight.
+  const crit = !!state.crit && roll(state, state.crit.chance);
+  if (crit) damage *= state.crit!.factor;
+  const event = { type: "shot", ...slot(state, enemy), by: "player", name: weapon.name, ...(index && { nth: index }),
+    ...(crit && { crit: true as const }) } as const;
+  if (target) {
+    const dealt = Math.min(target.droneHull!, Math.round(damage * (state.weakLeft ? 0.75 : 1)));
+    target.droneHull! -= dealt;
+    events.push({ ...event, damage: dealt, droneHit: true, droneIndex: enemy.weapons.indexOf(target) });
+    if (!target.droneHull) {
+      target.charge = 0;
+      target.cooldownSteps = steps(target.launch!.seconds);
+      // Guns aimed here, this volley's later shots included, take the next live drone, or the hull (T255).
+      const next = enemy.weapons.find(w => w.droneHull);
+      for (const gun of state.weapons) {
+        if ((gun.enemyIndex ?? 0) === volley.enemyIndex && gun.droneIndex !== undefined && enemy.weapons[gun.droneIndex] === target) {
+          if (next) gun.droneIndex = enemy.weapons.indexOf(next);
+          else {
+            delete gun.targetDrone;
+            delete gun.droneIndex;
+          }
+        }
+      }
+    }
+    return;
+  }
+  if (roll(state, enemy.evasion ?? 0)) {
+    events.push({ ...event, damage, missed: true });
+    return;
+  }
+  const up = enemyScreen(enemy);
+  const shielded = up > 0;
+  const breaker = trait?.kind === "breaker" ? trait : undefined;
+  const screen = { points: up };
+  const traits = { ...weapon, overheat: volley.overheat, breaker: breaker !== undefined };
+  const taken = hit(state, enemy, [screen], enemy.plating ?? 0, damage, traits);
+  if (state.gel && weapon.overheat && !screen.points && ++state.gel.hits % state.gel.every === 0) {
+    addHeat(enemy, state.gel.bonus);
+  }
+  if (state.focus && !weapon.ammoPerShot && !weapon.piercing && screen.points > 0) {
+    const stripped = Math.min(screen.points, state.focus);
+    screen.points -= stripped;
+    taken.absorbed += stripped;
+    taken.damage += stripped;
+  }
+  if (weapon.slow) affectModules(state, enemyModules(enemy), weapon.slow, "slowLeft");
+  if (weapon.stun) affectModules(state, enemyModules(enemy), weapon.stun, "stunLeft");
+  if (weapon.brownout) limitOutput(enemy.reactor, weapon.brownout);
+  enemy.shieldPoints -= up - screen.points;
+  if (breaker && shielded && screen.points === 0) enemy.shieldPause = steps(breaker.pauseSeconds);
+  events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
+  if (enemy.hull <= 0) {
+    if (weapon.grows) grow(weapon);
+    destroyed(state, enemy);
+  }
+}
+
+/** One more damage and one more second of cooldown, at the same draw of energy a second. */
+function grow(weapon: BattleWeapon): void {
+  const second = steps(1);
+  weapon.kills = (weapon.kills ?? 0) + 1;
+  weapon.damage++;
+  weapon.energyPerShot += weapon.energyPerShot / weapon.cooldownSteps * second;
+  weapon.cooldownSteps += second;
 }
 
 /** Compare sustained, fully powered damage. Seeded ties only consume randomness
@@ -1667,96 +1890,141 @@ function mend(state: BattleState, healer: EnemyState, amount: number, events: Ba
 
 function enemyFires(state: BattleState, enemy: EnemyState, events: BattleEvent[]): void {
   for (const weapon of enemy.weapons) {
-    if (weapon.stunLeft || weapon.charge + epsilon < weapon.cooldownSteps) continue;
-    weapon.charge = 0;
-    if (enemy.blackout?.weapon === weapon.name) {
-      delete enemy.dimmed;
-      if (enemy.turned) blackOut(state, enemy);
-    }
-    if (weapon.mends) {
-      mend(state, enemy, weapon.mends, events);
-      continue;
-    }
-    if (weapon.selfHeat) addHeat(enemy, weapon.selfHeat);
-    if (weapon.followUpSeconds && !weapon.following) {
-      weapon.following = true;
-      weapon.cooldownSteps = steps(weapon.followUpSeconds);
-    } else {
-      weapon.following = false;
-      weapon.cooldownSteps = steps(weapon.cooldownSeconds);
-      if (weapon.openingSeconds) {
-        enemy.opening = steps(weapon.openingSeconds) + 1;
-        enemy.shieldPoints = 0;
-        enemy.shieldCharge = 0;
-      }
-    }
-    if (state.decoy) {
-      delete state.decoy;
-      for (let shot = 0; shot < weapon.shots; shot++) {
-        events.push({ type: "shot", ...slot(state, enemy), by: "enemy", name: weapon.name, damage: weapon.damage, missed: true });
-      }
-      continue;
-    }
-    // Some volleys go for the escort instead. Nothing is rolled without one.
-    const ally = state.ally?.hull && roll(state, allyDraw) ? state.ally : undefined;
-    const target = ally ? undefined : droneTarget(state, weapon);
-    for (let shot = 0; shot < weapon.shots; shot++) {
-      const event = { type: "shot", ...slot(state, enemy), by: "enemy", name: weapon.name } as const;
-      if (ally) {
-        const damage = Math.min(ally.hull, Math.round(weapon.damage * (enemy.weakLeft ? 0.75 : 1)));
-        ally.hull -= damage;
-        events.push({ ...event, damage, ally: true });
-        continue;
-      }
-      if (target) {
-        const damage = Math.min(target.hull, Math.round(weapon.damage * (enemy.weakLeft ? 0.75 : 1)));
-        target.hull -= damage;
-        events.push({ ...event, damage, droneHit: true });
-        if (!target.hull) {
-          target.active = false;
-          target.charge = 0;
-          target.elapsed = 0;
-        }
-        continue;
-      }
-      if (state.chaff || roll(state, evasionOf(state))) {
-        if (state.chaff) state.chaff--;
-        chargeOnDodge(state);
-        events.push({ ...event, damage: weapon.damage, missed: true });
-        const feint = state.devices.find((drive) => drive.running && drive.feint)?.feint;
-        if (feint) state.feint = feint;
-        continue;
-      }
-      const guard = state.devices.find(({ running, drone }) =>
-        running && drone?.action.kind === "guard" && drone.elapsed >= steps(drone.action.seconds))?.drone;
-      if (guard) {
-        guard.elapsed = 0;
-        events.push({ ...event, damage: weapon.damage, absorbed: weapon.damage });
-        continue;
-      }
-      // One of the shields that can stop it takes it first, and any rest goes to another.
-      const working = state.shields.filter((shield) => !shield.stunLeft);
-      const up = shuffled(state, working.filter((shield) => shield.points > 0 && (!weapon.piercing || shield.hardened)));
-      const layers = [...up, ...working.filter((shield) => !up.includes(shield))];
-      const taken = hit(enemy, state, layers, state.plating ?? 0, weapon.damage, weapon);
-      if (taken.damage > taken.absorbed) state.damageTaken = (state.damageTaken ?? 0) + taken.damage - taken.absorbed;
-      events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
-      if (state.hull <= 0) {
-        state.outcome = "lost";
-        return;
-      }
-      const charging = powered(state).filter(m => "energyPerShot" in m || !!m.drone || m.escapeStepsLeft !== undefined);
-      if (weapon.slow) affectModules(state, charging, weapon.slow, "slowLeft");
-      // Stun also stops modules that only pay upkeep.
-      if (weapon.stun) affectModules(state, powered(state), weapon.stun, "stunLeft");
-      if (weapon.brownout) for (const reactor of state.reactors) limitOutput(reactor, weapon.brownout);
-      if (weapon.drain && taken.damage > taken.absorbed) {
-        for (const reactor of state.reactors) reactor.energy -= Math.min(reactor.energy, weapon.drain);
-      }
-      shieldsAnswer(state, enemy, taken.incoming, taken.stopped, events);
-      if (state.outcome || enemy.hull <= 0) return;
+    // A volley under way finishes before the gun can start another.
+    if (weapon.volley) enemyShot(state, enemy, weapon, events);
+    else startEnemyVolley(state, enemy, weapon, events);
+    if (state.outcome || enemy.hull <= 0) return;
+  }
+}
+
+function startEnemyVolley(state: BattleState, enemy: EnemyState, weapon: EnemyState["weapons"][number], events: BattleEvent[]): void {
+  if (weapon.stunLeft || weapon.charge + epsilon < weapon.cooldownSteps) return;
+  weapon.charge = 0;
+  if (enemy.blackout?.weapon === weapon.name) {
+    delete enemy.dimmed;
+    if (enemy.turned) blackOut(state, enemy);
+  }
+  if (weapon.mends) {
+    mend(state, enemy, weapon.mends, events);
+    return;
+  }
+  if (weapon.selfHeat) addHeat(enemy, weapon.selfHeat);
+  if (weapon.followUpSeconds && !weapon.following) {
+    weapon.following = true;
+    weapon.cooldownSteps = steps(weapon.followUpSeconds);
+  } else {
+    weapon.following = false;
+    weapon.cooldownSteps = steps(weapon.cooldownSeconds);
+    if (weapon.openingSeconds) {
+      enemy.opening = steps(weapon.openingSeconds) + 1;
+      enemy.shieldPoints = 0;
+      enemy.shieldCharge = 0;
     }
   }
+  if (state.decoy) {
+    delete state.decoy;
+    weapon.volley = { left: weapon.shots, decoy: true };
+  } else {
+    // Some volleys go for the escort instead. Nothing is rolled without one.
+    const ally = state.ally?.hull && roll(state, allyDraw) ? state.ally : undefined;
+    const drone = ally ? undefined : droneTarget(state, weapon);
+    const port = drone && state.devices.find(device => device.drone === drone);
+    weapon.volley = { left: weapon.shots, ...(ally && { ally: true as const }), ...(port && { drone: port.uid }) };
+  }
+  enemyShot(state, enemy, weapon, events);
+}
+
+function enemyShot(state: BattleState, enemy: EnemyState, weapon: EnemyState["weapons"][number], events: BattleEvent[]): void {
+  const volley = weapon.volley!;
+  if (volley.left <= 1) delete weapon.volley;
+  else weapon.volley = { ...volley, left: volley.left - 1 };
+  if (volley.left <= 0) return;
+  const ally = volley.ally ? state.ally : undefined;
+  const target = volley.drone === undefined ? undefined : state.devices.find(device => device.uid === volley.drone)?.drone;
+  // The rest of a volley at something already destroyed goes nowhere.
+  if ((ally && !ally.hull) || (volley.drone !== undefined && !target?.active)) {
+    delete weapon.volley;
+    return;
+  }
+  const nth = Math.max(0, weapon.shots - volley.left);
+  const event = { type: "shot", ...slot(state, enemy), by: "enemy", name: weapon.name, ...(nth && { nth }) } as const;
+  if (volley.decoy) {
+    events.push({ ...event, damage: weapon.damage, missed: true });
+    return;
+  }
+  if (ally) {
+    const damage = Math.min(ally.hull, Math.round(weapon.damage * (enemy.weakLeft ? 0.75 : 1)));
+    ally.hull -= damage;
+    events.push({ ...event, damage, ally: true });
+    return;
+  }
+  if (target) {
+    const damage = Math.min(target.hull, Math.round(weapon.damage * (enemy.weakLeft ? 0.75 : 1)));
+    target.hull -= damage;
+    events.push({ ...event, damage, droneHit: true });
+    if (!target.hull) {
+      target.active = false;
+      target.charge = 0;
+      target.elapsed = 0;
+    }
+    return;
+  }
+  if (state.chaff || roll(state, evasionOf(state))) {
+    if (state.chaff) state.chaff--;
+    chargeOnDodge(state);
+    events.push({ ...event, damage: weapon.damage, missed: true });
+    const feint = state.devices.find((drive) => drive.running && drive.feint)?.feint;
+    if (feint) state.feint = feint;
+    return;
+  }
+  const guard = state.devices.find(({ running, drone }) =>
+    running && drone?.action.kind === "guard" && drone.elapsed >= steps(drone.action.seconds))?.drone;
+  if (guard) {
+    guard.elapsed = 0;
+    events.push({ ...event, damage: weapon.damage, absorbed: weapon.damage });
+    return;
+  }
+  // One of the shields that can stop it takes it first, and any rest goes to another.
+  const working = state.shields.filter((shield) => !shield.stunLeft);
+  const up = shuffled(state, working.filter((shield) => shield.points > 0 && (!weapon.piercing || shield.hardened)));
+  // The upgrade's points are the last to go, and piercing shots skip them like any others.
+  const plates = state.reactive && { points: state.reactive.points };
+  const layers = [...up, ...(plates ? [plates as BattleShield] : []), ...working.filter((shield) => !up.includes(shield))];
+  const taken = hit(enemy, state, layers, state.plating ?? 0, weapon.damage, weapon);
+  if (plates) state.reactive!.points = plates.points;
+  let through = taken.damage - taken.absorbed;
+  if (state.pads && through > 0) {
+    const blocked = Math.min(state.pads.block, through);
+    delete state.pads;
+    state.padsSpent = true;
+    state.hull += blocked;
+    through -= blocked;
+    taken.damage -= blocked;
+  }
+  if (through > 0) {
+    state.damageTaken = (state.damageTaken ?? 0) + through;
+    const { reactive } = state;
+    if (reactive) reactive.points = Math.min(reactive.cap, reactive.points + reactive.gain);
+  }
+  events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
+  if (state.hull <= 0) {
+    state.outcome = "lost";
+    return;
+  }
+  if (state.counterclaim && through > 0) {
+    enemy.hull -= through;
+    events.push({ type: "shot", ...slot(state, enemy), by: "player", name: "Counterclaim", damage: through });
+    if (enemy.hull <= 0) destroyed(state, enemy);
+  }
+  const charging = powered(state).filter(m => "energyPerShot" in m || !!m.drone || m.escapeStepsLeft !== undefined);
+  if (weapon.slow) affectModules(state, charging, weapon.slow, "slowLeft");
+  // Stun also stops modules that only pay upkeep.
+  if (weapon.stun) affectModules(state, powered(state), weapon.stun, "stunLeft");
+  if (weapon.brownout) for (const reactor of state.reactors) limitOutput(reactor, weapon.brownout);
+  if (weapon.drain && taken.damage > taken.absorbed) {
+    for (const reactor of state.reactors) reactor.energy -= Math.min(reactor.energy, weapon.drain);
+  }
+  shieldsAnswer(state, enemy, taken.incoming, taken.stopped.filter(({ layer }) => layer !== plates), events);
 }
 
 function advanceShield(shield: BattleShield, fraction: number) {
@@ -1771,6 +2039,11 @@ function triggerFuse(shield: BattleShield) {
 }
 
 function chargeOnDodge(state: BattleState) {
+  if (state.dynamo) {
+    const room = (r: BattleReactor) => r.energyCap - r.energy;
+    const emptiest = state.reactors.reduce<BattleReactor | undefined>((best, r) => (!best || room(r) > room(best) ? r : best), undefined);
+    if (emptiest) emptiest.energy += Math.min(state.dynamo, room(emptiest));
+  }
   for (const shield of state.shields) {
     const link = shield.slipstream;
     if (!link || shield.stunLeft || shield.points >= shield.capacity || state.step < (shield.nextDodgeCharge ?? 0)) continue;
@@ -1823,7 +2096,7 @@ function roll(state: BattleState, chance: number): boolean {
   return missed;
 }
 
-function deviceDemand(state: BattleState, drive: BattleDevice): number {
+function deviceDemand(state: FlowState, drive: BattleDevice): number {
   if (drive.stunLeft || drive.allocation + epsilon < drive.upkeep) return 0;
   const drone = drive.drone;
   if (!drone) return drive.upkeep * stepSeconds;
@@ -1889,6 +2162,7 @@ function actDrones(state: BattleState, events: BattleEvent[]): void {
 
 function canEverFire(state: BattleState, weapon: BattleWeapon): boolean {
   if (volleyCost(state, weapon) > state.ammo) return false;
+  if (weapon.release && weapon.charge >= releaseMinimum - epsilon) return true;
   if (weapon.energyPerShot === 0 || weapon.freeRate) return true;
   const reactor = state.reactors.find((candidate) => candidate.uid === weapon.reactorUid);
   return reactor !== undefined && (reactor.energy > epsilon || reactor.fuelLeft > epsilon || state.fuel > 0);

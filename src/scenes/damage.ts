@@ -1,18 +1,20 @@
 import type { GameObjects } from "phaser";
 import { cellsOf, type Ship } from "../game/ship";
-import { generatedSprite } from "./art/generatedShip";
+import { playerSprite } from "./art/generatedShip";
+import { hullKey } from "./art/textures";
 import { noise } from "./art/scenery";
 
 /** Marks on a hull with nothing left. */
 const most = 16;
-const spots = new Map<number, { x: number; y: number }[]>();
+const spots = new Map<string, { x: number; y: number }[]>();
 
 /** Solid hull outside the deck, in an order the hull's seed fixes, so marks stay where they are. */
 function places(ship: Ship): { x: number; y: number }[] {
   const deck = ship.design.deck!;
-  let found = spots.get(deck.seed);
+  const key = hullKey(ship);
+  let found = spots.get(key);
   if (found) return found;
-  const { data, width } = generatedSprite(deck.seed);
+  const { data, width } = playerSprite(ship);
   const cells = cellsOf(ship.design.grid);
   const free = (x: number, y: number) => data[y * width + x] !== undefined && data[y * width + x] !== null &&
     !cells.some((c) => x >= deck.x + c.x * deck.pitch - 2 && x < deck.x + (c.x + 1) * deck.pitch + 2 &&
@@ -29,7 +31,7 @@ function places(ship: Ship): { x: number; y: number }[] {
     const spot = all.splice(Math.floor(random() * all.length), 1)[0]!;
     if (found.every((other) => Math.abs(other.x - spot.x) + Math.abs(other.y - spot.y) > 5)) found.push(spot);
   }
-  spots.set(deck.seed, found);
+  spots.set(key, found);
   return found;
 }
 

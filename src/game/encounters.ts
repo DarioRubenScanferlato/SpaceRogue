@@ -1,5 +1,5 @@
 import type { RunMap } from "./map";
-import { alreadyOwned, addItem, draw } from "./port";
+import { alreadyOwned, addItem, draw, usable } from "./port";
 import { Rng } from "./rng";
 import type { RunConfig, RunState } from "./run";
 import { baseModule, canUpgrade, cargoOverflow, maxHull, type Hold, type Item, type Module, type Ship } from "./ship";
@@ -44,6 +44,7 @@ export function eventTerms(config: RunConfig, state: RunState, ship: Ship, event
   const rng = new Rng(state.rngState ^ 0x210);
   const terms: EventTerms = {};
   const spare = config.port.items.filter((item) => !alreadyOwned(ship, item));
+  const offered = (pool: Module[]) => usable(draw(pool, 1, rng), pool, ship, config.port.maxUpgrades, rng.state)[0];
   if (kinds.has("passenger")) {
     const start = state.map[state.currentNodeId]!;
     const stops = Object.values(state.map).filter((node) => (node.kind === "shop" || node.kind === "rest")
@@ -51,10 +52,10 @@ export function eventTerms(config: RunConfig, state: RunState, ship: Ship, event
     if (stops.length) terms.destination = rng.pick([stops[0]!, ...stops.slice(1)]).id;
   }
   if (kinds.has("trade")) {
-    terms.module = draw(config.port.modules.filter(canUpgrade), 1, rng)[0];
-    terms.mods = draw(spare, 2, rng);
+    terms.module = offered(config.port.modules.filter(canUpgrade));
+    terms.mods = draw(spare.filter((item) => !item.rewardOnly), 2, rng);
   }
-  if (kinds.has("cutModule")) terms.wreck = draw(config.port.modules.filter((module) => !config.scarceModules?.includes(module.id)), 1, rng)[0];
+  if (kinds.has("cutModule")) terms.wreck = offered(config.port.modules.filter((module) => !config.scarceModules?.includes(module.id)));
   if (kinds.has("cabins")) terms.mods = draw(spare, 1, rng);
   if (kinds.has("rescue")) terms.rescue = rng.int(0, 999);
   if (kinds.has("cabins") || kinds.has("rescue")) {

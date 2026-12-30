@@ -15,6 +15,12 @@ git show <commit>:docs/tracker/tasks/T42-rest-stops.md                    # an o
 
 Edits are only on your machine until you commit them. Agents working in another checkout or in the cloud see what has been pushed.
 
+## Remove a documentation page
+
+Open [Docs](http://localhost:5180/#/docs) to review cleanup suggestions and pending requests (T259). Choose a hand-written design or content page, select **Request deletion** and confirm. The tracker records the path and file version in [deletions.md](deletions.md). The file stays available until an agent removes it. Choose **Undo request** on the page or in **Page cleanup** to cancel.
+
+Editing a pending page puts the request on hold. To request deletion of the new version, undo the old request and review the page again. Project files, indexes and generated catalogues have no deletion button.
+
 ## Pictures
 
 A task or a doc can show a picture: `![What it shows](../../design/pictures/sample.png)`, with the path from the file that links it. Keep pictures under `docs/`, as `png`, `jpg`, `gif` or `webp`. Click one to open it at full size. The page doesn't upload them.
@@ -65,9 +71,15 @@ The rules for agents are in [AGENTS.md](../../AGENTS.md#tracking-progress).
 
 Select a thumbnail to enlarge it. Press Escape or Close to return to the same entry. The wiki draws images from the game code when it loads. Reload after an art change. No export or gallery regeneration is needed. Entries without matching art keep their text and review controls.
 
+## Content approvals (T261)
+
+[Content approvals](http://localhost:5180/#/approvals) collects every hand-written entry without a verdict. Start with [Revised](http://localhost:5180/#/approvals/revised) to see changes and expand **Previous versions and feedback** to compare. Approve or Reject saves any typed comment and removes the card. Choose **Not reviewed** in the wiki to bring it back. Accepting a task in My queue leaves individual verdicts alone.
+
+Toggle any combination of **Uninteresting**, **Overpowered**, **Underpowered** and **Interesting but rework**. The wiki can filter by each flag. Notes, flags and ratings are shared between the queue, batch and catalogue. Agents [revise proposals](../content/README.md#revising-content) when they encounter actionable feedback in a task.
+
 ## Rating content
 
-Use Quality on each wiki card. A 1 suggests replacement, 2 needs rework, 3 is useful, 4 is strong and 5 stands out. Clear removes the score. Approvals and comments are independent. Filter for Unrated or Rated 1–2 and sort by score within a catalogue. Unrated entries come last when sorting by quality.
+Use Quality on each wiki card. A 1 suggests replacement, 2 needs rework, 3 is useful, 4 is strong and 5 stands out. Reject sets quality to 1 until the verdict changes. Undoing rejection restores the previous score if recorded. Otherwise use Clear to remove a score. A score never grants approval. Filter for Unrated or Rated 1–2 and sort by score within a catalogue. Unrated entries come last when sorting by quality.
 
 For each pass, compare alternatives serving a similar role. Note why the weakest choice loses, propose a replacement and compare both before rejecting one. Keep unusual builds represented. Revisit scores after playtesting. A low score alone never removes content.
 

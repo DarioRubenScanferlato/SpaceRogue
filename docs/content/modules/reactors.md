@@ -104,6 +104,7 @@ Three reactors are starting modules. The others are found or bought later. Every
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Burns ammo instead of fuel. Both cost the same and share cargo space, but kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
@@ -169,6 +170,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Rare
 - Cost: 34 credits
@@ -185,6 +187,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Unique
 - Cost: Reward only
@@ -201,7 +204,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Welding plant
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 3
 - Batch: 07

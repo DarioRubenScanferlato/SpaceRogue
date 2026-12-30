@@ -4,6 +4,7 @@ import { betaRun, defaultRun } from "../content/run";
 import { applyBattleAction, createBattle, stepBattle, type BattleState, type Enemy } from "./battle";
 import { applyAction, createRun } from "./run";
 import { buildShip, cargoUsed, type DronePort } from "./ship";
+import { stepVolleys } from "./volleys.testing";
 
 const hull = { id: "test", name: "Test", description: "", maxHull: 20, grid: Array<string>(5).fill("########") };
 const reactor = { ...betaRun.startingModules.reactors[0], energyPerSecond: 4, energyCap: 8, startingEnergy: 8 };
@@ -52,7 +53,7 @@ describe("drone ports", () => {
   it("blocks only the first hit and its heat in a volley", () => {
     const state = battle(1, port("guard"));
     Object.assign(state.enemy.weapons[0]!, { shots: 2, cooldownSteps: 107, overheat: 2 });
-    const result = after(state, 107);
+    const result = after(state, 108);
     expect(result.hull).toBe(19);
     expect(result.heat).toBe(2);
   });
@@ -119,7 +120,7 @@ describe("D40 and D50 targeting", () => {
   const gun = { ...betaRun.startingModules.weapons[0], damage: 6, shots: 2, cooldownSeconds: 100 };
   const fight = () => createBattle(buildShip(hull, [reactor, gun, gun]), support, 12, { fuel: 50, ammo: 0 });
 
-  it("aims one gun, absorbs a whole volley and launches exactly twice", () => {
+  it("aims one gun, sends the shot after the kill to the hull and launches exactly twice", () => {
     const start = fight();
     const uid = start.weapons[0]!.uid;
     const target = { type: "target", uid, aim: "drone" } as const;
@@ -132,14 +133,15 @@ describe("D40 and D50 targeting", () => {
     const volley = (s: BattleState) => {
       const w = s.weapons[0]!;
       w.charge = w.energyPerShot || w.cooldownSteps;
-      return stepBattle(s).state;
+      return stepVolleys(s).state;
     };
     const down = volley(aim);
-    expect(down.enemy.hull).toBe(start.enemy.hull);
+    expect(down.enemy.hull).toBe(start.enemy.hull - 6);
     expect(down.weapons[0]!.targetDrone).toBeFalsy();
     expect(down.enemy.weapons[1]!.droneHull).toBe(0);
-    expect(after(down, 39).enemy.weapons[1]!.droneHull).toBe(0);
-    const again = after(down, 40);
+    // The wait for a new drone began with the first shot, a step before the volley ended.
+    expect(after(down, 38).enemy.weapons[1]!.droneHull).toBe(0);
+    const again = after(down, 39);
     expect(again.enemy.weapons[1]).toMatchObject({ droneHull: 2, units: 0 });
     const empty = after(volley(applyBattleAction(again, target)), 80);
     expect(empty.enemy.weapons[1]).toMatchObject({ droneHull: 0, units: 0, charge: 0 });
@@ -229,15 +231,15 @@ describe("beta drone fleet", () => {
     expect(after(state, 600).outcome).toBe("lost");
   });
 
-  it("locks a volley to the chosen tow drone and reverts only that weapon to hull", () => {
+  it("moves a volley from a dead tow drone to the next one", () => {
     const gun = { ...betaRun.startingModules.weapons[0], damage: 10, shots: 2, energyPerShot: 0, cooldownSeconds: 2 };
     const state = createBattle(buildShip(hull, [reactor, gun, gun]), tender, 1, kit);
     const target = { type: "target", uid: state.weapons[0]!.uid, aim: "drone", droneIndex: 1 } as const;
     expect(() => applyBattleAction(state, { ...target, droneIndex: 2 })).toThrow(/flight/);
     const aimed = applyBattleAction(state, target);
     aimed.weapons[0]!.charge = 20;
-    const hit = after(aimed, 1);
-    expect(hit.enemy.weapons.map(w => w.droneHull)).toEqual([2, 0, 0]);
+    const hit = after(aimed, 2);
+    expect(hit.enemy.weapons.map(w => w.droneHull)).toEqual([0, 0, 0]);
     expect(hit.enemy.hull).toBe(26);
     expect(hit.weapons[0]!.targetDrone).toBeFalsy();
     expect(after(hit, 100).outcome).toBe("won");
@@ -245,7 +247,7 @@ describe("beta drone fleet", () => {
 
   it("uses act-specific rating bands and rolls only approved later ports on victory", () => {
     expect([betaRun, ...betaRun.laterActs!].map(a => [a.fightRatings.at(-1), a.eliteRating, a.boss.challenge]))
-      .toEqual([[2, 3, 4], [5, 6, 7], [8, 9, 10]]);
+      .toEqual([[2, 3, 4], [6, 7, 7], [9, 10, 10]]);
     const base = createRun(betaRun, 2);
     const ship = buildShip(hull, [reactor, betaRun.startingModules.cargoBays[0]]);
     const ids = new Set<string>();

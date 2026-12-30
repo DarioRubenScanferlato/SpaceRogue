@@ -43,7 +43,7 @@ export function illustrateWiki(root: HTMLElement) {
   const selector = path.endsWith("/starting-modules.md") ? "tbody td:first-child" : "article > h2";
   for (const target of page.querySelectorAll<HTMLElement>(`[data-illustration], ${selector}`)) {
     const name = target.dataset.illustration ?? target.textContent.trim();
-    const draw = drawingFor(path, name);
+    const draw = drawingFor(target.dataset.source ?? path, name);
     if (!draw) continue;
     const button = document.createElement("button");
     button.className = "art-thumb";

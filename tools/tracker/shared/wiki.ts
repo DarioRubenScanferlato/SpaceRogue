@@ -9,6 +9,9 @@ export const picturePath = /^docs\/(?:[\w-]+\/)*[\w-]+\.(png|jpg|gif|webp)$/;
 export const reviews = ["Approved", "Rejected"] as const;
 export type Review = (typeof reviews)[number];
 
+export const flags = ["Uninteresting", "Overpowered", "Underpowered", "Interesting but rework"] as const;
+export type Flag = (typeof flags)[number];
+
 export interface Entry {
   name: string;
   slug: string;
@@ -16,6 +19,9 @@ export interface Entry {
   status: string;
   review: Review | undefined;
   rating?: number;
+  flags: Flag[];
+  history: string;
+  revision: number;
   batch?: string;
   comment: string;
   type: string;
@@ -79,10 +85,21 @@ function commentSpan(lines: readonly string[]): [number, number] | undefined {
   return [start, end];
 }
 
+function flagsOf(own: string[]): Flag[] {
+  const selected = field(own, "Flags").split(",").map(value => value.trim());
+  return flags.filter(flag => selected.includes(flag));
+}
+
+function historyStart(lines: string[]): number {
+  const index = lines.findIndex(line => line.startsWith("#### Before revision "));
+  return index < 0 ? lines.length : index;
+}
+
 export function parseEntries(markdown: string): Entry[] {
   const lines = markdown.split("\n");
   return spans(lines).flatMap(({ name, section, start, end }) => {
     const own = lines.slice(start + 1, end);
+    const history = own.splice(historyStart(own)).join("\n").trim();
     const status = field(own, "Status");
     if (!status) return [];
     const span = commentSpan(own);
@@ -98,7 +115,7 @@ export function parseEntries(markdown: string): Entry[] {
     const batch = field(own, "Batch");
     const body = own
       .filter((_, index) => !(span && index >= span[0] && index < span[1]))
-      .filter((line) => !/^- (Status|Review|Rating):/.test(line))
+      .filter((line) => !/^- (Status|Review|Rating|Prior rating|Flags):/.test(line))
       .join("\n")
       .trim();
     return [
@@ -108,7 +125,10 @@ export function parseEntries(markdown: string): Entry[] {
         section,
         status,
         batch: /^\d+$/.test(batch) ? batch : undefined,
-        rating: /^[1-5]$/.test(rating) ? Number(rating) : undefined,
+        flags: flagsOf(own),
+        history,
+        revision: history.match(/^#### Before revision /gm)?.length ?? 0,
+        rating: review === "Rejected" ? 1 : /^[1-5]$/.test(rating) ? Number(rating) : undefined,
         review: reviews.find((candidate) => candidate === review),
         comment: comment === noComment ? "" : comment,
         type: field(own, "Type"),
@@ -125,15 +145,36 @@ function editEntry(markdown: string, name: string, edit: (own: string[]) => stri
   const lines = markdown.split("\n");
   const span = spans(lines).find((candidate) => candidate.name === name);
   if (!span) throw new Error(`No entry called ${name}`);
-  lines.splice(span.start, span.end - span.start, ...edit(lines.slice(span.start, span.end)));
+  const own = lines.slice(span.start, span.end);
+  const history = own.splice(historyStart(own));
+  lines.splice(span.start, span.end - span.start, ...edit(own), ...history);
   return lines.join("\n");
+}
+
+/** Takes an entry out, leaving the file as it was before the entry was appended. */
+export function removeEntry(markdown: string, name: string): string {
+  const lines = markdown.split("\n");
+  const span = spans(lines).find((candidate) => candidate.name === name);
+  if (!span) return markdown;
+  lines.splice(span.start, span.end - span.start);
+  return `${lines.join("\n").trimEnd()}\n`;
 }
 
 export function setReview(markdown: string, name: string, review: Review | undefined): string {
   return editEntry(markdown, name, (own) => {
-    const kept = own.filter((line) => !line.startsWith("- Review:"));
+    const rejected = field(own, "Review") === "Rejected";
+    const kept = own.filter(line => !line.startsWith("- Review:"));
     const status = kept.findIndex((line) => line.startsWith("- Status:"));
     if (status < 0) throw new Error(`${name} has no status`);
+    if (review === "Rejected" || rejected) {
+      const prior = field(own, "Prior rating") || (rejected && field(own, "Rating") === "1" ? "" : field(own, "Rating"));
+      const rest = kept.filter(line => !/^- (Rating|Prior rating):/.test(line));
+      const fields = review ? [`- Review: ${review}`] : [];
+      if (review === "Rejected") fields.push("- Rating: 1");
+      if (prior) fields.push(`- ${review === "Rejected" ? "Prior rating" : "Rating"}: ${prior}`);
+      rest.splice(status + 1, 0, ...fields);
+      return rest;
+    }
     if (review) kept.splice(status + 1, 0, `- Review: ${review}`);
     return kept;
   });
@@ -144,6 +185,7 @@ export function setRating(markdown: string, name: string, rating?: number): stri
     throw new Error("Choose a rating from 1 to 5");
   }
   return editEntry(markdown, name, own => {
+    if (field(own, "Review") === "Rejected" && rating !== 1) throw new Error("Rejected entries score 1");
     const kept = own.filter(line => !line.startsWith("- Rating:"));
     const status = kept.findIndex(line => line.startsWith("- Status:"));
     if (status < 0) throw new Error(`${name} has no status`);
@@ -166,4 +208,42 @@ export function setComment(markdown: string, name: string, comment: string): str
     }
     return own;
   });
+}
+
+export function setFlag(markdown: string, name: string, flag: Flag, selected: boolean): string {
+  return editEntry(markdown, name, own => {
+    const current = flagsOf(own);
+    const next = flags.filter(value => value === flag ? selected : current.includes(value));
+    const kept = own.filter(line => !line.startsWith("- Flags:"));
+    const at = kept.findLastIndex(line => /^- (Status|Review|Rating|Prior rating):/.test(line));
+    if (at < 0) throw new Error(`${name} has no status`);
+    if (next.length) kept.splice(at + 1, 0, `- Flags: ${next.join(", ")}`);
+    return kept;
+  });
+}
+
+/** Keep previous versions quoted so they can never be mistaken for live fields. */
+export function reviseEntry(markdown: string, name: string, body: string, task: string): string {
+  const entry = parseEntries(markdown).find(candidate => candidate.name === name);
+  if (!entry || !body.trim() || body.trim() === entry.body) throw new Error("Supply a changed proposal");
+  if (/^(?:#{1,4} |- (Status|Review|Rating|Prior rating|Flags):|> \*\*Owner comment:)/m.test(body)) {
+    throw new Error("Supply only proposal fields");
+  }
+  return editEntry(markdown, name, own => {
+    const before = own.slice(1).join("\n").trim().split("\n").map(line => line ? "> " + line : ">");
+    return [own[0]!, "", `- Status: ${entry.status}`, body.trim(), "", `${commentStart} ${noComment}`, "",
+      `#### Before revision ${task}`, "", ...before, "", ...(entry.history ? [""] : [])];
+  });
+}
+
+/** Also enforce the rejection score when saving a catalogue in the text editor. */
+export function scoreRejections(markdown: string): string {
+  const lines = markdown.split("\n");
+  for (const { name, start, end } of spans(lines)) {
+    const own = lines.slice(start + 1, end);
+    if (field(own, "Status") && field(own, "Review") === "Rejected" && field(own, "Rating") !== "1") {
+      markdown = setReview(markdown, name, "Rejected");
+    }
+  }
+  return markdown;
 }

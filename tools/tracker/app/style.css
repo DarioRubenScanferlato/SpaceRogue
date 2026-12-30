@@ -72,6 +72,7 @@ aside .rows li > a:first-child { flex-basis: 150px; }
 .browser { grid-template-columns: 220px minmax(0, 1fr); }
 .side a { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-radius: 6px; color: var(--ink); overflow-wrap: anywhere; }
 .side a.current { background: var(--surface); font-weight: 600; }
+@media (max-width: 800px) { .docs .side { max-height: 24vh; overflow-y: auto; } .docs .rows { overflow-wrap: anywhere; } }
 @media (max-width: 800px) { .split, .browser { grid-template-columns: minmax(0, 1fr); } main { padding: 12px 16px 64px; } header { position: static; padding: 10px 16px; } }
 .markdown { max-width: 80ch; overflow-wrap: break-word; }
 .markdown pre, .markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
@@ -129,3 +130,13 @@ aside .rows li > a:first-child { flex-basis: 150px; }
 #ship-lab tbody small { color: var(--accent); text-transform: uppercase; }
 .ship-pair.growth { grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); }
 .growth canvas { max-width: 290px; }
+
+.approvals nav a, .flags button { border-radius: 20px; font-size: 13px; padding: 4px 10px; }
+.approvals nav a[aria-current] { color: var(--surface); background: var(--accent); }
+.approvals .card { max-width: none; }
+.approvals .card:has(.yours) { border-left-color: var(--review); }
+.approvals h3 a { font-size: 13px; font-weight: 400; }
+.verdicts { margin: 12px 0 0; }
+.verdicts [data-review="Approved"]:not(.chosen) { border-color: var(--done); }
+.verdicts [data-review="Rejected"]:not(.chosen) { border-color: var(--blocked); }
+@media (max-width: 600px) { .card form[data-form="comment"] { flex-wrap: wrap; } }

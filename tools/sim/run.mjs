@@ -5,7 +5,16 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 try {
   const { report } = await server.ssrLoadModule("/tools/sim/report.ts");
   const { runReport, routeReport } = await server.ssrLoadModule("/tools/sim/runs.ts");
-  if (process.argv.includes("--upgrade-runs")) {
+  if (process.argv.includes("--perks")) {
+    const { perkReport } = await server.ssrLoadModule("/tools/sim/perks.ts");
+    console.log(perkReport());
+  } else if (process.argv.includes("--plasma")) {
+    const { plasmaReport } = await server.ssrLoadModule("/tools/sim/plasma.ts");
+    console.log(plasmaReport());
+  } else if (process.argv.includes("--difficulty")) {
+    const { difficultyReport } = await server.ssrLoadModule("/tools/sim/difficulty.ts");
+    console.log(difficultyReport());
+  } else if (process.argv.includes("--upgrade-runs")) {
     const { upgradeRunReport } = await server.ssrLoadModule("/tools/sim/upgradeRuns.ts");
     console.log(upgradeRunReport());
   } else if (process.argv.includes("--escort")) {

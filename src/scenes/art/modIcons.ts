@@ -3,17 +3,17 @@ import { PALETTES } from "./shipPalettes";
 
 // Each schematic gives the silhouette of a part in the ship generator's alloys.
 // Light comes from the upper left. Copper contacts and lit cores sit above the casing.
-export function modIcon(alloy: string, rows: string[]): () => Pixels {
+export function modIcon(alloy: string, rows: string[], size = 32): () => Pixels {
   const palette = PALETTES.find(p => p.id === alloy)!.c;
   return () => {
-    const c = canvas(32, 32);
-    const left = 16 - rows[0]!.length;
-    const top = 16 - rows.length;
+    const c = canvas(size, size);
+    const left = size / 2 - rows[0]!.length;
+    const top = size / 2 - rows.length;
     rows.forEach((line, j) => [...line].forEach((key, i) => {
       if (key === ".") return;
       const x = left + 2 * i, y = top + 2 * j;
       for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
-        if (!c.data[(y + dy) * 32 + x + dx]) set(c, x + dx, y + dy, palette.outline.slice(1));
+        if (!c.data[(y + dy) * size + x + dx]) set(c, x + dx, y + dy, palette.outline.slice(1));
       }
       const [bright, face, shade] = key === "+" ? [palette.glowHi, palette.glow, palette.glass]
         : key === "*" ? [palette.light, palette.trim, palette.accent]
@@ -95,6 +95,18 @@ export const economyIcons = {
   "salvage-clamps": modIcon("copper", [
     "###....###", "##......##", "#*......*#", "#*......*#", ".#*....*#.",
     "..#*..*#..", "...#++#...", "...####...", "..######..", "..#----#..",
+  ]),
+  "evasion-dynamo": modIcon("glacial", [
+    "....####....", "..##----##..", ".#---++---#.", ".#--++----#.", "#--++++++--#",
+    "#-----++---#", "#----++----#", ".#--++----#.", ".#--------#.", "..##----##..", "*...####...*", ".**......**.",
+  ]),
+  counterclaim: modIcon("molten", [
+    "..########..", "..#------#..", "**#-++++-#..", ".**-+--+-#..", "..**-++-+#..",
+    "..#**--+-#..", "..#-**---#..", "..#--**--#..", "...#--**#...", "....#--**...", ".....##..**.",
+  ]),
+  "crash-pads": modIcon("copper", [
+    ".####..####.", "#++++##++++#", "#+--+##+--+#", "#++++##++++#", ".####..####.",
+    "............", ".####..####.", "#++++##++++#", "#+--+##+--+#", "#++++##++++#", ".####..####.",
   ]),
 };
 

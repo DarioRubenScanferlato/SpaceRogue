@@ -104,7 +104,25 @@ export const portWeapons: readonly Weapon[] = [
   },
 ];
 
+/** Beta only. Plasma guns are released by hand (D58). Stats are those of a full store. */
+export const plasmaSpark: Weapon = {
+  type: "weapon", id: "plasma-spark", name: "Plasma spark", price: 10, shape: ["##"],
+  damage: 4, shots: 1, cooldownSeconds: 4, energyPerShot: 10, ammoPerShot: 0, release: "damage",
+};
+
 export const betaWeapons: readonly Weapon[] = [
+  {
+    type: "weapon", id: "plasma-lance", name: "Plasma lance", price: 28, shape: ["###"],
+    damage: 10, shots: 1, cooldownSeconds: 8, energyPerShot: 16, ammoPerShot: 0, release: "damage",
+  },
+  {
+    type: "weapon", id: "plasma-scatter", name: "Plasma scatter", price: 26, shape: ["##", ".#"],
+    damage: 2, shots: 4, cooldownSeconds: 6, energyPerShot: 16, ammoPerShot: 0, release: "shots",
+  },
+  {
+    type: "weapon", id: "plasma-scorcher", name: "Plasma scorcher", price: 26, shape: ["#.", "##"],
+    damage: 4, shots: 1, overheat: 2, cooldownSeconds: 6, energyPerShot: 12, ammoPerShot: 0, release: "damage",
+  },
   {
     type: "weapon", id: "tar-launcher", name: "Tar launcher", price: 24, shape: ["###"],
     damage: 2, shots: 1, cooldownSeconds: 4, energyPerShot: 0, ammoPerShot: 1,
@@ -125,4 +143,14 @@ export const betaWeapons: readonly Weapon[] = [
     damage: 1, shots: 1, cooldownSeconds: 3, energyPerShot: 6, ammoPerShot: 0,
     vulnerableSeconds: 6,
   },
+  { type: "weapon", id: "backdraft", name: "Backdraft", price: 38, shape: ["###"],
+    damage: 6, shots: 1, cooldownSeconds: 5, energyPerShot: 10, ammoPerShot: 0, exhaust: 4 },
+  { type: "weapon", id: "last-gun", name: "Last gun", price: 52, shape: ["##", "##"],
+    damage: 8, shots: 1, cooldownSeconds: 6, energyPerShot: 15, ammoPerShot: 0, loneFactor: 2 },
 ];
+
+/** A starting bonus only. Its kills make it heavier and slower for the rest of the run. */
+export const heirloomGun: Weapon = {
+  type: "weapon", id: "heirloom-gun", name: "Heirloom gun", price: 12, shape: ["#"],
+  damage: 1, shots: 1, cooldownSeconds: 5, energyPerShot: 2.5, ammoPerShot: 0, grows: true,
+};

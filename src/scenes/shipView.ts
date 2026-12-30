@@ -4,9 +4,7 @@ import type { Enemy } from "../game/battle";
 import { baseModule, cellsOf, coveredCells, type InstalledModule, maxHull, type Ship } from "../game/ship";
 import { paintDamage } from "./damage";
 import { panelSize } from "./art/installedModule";
-import { cellPixels } from "./art/modules";
-import { hullMargin } from "./art/ships";
-import { enemyTexture, fittedTexture, hullTexture, moduleTexture } from "./art/textures";
+import { enemyTexture, fittedTexture, hullTexture } from "./art/textures";
 import { addText } from "./ui";
 import { colors } from "./theme";
 
@@ -25,19 +23,15 @@ export function drawGrid(
   /** Text to put on a module, by uid. */
   tags?: ReadonlyMap<number, string>,
 ) {
-  const scale = cell / cellPixels;
-  const picture = (x: number, y: number, key: string) => scene.add.image(x, y, key).setOrigin(0).setScale(scale);
-  const deck = ship.design.deck;
-  if (deck) {
-    const zoom = cell / deck.pitch;
-    scene.add.image(left - deck.x * zoom, top - deck.y * zoom, hullTexture(scene, ship.design)).setOrigin(0).setScale(zoom);
-    const slots = scene.add.graphics();
-    for (const at of cellsOf(ship.design.grid)) {
-      const x = left + at.x * cell, y = top + at.y * cell;
-      slots.fillStyle(0x0a1525, 0.92).fillRect(x, y, cell, cell);
-      slots.lineStyle(1, 0x64879a).strokeRect(x + 1, y + 1, cell - 2, cell - 2);
-    }
-  } else picture(left - hullMargin.left * scale, top - hullMargin.top * scale, hullTexture(scene, ship.design));
+  const deck = ship.design.deck!;
+  const zoom = cell / deck.pitch;
+  scene.add.image(left - deck.x * zoom, top - deck.y * zoom, hullTexture(scene, ship)).setOrigin(0).setScale(zoom);
+  const slots = scene.add.graphics();
+  for (const at of cellsOf(ship.design.grid)) {
+    const x = left + at.x * cell, y = top + at.y * cell;
+    slots.fillStyle(0x0a1525, 0.92).fillRect(x, y, cell, cell);
+    slots.lineStyle(1, 0x64879a).strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+  }
   const damage = scene.add.graphics();
   paintDamage(damage, ship, left, top, cell, 1 - ship.hull / maxHull(ship));
 
@@ -45,10 +39,8 @@ export function drawGrid(
     const covered = coveredCells(installed);
     const x = Math.min(...covered.map((at) => at.x));
     const y = Math.min(...covered.map((at) => at.y));
-    if (deck) {
-      scene.add.image(left + x * cell, top + y * cell, fittedTexture(scene, baseModule(installed), installed.rotation, deck.seed))
-        .setOrigin(0).setScale(cell / panelSize);
-    } else picture(left + x * cell, top + y * cell, moduleTexture(scene, installed.module, installed.rotation));
+    scene.add.image(left + x * cell, top + y * cell, fittedTexture(scene, baseModule(installed), installed.rotation, deck.seed))
+      .setOrigin(0).setScale(cell / panelSize);
   }
   if (ship.installed.some(m => m.module.type === "booster")) {
     const contacts = scene.add.graphics();

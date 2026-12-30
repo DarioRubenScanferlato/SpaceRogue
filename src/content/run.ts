@@ -2,9 +2,11 @@ import type { ActConfig, RunConfig } from "../game/run";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, escortEvent, events, lastingEvents } from "./events";
-import { betaWeapons } from "./modules/weapons";
-import { overdriveCore } from "./modules/reactors";
+import { courierEvents, escortEvent, events, lastingEvents, recutEvent } from "./events";
+import { betaWeapons, heirloomGun, plasmaSpark } from "./modules/weapons";
+import { feedHopper } from "./modules/cargoBays";
+import { perks } from "./perks";
+import { overdriveCore, weldingPlant } from "./modules/reactors";
 import { betaShields, flywheelBarrier } from "./modules/shields";
 import { betaUtilities } from "./modules/utilities";
 import { escapeBurner } from "./modules/thrusters";
@@ -34,24 +36,42 @@ export const defaultRun: RunConfig = {
 };
 
 const betaLayers = 15; // The sixteenth jump is the station.
-const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent]);
+const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent]);
 
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
   "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
-  "slipstream-coil", "overdrive-core", "flywheel-barrier"];
+  "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper"];
+
+// D37: ordinary enemies of each later act in thirds, weakest first. Ranked by `npm run sim -- --ratings`:
+// enemy wins, then hull taken from the fleets entering that act.
+const laterBands: Record<2 | 3, readonly (readonly string[])[]> = {
+  2: [["scrap-skiff", "cinder-moth", "ore-crawler"], ["static-wisp", "bastion-picket"],
+    ["lancer-interceptor", "corsair-cutter", "corsair-support"]],
+  3: [["scrap-skiff", "cinder-moth"], ["ore-crawler", "static-wisp", "bastion-picket"],
+    ["corsair-cutter", "lancer-interceptor"]],
+};
 
 // T81: each later act has its own station boss. Ordinary enemies are the Act 1 templates, made harder.
 // Keep the full enemy lookup for event ambushes, but retire low ratings from the map.
 function laterAct(act: 2 | 3): ActConfig {
   const offset = (act - 1) * 3;
+  const lowest = offset + 1;
+  // Elites are rated one above the act's hardest ordinary band.
+  const eliteRating = lowest + 3;
+  const rate = (id: string) => {
+    const band = laterBands[act].findIndex(ids => ids.includes(id));
+    if (band < 0) throw new Error(`No Act ${act} rating band for ${id}`);
+    return lowest + band;
+  };
   const scale = act === 2 ? 1.25 : 1.5;
   // Act 3 guns also reload faster: hull alone left them no deadlier than Act 1's (T81).
   const tempo = act === 2 ? 1 : 0.85;
   const [first, ...others] = enemies;
   const strengthen = (enemy: typeof first) => ({
     ...enemy,
-    challenge: enemy.challenge + offset,
+    // Only the elites are rated 3 in the Act 1 templates.
+    challenge: enemy.challenge === defaultRun.eliteRating ? eliteRating : rate(enemy.id),
     hull: Math.ceil(enemy.hull * scale),
     weapons: enemy.weapons.map(gun => ({ ...gun, cooldownSeconds: Math.round(gun.cooldownSeconds * tempo * 10) / 10 })),
     rewards: { ...enemy.rewards, credits: Math.ceil(enemy.rewards.credits * scale) },
@@ -61,7 +81,7 @@ function laterAct(act: 2 | 3): ActConfig {
     const corsair = roster.find(enemy => enemy.id === "corsair-cutter")!;
     roster.push({
       id: "corsair-support", name: "Corsair support frigate",
-      challenge: corsair.challenge, hull: corsair.hull, drawing: corsair.drawing, rewards: corsair.rewards,
+      challenge: rate("corsair-support"), hull: corsair.hull, drawing: corsair.drawing, rewards: corsair.rewards,
       note: "Select a weapon, then the drone or hull. Two drone launches available.",
       weapons: [
         { name: "Light gun", damage: 1, shots: 1, cooldownSeconds: 5 },
@@ -74,8 +94,9 @@ function laterAct(act: 2 | 3): ActConfig {
   return {
     enemies: [strengthen(first), ...roster],
     events: [pool[0], ...pool.slice(1)],
-    eliteRating: 3 + offset,
-    fightRatings: Array.from({ length: betaLayers }, () => 2 + offset),
+    eliteRating,
+    // A third of the ordinary jumps to each band.
+    fightRatings: Array.from({ length: betaLayers }, (_, i) => lowest + Math.floor(i * 3 / betaLayers)),
     boss: act === 2 ? bellBuoy : nightShift,
   };
 }
@@ -83,6 +104,7 @@ function laterAct(act: 2 | 3): ActConfig {
 export const betaRun: RunConfig = {
   laterActs: [laterAct(2), laterAct(3)],
   ...defaultRun,
+  startingModules: { ...startingModules, plasma: plasmaSpark },
   enemies: [scrapperTender, ...enemies],
   boss: { ...dreadnought, challenge: 4 },
   fightRatings: Array.from({ length: betaLayers }, (_, i) => i < Math.floor(betaLayers / 2) ? 1 : 2),
@@ -101,7 +123,9 @@ export const betaRun: RunConfig = {
     ...port,
     consumables,
     items: betaItems,
-    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier],
+    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper],
+    bonus: { ...port.bonus, special: { chance: 0.6, heirloom: heirloomGun } },
+    perks,
     prices: { ...port.prices, droneUnits: 6, repair: 3 },
   },
 };

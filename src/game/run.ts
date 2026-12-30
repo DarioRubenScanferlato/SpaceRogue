@@ -4,6 +4,10 @@ import type { Escort } from "./ally";
 import { salvageMods, recycleNow } from "./salvage";
 import {
   applyBattleAction,
+  checkAllocation,
+  openingSystems,
+  powered,
+  spareRate,
   opponents,
   useConsumable,
   stepBattle,
@@ -12,10 +16,11 @@ import {
   type BattleEvent,
   type BattleState,
   type Enemy,
+  type PowerSettings,
 } from "./battle";
-import { applyEventAction, startBattle, type EventAction, type EventStage, type GameEvent, type Prize } from "./event";
+import { applyEventAction, battleSeed, startBattle, type EventAction, type EventStage, type GameEvent, type Prize } from "./event";
 import { generateMap, paceEncounters, restDue, type MapConfig, type MapNode, type RunMap } from "./map";
-import { alreadyOwned, addItem, claimModule, upgradeTargets, applyPortAction, changeGoods, deliverCrates, dock, dockAfterBoss, draw, dumpCargo, openShop, stockShop, type Shop, removeItem, removePacked, type Bounty, type PortAction, type PortConfig, type PortStage } from "./port";
+import { alreadyOwned, addItem, cannotImprove, claimModule, offerable, upgradeTargets, applyPortAction, changeGoods, deliverCrates, dock, dockAfterBoss, draw, dumpCargo, openShop, stockShop, type Shop, removeItem, removePacked, type Bounty, type PortAction, type PortConfig, type PortStage } from "./port";
 import { Rejected } from "./rejected";
 import { applyRestAction, type RestAction, type RestConfig, type RestStage } from "./rest";
 import { generateStarter, reserveCells } from "./starters";
@@ -46,6 +51,8 @@ export interface StartingModules {
   reactors: NonEmpty<Reactor>;
   weapons: NonEmpty<Weapon>;
   cargoBays: NonEmpty<CargoBay>;
+  /** A hand-released starter. It takes an ordinary gun's place on some offers (D58). */
+  plasma?: Weapon;
 }
 
 export type ActConfig = Pick<RunConfig, "enemies" | "events" | "boss" | "fightRatings" | "eliteRating">;
@@ -110,7 +117,11 @@ export interface RunState {
   completedFights?: { won: number; damage: number };
   jumpsSinceShop?: number;
   ammoVolleys?: number;
+  /** Credits gained that haven't made up a whole point of repair yet. */
+  repairCredit?: number;
   recycleDamage?: number;
+  /** The player's last energy setting for each module, used to open the next fight. */
+  power?: PowerSettings;
   seed: number;
   rngState: number;
   map: RunMap;
@@ -136,6 +147,7 @@ export interface RunState {
 export type RunAction =
   | { type: "pickShip"; designId: string }
   | { type: "travel"; to: string }
+  | { type: "planPower"; uid: number; energyPerSecond: number }
   | { type: "fightStation" }
   | { type: "payStation"; weapons?: number[] }
   | PortAction
@@ -152,17 +164,22 @@ export function createRun(config: RunConfig, seed: number): RunState {
   const map = generateMap(config.map, rng);
   const start = Object.values(map).find((node) => node.kind === "start");
   if (!start) throw new Error("The map has no start node");
-  const { reactors, weapons, cargoBays } = config.startingModules;
+  const { reactors, weapons, cargoBays, plasma } = config.startingModules;
   const targets = draw([rng.int(14, 16), rng.int(17, 20), rng.int(21, 24)], 3, rng);
   const offers: Ship[] = [];
+  // Its own generator, so each seed keeps its ships. A starting gun is one row, so the shorter Spark fits.
+  const swap = new Rng(seed ^ 0x245);
   for (const target of targets) {
     const modules = [rng.pick(reactors), rng.pick(weapons), rng.pick(cargoBays)];
-    const ship = generateStarter(rng, modules, target, offers);
+    let ship = generateStarter(rng, modules, target, offers);
+    if (plasma && swap.next() < 1 / (weapons.length + 1)) {
+      ship = { ...ship, installed: ship.installed.map(m => m.module.type === "weapon" ? { ...m, module: plasma } : m) };
+    }
     offers.push(config.reservedDecks ? reserveCells(ship) : ship);
   }
   populateMap(config, config.map, map, rng);
   // A generator of their own, so everything else a seed decides is the same with or without them.
-  const ships = config.starterItems ? addStarterItems(offers, config.port.items, config.startingFuel, new Rng(rng.state ^ 0x5eed)) : offers;
+  const ships = config.starterItems ? addStarterItems(offers, config.port.items.filter(item => !item.rewardOnly), config.startingFuel, new Rng(rng.state ^ 0x5eed)) : offers;
   return {
     act: 1,
     seed,
@@ -267,8 +284,35 @@ function drawEnemy(config: ActConfig, node: MapNode, rng: Rng): Enemy {
   return rng.pick([first, ...rest]);
 }
 
+/** Preview the next battle seed without advancing the run or inventing an enemy. */
+export function openingPower(config: RunConfig, state: RunState) {
+  const { stage } = state;
+  if (stage.name === "pickShip" || stage.name === "victory" || (stage.name === "battle" && stage.battle.outcome !== "won")) {
+    throw new Rejected("Cannot plan power here");
+  }
+  const seed = battleSeed(new Rng(state.rngState));
+  return openingSystems(stage.ship, new Rng(seed), state, config.spreadWeaponPower);
+}
+
 /** Returns the state after the action. Throws Rejected if the action isn't allowed. */
 export function applyAction(config: RunConfig, state: RunState, action: RunAction): RunState {
+  return repairFromCredits(state, resolveAction(config, state, action));
+}
+
+/** The station's salvage welder turns money coming in into hull (T262). Selling counts, as the owner
+ * asked, so this looks only at what an action left the player with, wherever it came from. */
+function repairFromCredits(before: RunState, after: RunState): RunState {
+  const { stage } = after;
+  const gained = after.credits - before.credits;
+  if (gained <= 0 || !("ship" in stage)) return after;
+  const welder = effectsOf(stage.ship).find((effect) => effect.kind === "creditRepair");
+  if (welder?.kind !== "creditRepair") return after;
+  const total = (before.repairCredit ?? 0) + gained;
+  const hull = Math.min(maxHull(stage.ship), stage.ship.hull + Math.floor(total / welder.per));
+  return { ...after, repairCredit: total % welder.per, stage: { ...stage, ship: { ...stage.ship, hull } } };
+}
+
+function resolveAction(config: RunConfig, state: RunState, action: RunAction): RunState {
   const act = state.act ?? 1;
   if (act > 1) config = { ...config, ...config.laterActs?.[act - 2] };
   switch (action.type) {
@@ -282,11 +326,28 @@ export function applyAction(config: RunConfig, state: RunState, action: RunActio
     case "rest":
     case "explore":
       return applyRestAction(state, config, action);
+    case "planPower": {
+      const plan = openingPower(config, state);
+      const { uid, energyPerSecond } = action;
+      const { user, reactor } = checkAllocation(plan, uid, energyPerSecond);
+      const power = { ...state.power, [uid]: energyPerSecond };
+      // When deliberately drawing on storage, keep the other active sliders where the player saw them.
+      // Otherwise automatic settings would shrink to bring the total back under generation.
+      if (energyPerSecond - user.allocation > spareRate(plan, reactor)) {
+        for (const part of powered(plan)) {
+          if (part.reactorUid === reactor.uid && part.allocation > 0) power[part.uid] ??= part.allocation;
+        }
+      }
+      return { ...state, power };
+    }
     case "target":
     case "allocate":
-    case "overclock": {
+    case "overclock":
+    case "release": {
       const stage = battleStage(state);
-      return { ...state, stage: { ...stage, battle: applyBattleAction(stage.battle, action) } };
+      const next = { ...state, stage: { ...stage, battle: applyBattleAction(stage.battle, action) } };
+      // Only what the player sets is remembered, not what a fight does to it (T253).
+      return action.type === "allocate" ? { ...next, power: { ...state.power, [action.uid]: action.energyPerSecond } } : next;
     }
     case "useConsumable": {
       const item = state.consumables?.find(c => c.id === action.id);
@@ -310,6 +371,9 @@ export function applyAction(config: RunConfig, state: RunState, action: RunActio
       const sacrifice = item.id === "decoy-crate" ? state.goods.find(g => g.good.id === action.good && g.units > 0)?.good : undefined;
       const battle = useConsumable(stage.battle, item, sacrifice);
       if (sacrifice) after = { ...after, goods: changeGoods(after, sacrifice, -1) };
+      // Pads with no Scrap left in the hold have nothing to work with.
+      const pads = effectsOf(stage.ship).find((effect) => effect.kind === "pads");
+      if (battle.pads && pads?.kind === "pads" && !after.goods.some((held) => held.good.id === pads.good.id)) delete battle.pads;
       return { ...after, stage: { ...stage, battle } };
     }
     case "escape": {
@@ -320,7 +384,7 @@ export function applyAction(config: RunConfig, state: RunState, action: RunActio
         ammoVolleys: battle.breech?.volleys,
         // Running from the rescue leaves the other ship to it.
         escort: battle.ally && battle.ally.hull <= 0 ? undefined : state.escort,
-        stage: { name: "travel", ship: { ...ship, hull: battle.hull } },
+        stage: { name: "travel", ship: { ...withKills(ship, battle), hull: battle.hull } },
       }, battle.damageTaken ?? 0);
     }
     case "leaveBattle":
@@ -334,6 +398,7 @@ export function applyAction(config: RunConfig, state: RunState, action: RunActio
         : applyPortAction(state, config.port, action);
     case "choose":
     case "leaveEvent":
+    case "recutCell":
       return applyEventAction(state, config, action);
     default:
       return applyPortAction(state, config.port, action);
@@ -377,14 +442,15 @@ export function scannedNodes(state: RunState): Set<string> {
 export function manifests(config: PortConfig, state: RunState): Map<string, Shop> {
   const found = new Map<string, Shop>();
   if (state.stage.name !== "travel") return found;
-  const reader = effectsOf(state.stage.ship).find(e => e.kind === "manifest");
+  const { ship } = state.stage;
+  const reader = effectsOf(ship).find(e => e.kind === "manifest");
   if (!reader) return found;
   let ahead = [currentNode(state)];
   for (let i = 0; i < reader.steps; i++) {
     ahead = ahead.flatMap(node => node.connections.map(edge => state.map[edge.to]!));
     for (const node of ahead) {
       if (node.kind === "shop" && node.shopSeed !== undefined && !found.has(node.id)) {
-        found.set(node.id, stockShop(config, new Rng(node.shopSeed)));
+        found.set(node.id, stockShop(config, new Rng(node.shopSeed), ship));
       }
     }
   }
@@ -435,7 +501,22 @@ export function advanceBattle(state: RunState, steps = 1): { state: RunState; ev
     battle = after.state;
     events.push(...after.events);
   }
-  return { state: { ...state, stage: { ...stage, battle } }, events };
+  return { state: { ...payForPads(state, stage, battle), stage: { ...stage, battle } }, events };
+}
+
+/** The Scrap the pads used leaves the hold as soon as they have used it. */
+function payForPads(state: RunState, stage: BattleStage, battle: BattleState): RunState {
+  if (!battle.padsSpent || stage.battle.padsSpent) return state;
+  const pads = effectsOf(stage.ship).find((effect) => effect.kind === "pads");
+  return pads?.kind === "pads" ? { ...state, goods: changeGoods(state, pads.good, -1) } : state;
+}
+
+/** What a gun learned in the fight stays with it. */
+function withKills(ship: Ship, battle: BattleState): Ship {
+  const made = new Map(battle.weapons.flatMap((weapon) => (weapon.kills ? [[weapon.uid, weapon.kills] as const] : [])));
+  if (!made.size) return ship;
+  return { ...ship, installed: ship.installed.map((owned) =>
+    made.has(owned.uid) ? { ...owned, kills: (owned.kills ?? 0) + made.get(owned.uid)! } : owned) };
 }
 
 function battleStage(state: RunState): BattleStage {
@@ -480,7 +561,7 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
   const supplies = { ...state, droneUnits: battle.droneUnits, fuel: battle.fuel, ammo: battle.ammo };
   // Reserve space for the mark before optional loot. If the hold filled up
   // during the fight, keep the base credits instead.
-  const recovered = battle.outcome === "won" && marked &&
+  const recovered = battle.outcome === "won" && marked && offerable(ship, marked) &&
     (upgradeTargets(ship, marked).length > 0 ||
       cargoRoom(ship, supplies, "other") >= cellsOf(marked.shape).length * cargoPerModuleCell) ? marked : undefined;
   const loadedShip = recovered ? claimModule(ship, recovered).ship : ship;
@@ -563,6 +644,7 @@ function whyNotTake(ship: Ship, hold: Hold, prize: Prize): string | undefined {
   }
   if (prize.kind === "credits") return;
   if (prize.kind === "item" && alreadyOwned(ship, prize.item)) return "Only one per ship";
+  if (prize.kind === "module" && !offerable(ship, prize.module)) return cannotImprove;
   const after = withPrize(ship, prize);
   if (after.hull <= 0) return "Your hull couldn't take it";
   return cargoOverflow(after, hold) ? "No cargo room for it" : undefined;
@@ -578,7 +660,7 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
   const next = config.laterActs?.[act - 1];
   if (boss && (!next || battle.outcome !== "won")) throw new Rejected("The run is over");
   if (battle.outcome === "lost") throw new Rejected("Your ship was destroyed. The run is over");
-  let after: Ship = { ...ship, hull: battle.hull + (repair ?? 0) };
+  let after: Ship = { ...withKills(ship, battle), hull: battle.hull + (repair ?? 0) };
   // The pick belongs to the chosen module, or to the recovered one when no module is chosen.
   const picksPrize = take !== undefined && offer?.[take]?.prize.kind === "module";
   const limit = config.port.maxUpgrades;

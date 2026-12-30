@@ -13,11 +13,17 @@ function departed(seed = 7): RunState {
   let run = createRun(config, seed);
   if (run.stage.name !== "pickShip") throw new Error("no offers");
   run = applyAction(config, run, { type: "pickShip", designId: run.stage.offers[0]!.design.id });
-  run = applyAction(config, run, { type: "takeBonus", index: 0 });
-  // Whatever the bonus was, the port lets the ship go.
-  if (run.stage.name === "port") run = { ...run, stage: { ...run.stage, freeUpgrades: 0, freeCells: 0 } };
-  run = applyAction(config, run, { type: "undock" });
-  return { ...run, fuel: 20, goods: [], credits: 100 };
+  // A ship mod on offer may not fit the hold, so take the first bonus that can be taken.
+  let docked: RunState | undefined;
+  for (let index = 0; !docked && index < 3; index++) {
+    try { docked = applyAction(config, run, { type: "takeBonus", index }); } catch { /* try the next */ }
+  }
+  run = docked!;
+  // Whatever the bonus was, the port lets the ship go: a module packed past the hold stays behind.
+  if (run.stage.name !== "port") throw new Error("not in port");
+  const stage = { ...run.stage, freeUpgrades: 0, freeCells: 0, ship: { ...run.stage.ship, stowed: [] } };
+  run = applyAction(config, { ...run, stage, fuel: 20, goods: [] }, { type: "undock" });
+  return { ...run, credits: 100 };
 }
 
 /** The next node is made into the event, so it is met the way a run meets it. */

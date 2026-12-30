@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readTracker, readyBuilds } from "../../../../tools/tracker/shared/task.ts";
+import { deletionRequests, deletionsPath } from "../../../../tools/tracker/shared/deletions.ts";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const owner = git("worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
@@ -31,6 +32,11 @@ if (process.argv[2] === "--ack") {
       if (hashes[path] !== old[path]) console.log(hashes[path] ? "Changed" : "Deleted", path);
     }
   } else console.log("First scan. Review existing owner feedback and recent document history.");
+  const requests = deletionRequests(files.find(file => file.path === deletionsPath)?.text ?? "");
+  for (const [path, version] of requests) {
+    const state = !hashes[path] ? "file missing" : hashes[path].startsWith(version) ? "requested" : "changed, on hold";
+    console.log("Page deletion", state, path);
+  }
   console.log("Ready builds");
   for (const task of readyBuilds(tracker.tasks)) {
     console.log(task.id, task.version || "-", `[${task.priority}]`, task.title, task.path);

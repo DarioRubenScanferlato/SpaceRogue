@@ -57,6 +57,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Uncommon
 - Cost: 23 credits
@@ -157,6 +158,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Uncommon
 - Cost: 20 credits
@@ -172,6 +174,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Uncommon
 - Cost: 28 credits
@@ -187,6 +190,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Common
 - Cost: 18 credits
@@ -204,6 +208,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Rare
 - Cost: 30 credits
@@ -220,6 +225,7 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 02
 - Rarity: Rare
 - Cost: 27 credits

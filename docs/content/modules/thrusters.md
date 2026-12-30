@@ -52,6 +52,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Saves fuel on every jump, but does nothing in battle and takes 3 grid cells a weapon or shield could use.
@@ -66,6 +67,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 34 credits
 - Trade-off: Saves the most fuel on jumps, but takes 6 grid cells and many credits, and does nothing in battle.
@@ -123,6 +125,7 @@ Each upgrade adds half the original evasion bonus, so 10% becomes 15% and then 2
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Every weapon fires sooner, which shortens fights and saves hull, but it takes 3 grid cells and an energy upkeep.
@@ -172,6 +175,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Uncommon
 - Cost: 23 credits

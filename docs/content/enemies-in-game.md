@@ -155,7 +155,7 @@ Battle nodes draw from enemies of the appropriate rating. Each template shows it
 ## Corsair support frigate
 
 - First appearance: Act 2
-- Challenge rating: 5 of 10
+- Challenge rating: 6 of 10
 - Hull: 30
 - Shields: none
 - Behaviour: Select a weapon, then the drone or hull. Two drone launches available.

@@ -7,7 +7,7 @@ it("keeps the recommended tutorial route playable as the generator changes", () 
   let run = createRun(runConfig, tutorialSeed);
   if (run.stage.name !== "pickShip") throw new Error();
   const ship = run.stage.offers[0]!;
-  expect(ship.design.name).toBe("Dove of Ashes");
+  expect(ship.design.name).toBe("Quoin of Charter");
   run = applyAction(runConfig, run, { type: "pickShip", designId: ship.design.id });
   if (run.stage.name !== "bonus") throw new Error();
   expect(run.stage.bonuses[0]?.kind).toBe("maxHull");

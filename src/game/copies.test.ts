@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { defaultRun } from "../content/run";
-import type { Shop } from "./port";
+import { betaRun, defaultRun } from "../content/run";
+import { purchaseDestination, stockShop, type Shop } from "./port";
+import { Rng } from "./rng";
 import { applyAction, createRun, type RunAction, type RunState } from "./run";
-import { buildShip, type Module, type Ship } from "./ship";
+import { buildShip, canUpgrade, type Module, type Ship } from "./ship";
 
 const config = defaultRun;
 const { modules } = config.port;
-const all = [...modules, ...config.startingModules.reactors, ...config.startingModules.weapons, ...config.startingModules.cargoBays];
+const all = [...betaRun.port.modules, ...modules, ...config.startingModules.reactors, ...config.startingModules.weapons, ...config.startingModules.cargoBays];
 const byId = (id: string): Module => all.find((module) => module.id === id)!;
 const laser = byId("pulse-laser");
 const design = { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#####", "#####", "#####"] };
@@ -56,12 +57,40 @@ describe("a second copy of a module", () => {
     expect(() => act(two, { ...buy, upgrade: 2 })).toThrow("you can upgrade");
   });
 
-  it("is added as a module once every copy is at the last level", () => {
+  const maxed = () => {
     const owned = ship(laser);
-    const last = { ...owned, installed: owned.installed.map((m) => m.uid === 3 ? { ...m, upgrades: 2 } : m) };
-    const after = act(docked(last), buy);
-    expect(levels(after)).toEqual([[3, 2], [4, 0]]);
-    expect(() => act(docked(last), { ...buy, upgrade: 3 })).toThrow("you can upgrade");
+    return { ...owned, installed: owned.installed.map((m) => m.uid === 3 ? { ...m, upgrades: 2 } : m) };
+  };
+
+  it("is refused once every copy is at the last level, with nothing charged", () => {
+    expect(() => act(docked(maxed()), buy)).toThrow("it can't be upgraded");
+    expect(() => act(docked(maxed()), { ...buy, upgrade: 3 })).toThrow("you can upgrade");
+  });
+
+  it("is refused for a module with no upgrade", () => {
+    const port = byId("strike-drone-port");
+    const state = docked(ship(port), { credits: 999 });
+    if (state.stage.name !== "port") throw new Error();
+    state.stage.shop.modules = [{ goods: port, price: 16, bought: false, discounted: false }];
+    expect(() => act(state, buy)).toThrow("it can't be upgraded");
+    expect(purchaseDestination(shipOf(state), state, port).kind).toBe("blocked");
+  });
+
+  it("is never stocked, and leaves the rest of the run's rolls alone", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const [plain, rng] = [new Rng(seed), new Rng(seed)];
+      const before = stockShop(betaRun.port, plain, ship());
+      const owned = before.modules.map(({ goods }) => goods).find((module) => !canUpgrade(module));
+      if (!owned) continue;
+      const after = stockShop(betaRun.port, rng, ship(owned));
+      expect(after.modules.map(({ goods }) => goods.id)).not.toContain(owned.id);
+      expect(after.modules).toHaveLength(before.modules.length);
+      expect(after.items).toEqual(before.items);
+      expect(after.goods).toEqual(before.goods);
+      expect(rng.state).toBe(plain.state);
+      return;
+    }
+    throw new Error("No seed stocked a module without an upgrade");
   });
 
   it("upgrades when claimed as a port bonus", () => {

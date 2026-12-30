@@ -1,5 +1,6 @@
 import { formAt } from "../content/modules/upgrades";
-import { insideKeel, pressureHull, type Deck } from "./hull";
+import type { Deck } from "./hull";
+import { insideFrame, playerFrame } from "./frame";
 import { Rejected } from "./rejected";
 
 /** Rows of a grid or module shape, top to bottom. `#` is a cell, `.` is empty. */
@@ -26,6 +27,14 @@ export type Effect =
   | { kind: "plating"; amount: number }
   | { kind: "licence"; hull: number; credits: number }
   | { kind: "precharge" }
+  /** Every `every`th ammo volley costs nothing. Counts within a battle. */
+  | { kind: "hopper"; every: number }
+  /** Energy put into the emptiest reactor each time a shot misses the ship. */
+  | { kind: "dynamo"; energy: number }
+  /** Hull lost to enemy shots is lost by the enemy too. */
+  | { kind: "counterclaim" }
+  /** The first shot to reach the hull in a battle spends 1 unit of `good` to block up to `block`. */
+  | { kind: "pads"; block: number; good: TradeGood }
   | { kind: "paste"; hull: number; cost: number }
   | { kind: "bond"; clean: number; damaged: number }
   | { kind: "breech"; every: number }
@@ -66,9 +75,45 @@ export type Effect =
   /** Your weapon shots deal more to an enemy that has Slow, Stun or Brownout. */
   | { kind: "hampered"; damage: number }
   /** The map shows what waits at nodes up to this many jumps ahead. */
-  | { kind: "scan"; steps: number };
+  | { kind: "scan"; steps: number }
+  /** A chance that an enemy shot misses, with nothing to power. */
+  | { kind: "evasion"; amount: number }
+  /** Each of your weapon shots has `chance` to deal `factor` times its damage. */
+  | { kind: "crit"; chance: number; factor: number }
+  /** Overheat stacks the enemy takes for each fuel your ship burns in a fight. */
+  | { kind: "fuelHeat"; stacks: number }
+  /** Repairs 1 hull for every `per` credits gained. */
+  | { kind: "creditRepair"; per: number }
+  /** The first installed reactor starts with more energy and makes more. */
+  | { kind: "auxCoil"; output: number; start: number }
+  /** A shield point of its own for each enemy shot that damages the hull, up to `cap`. */
+  | { kind: "reactive"; points: number; cap: number };
+
+/** A lasting upgrade a station grows on the hull (T262). It can't be sold, moved or lost. */
+export interface Perk {
+  id: string;
+  name: string;
+  description: string;
+  /** The component the hull grows to show it. */
+  fitting: Exclude<Fitting, "pod">;
+  effects: readonly Effect[];
+}
+
+/** What the hull grows when a ship gains cells with new hardware (T258). */
+export type Fitting = "mount" | "wing" | "drive" | "pod";
+
+/** A component on the hull. Its cells are the top-left corners of the cells it brought, in hull
+ * pixels, so they stay put when the grid grows up or left. The drawing shapes it around them. */
+export interface Part {
+  kind: Fitting;
+  cells: readonly Cell[];
+  /** A perk's component: it brought no deck cells, and its equipment can't leave. */
+  fixed?: true;
+}
 
 interface ModuleBase {
+  /** The component a station reward grows on the hull. */
+  fitting?: Exclude<Fitting, "pod">;
   /** Derived from the owned module’s upgrade count. Never stored on the original. */
   rank?: 1 | 2;
   id: string;
@@ -81,6 +126,8 @@ interface ModuleBase {
 export interface Reactor extends ModuleBase {
   type: "reactor";
   energyPerSecond: number;
+  /** Extra energy a second for each weapon it touches. */
+  perWeapon?: number;
   /** Stored energy stops growing here, and the reactor stops burning fuel. */
   energyCap: number;
   /** Energy at the start of every battle. */
@@ -116,6 +163,12 @@ export interface Brownout {
 }
 
 export interface Weapon extends ModuleBase {
+  /** Damage is multiplied by this while no other weapon is on the deck. */
+  loneFactor?: number;
+  /** Overheat stacks a shot adds while the weapon touches a thruster. */
+  exhaust?: number;
+  /** Gains 1 damage and 1 second of cooldown for each enemy ship it has killed. */
+  grows?: boolean;
   firstHit?: number;
   openingCharge?: number;
   freeEvery?: number;
@@ -137,6 +190,11 @@ export interface Weapon extends ModuleBase {
   /** Its shots skip shields. */
   piercing?: boolean;
   trait?: WeaponTrait;
+  /**
+   * A Plasma gun stores its energy and waits to be released (D58). Its stats are those of a full store, and
+   * releasing early scales down its damage and Overheat, or its number of shots.
+   */
+  release?: "damage" | "shots";
 }
 
 export interface Shield extends ModuleBase {
@@ -258,6 +316,8 @@ export type Consumable = {
 
 export interface Item {
   unique?: boolean;
+  /** Never sold or given at a port: it comes from a fight or an encounter. */
+  rewardOnly?: boolean;
   id: string;
   name: string;
   price: number;
@@ -292,6 +352,7 @@ export interface Hold {
 
 export interface ShipDesign {
   deck?: Deck;
+  parts?: readonly Part[];
   reserved?: readonly (Cell & { type: "thrusters" | "weapon" })[];
   id: string;
   name: string;
@@ -306,6 +367,10 @@ export interface OwnedModule {
   module: Module;
   /** How many times it has been upgraded. */
   upgrades: number;
+  /** Enemy ships a growing gun has killed this run. */
+  kills?: number;
+  /** Deals double damage: the Glass gunner bonus. */
+  doubled?: boolean;
   /** The reactor the player plugged it into. Without one, it takes the one with most to spare. */
   reactorUid?: number;
 }
@@ -329,6 +394,8 @@ export interface Ship {
   items: { uid: number; item: Item }[];
   /** Permanent effects that can't be sold. */
   buffs: Effect[];
+  /** Station upgrades taken instead of a module. */
+  perks?: readonly Perk[];
   /** Plans that turn Scrap into a module, once each. */
   blueprints: { uid: number; module: Module }[];
   nextUid: number;
@@ -360,7 +427,7 @@ export function nextRotation(rotation: Rotation): Rotation {
 }
 
 /** Grid cells a module covers when placed at x, y. */
-export function cellsAt(module: Module, x: number, y: number, rotation: Rotation = 0): Cell[] {
+export function cellsAt(module: Pick<Module, "shape">, x: number, y: number, rotation: Rotation = 0): Cell[] {
   return cellsOf(rotate(module.shape, rotation)).map((cell) => ({ x: cell.x + x, y: cell.y + y }));
 }
 
@@ -484,6 +551,7 @@ export function effectsOf(ship: Ship): Effect[] {
     }),
     ...ship.items.flatMap(({ item }) => item.effects),
     ...ship.buffs,
+    ...(ship.perks ?? []).flatMap((perk) => perk.effects),
   ];
 }
 
@@ -559,8 +627,22 @@ function boosted(ship: Ship, owned: OwnedModule, base: Weapon): Weapon {
 /** The module's numbers on this ship, with its upgrade and every ship-wide effect. */
 export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   let module = baseModule(owned);
+  if (module.type === "weapon" && module.grows && owned.kills) {
+    // Its draw stays the same, so each kill costs the energy of one more second.
+    const cooldownSeconds = module.cooldownSeconds + owned.kills;
+    module = { ...module, damage: module.damage + owned.kills, cooldownSeconds,
+      energyPerShot: round(module.energyPerShot / module.cooldownSeconds * cooldownSeconds) };
+  }
   const baseModuleCooldown = module.type === "weapon" ? module.cooldownSeconds : undefined;
   if (module.type === "weapon") module = boosted(ship, owned, module);
+  const placed = ship.installed.find(m => m.uid === owned.uid);
+  const touching = (type: ModuleType) => placed ? ship.installed.filter(m => m.module.type === type && adjacent(m, placed)).length : 0;
+  if (module.type === "weapon" && module.exhaust && touching("thrusters")) {
+    module = { ...module, overheat: (module.overheat ?? 0) + module.exhaust };
+  }
+  if (module.type === "reactor" && module.perWeapon) {
+    module = { ...module, energyPerSecond: module.energyPerSecond + module.perWeapon * touching("weapon") };
+  }
   if (module.type === "shield" || module.type === "thrusters") {
     for (const { booster } of boostsFor(ship, owned)) {
       const b = booster.boost;
@@ -591,6 +673,10 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
       module = { ...module, upkeep: round(module.upkeep + 0.2) };
     }
     if (module.type === "reactor") {
+      if (effect.kind === "auxCoil" && ship.installed.find(m => m.module.type === "reactor")?.uid === owned.uid) {
+        module = { ...module, energyPerSecond: module.energyPerSecond + effect.output,
+          startingEnergy: Math.min(module.energyCap, module.startingEnergy + effect.start) };
+      }
       if (effect.kind === "tuning") {
         // D54 follows installation order. Moving a reactor preserves its position in that order.
         const first = ship.installed.find(m => m.module.type === "reactor")?.uid === owned.uid;
@@ -661,6 +747,11 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
     }
   }
   // These depend on what else is installed.
+  if (module.type === "weapon") {
+    const lone = module.loneFactor && placed && !ship.installed.some(m => m.module.type === "weapon" && m.uid !== owned.uid);
+    const factor = (lone ? module.loneFactor! : 1) * (owned.doubled ? 2 : 1);
+    if (factor !== 1) module = { ...module, damage: module.damage * factor };
+  }
   if (module.type === "shield" && module.perOtherShield) {
     const others = ship.installed.filter((other) => other.module.type === "shield" && other.uid !== owned.uid);
     module = { ...module, capacity: module.capacity + module.perOtherShield * others.length };
@@ -795,7 +886,7 @@ export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
   const cells = cellsOf(design.grid);
   const taken = new Set(cells.map(key));
   const deck = design.deck;
-  const widths = deck && pressureHull(deck.seed).hullHW;
+  const frame = deck && playerFrame(deck.seed);
   const rows = design.grid.length;
   const columns = Math.max(...design.grid.map((row) => row.length));
   const spots = new Map<string, Cell>();
@@ -803,14 +894,22 @@ export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
     for (const spot of [{ x: x - 1, y }, { x: x + 1, y }, { x, y: y - 1 }, { x, y: y + 1 }]) {
       const wide = Math.max(columns, spot.x + 1) + (spot.x < 0 ? 1 : 0);
       const tall = Math.max(rows, spot.y + 1) + (spot.y < 0 ? 1 : 0);
-      // Reinforced wing bays stay separated even after repeated expansions.
-      if (rows > maxGrid.rows && (spot.y < 2 || spot.y >= rows - 2)) continue;
-      if (deck && !insideKeel(deck, spot.x, spot.y, widths)) continue;
-      if (!taken.has(key(spot)) && wide <= maxGrid.columns && tall <= Math.max(rows, maxGrid.rows)) spots.set(key(spot), spot);
+      if (deck && frame) {
+        const left = deck.x + spot.x * deck.pitch, top = deck.y + spot.y * deck.pitch;
+        // Reinforced wing bays stay separated even after repeated expansions.
+        if (deck.bays && !onMainDeck(top, deck.pitch)) continue;
+        if (!insideFrame(frame, left, top, deck.pitch)) continue;
+      }
+      if (!taken.has(key(spot)) && wide <= Math.max(columns, maxGrid.columns) && tall <= Math.max(rows, maxGrid.rows)) {
+        spots.set(key(spot), spot);
+      }
     }
   }
   return [...spots.values()];
 }
+
+/** The detached weapon bays end at y=8 or start at y=40 in hull pixels, and keep a gap of 4. */
+export const onMainDeck = (top: number, pitch: number) => top >= 12 && top + pitch <= 36;
 
 /** Adds a cell to the hull. Growing left or up moves everything else over. */
 export function extendGrid(ship: Ship, x: number, y: number): Ship {
@@ -820,47 +919,65 @@ export function extendGrid(ship: Ship, x: number, y: number): Ship {
   return addDeckCells(ship, [{ x, y }]);
 }
 
-export type Attachment = Cell & { rotation: Rotation };
-
-/** A structural collar can widen the central body, never the outer wing rows.
- * The detached weapon bays end at y=8 or start at y=40 in hull coordinates. */
-export function attachments(ship: Ship, module: Module, rotation: Rotation): Attachment[] {
-  const { grid, deck } = ship.design;
-  const original = cellsOf(grid);
-  const taken = new Set(original.map(key));
-  const hull = deck && pressureHull(deck.seed);
-  const fits = (cell: Cell) => {
-    if (!deck || !hull) return true;
-    const left = deck.x + cell.x * deck.pitch, top = deck.y + cell.y * deck.pitch;
-    return top >= 12 && top + deck.pitch <= 36 && left >= hull.tailX && left + deck.pitch <= hull.noseX + 1;
-  };
-  const shape = cellsAt(module, 0, 0, rotation);
-  const spots = new Map<string, Attachment>();
-  for (const cell of original) {
-    if (deck && !insideKeel(deck, cell.x, cell.y, hull!.hullHW) && !fits(cell)) continue;
-    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
-      const edge = { x: cell.x + dx, y: cell.y + dy };
-      if (taken.has(key(edge)) || !fits(edge)) continue;
-      for (const part of shape) {
-        const x = edge.x - part.x, y = edge.y - part.y;
-        const cells = cellsAt(module, x, y, rotation);
-        if (cells.every(c => fits(c) && !taken.has(key(c)))) spots.set(key({ x, y }), { x, y, rotation });
+/** Groups of cells joined edge to edge. */
+function pieces(cells: readonly Cell[]): number {
+  const left = new Set(cells.map(key));
+  let found = 0;
+  for (const cell of cells) {
+    if (!left.delete(key(cell))) continue;
+    found++;
+    const open = [cell];
+    for (let at = open.pop(); at; at = open.pop()) {
+      for (const next of [{ x: at.x - 1, y: at.y }, { x: at.x + 1, y: at.y }, { x: at.x, y: at.y - 1 }, { x: at.x, y: at.y + 1 }]) {
+        if (left.delete(key(next))) open.push(next);
       }
     }
   }
-  return [...spots.values()];
+  return found;
 }
 
-export function attachReward(ship: Ship, module: Module, at: Attachment): Ship {
-  const { x, y, rotation } = at;
-  if (![0, 1, 2, 3].includes(rotation) || !attachments(ship, module, rotation).some(p => p.x === x && p.y === y))
-    throw new Rejected("Choose an open edge of the main deck");
-  const grown = addDeckCells(ship, cellsAt(module, x, y, rotation));
-  const placed = { module, rotation, x: Math.max(0, x), y: Math.max(0, y), uid: ship.nextUid, upgrades: 0 };
-  return { ...grown, installed: [...grown.installed, placed], nextUid: ship.nextUid + 1 };
+/**
+ * Whether a cell can be taken off the deck: empty, not part of fitted hardware, and not holding
+ * two parts of the deck together.
+ */
+export function canLift(ship: Ship, cell: Cell): boolean {
+  const cells = cellsOf(ship.design.grid);
+  if (!cells.some(c => c.x === cell.x && c.y === cell.y)) return false;
+  if (ship.installed.some(m => cellsAt(m.module, m.x, m.y, m.rotation).some(c => c.x === cell.x && c.y === cell.y))) return false;
+  const { deck, parts = [] } = ship.design;
+  const at = deck ? { x: deck.x + cell.x * deck.pitch, y: deck.y + cell.y * deck.pitch } : cell;
+  if (parts.some(part => !part.fixed && part.cells.some(c => c.x === at.x && c.y === at.y))) return false;
+  const rest = cells.filter(c => c.x !== cell.x || c.y !== cell.y);
+  return rest.length > 0 && pieces(rest) <= pieces(cells);
 }
 
-function addDeckCells(ship: Ship, extra: Cell[]): Ship {
+const withoutCell = (ship: Ship, cell: Cell): Ship => ({
+  ...ship,
+  design: {
+    ...ship.design,
+    grid: ship.design.grid.map((row, y) => y === cell.y ? row.slice(0, cell.x) + "." + row.slice(cell.x + 1) : row),
+    // A mark stays with the cell it was on, and leaves with it.
+    ...(ship.design.reserved && { reserved: ship.design.reserved.filter(r => r.x !== cell.x || r.y !== cell.y) }),
+  },
+});
+
+/** Where a lifted cell can be put down, which is never where it came from. */
+export function moveSpots(ship: Ship, from: Cell): Cell[] {
+  if (!canLift(ship, from)) return [];
+  return extensionSpots(withoutCell(ship, from)).filter(c => c.x !== from.x || c.y !== from.y);
+}
+
+/** Moves an empty cell to another place on the edge of the deck. */
+export function moveCell(ship: Ship, from: Cell, to: Cell): Ship {
+  if (!canLift(ship, from)) throw new Rejected("That cell can't be moved");
+  if (!moveSpots(ship, from).some(c => c.x === to.x && c.y === to.y)) {
+    throw new Rejected("A cell must be put on the edge of the deck, inside the main hull");
+  }
+  return addDeckCells(withoutCell(ship, from), [to]);
+}
+
+/** Adds cells anywhere around the grid. Callers check that they are legal. */
+export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
   const all = [...cellsOf(ship.design.grid), ...extra];
   const shift = { x: -Math.min(0, ...extra.map(c => c.x)), y: -Math.min(0, ...extra.map(c => c.y)) };
   const columns = Math.max(...ship.design.grid.map(row => row.length), ...extra.map(c => c.x + 1)) + shift.x;

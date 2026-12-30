@@ -1,24 +1,36 @@
 # Bonuses
 
-Proposed post-fight choices (T246). Show only affordable choices that fit. Taking one replaces the other reward options. All effects end with the run.
+Proposed starting bonuses, fight rewards and act rewards (T246). Show only affordable choices that fit. Taking one replaces the other reward options. All effects end with the run.
 
 ## Review batch 09
 
 ### Gunner’s advance
 
 - Status: Proposed
-- Review: Rejected
 - Batch: 09
 - Cost: Reward only
-- Trade-off: Trade range for a stockpile of shots.
-- Effect: Take 8 ammo and spend 4 fuel.
+- Trade-off: Commit deck space to an ammo weapon or keep it open for other gear.
+- Effect: Mark an empty cell. The first ammo weapon fitted there fires one extra shot per volley for one extra ammo.
 
-> **Owner comment:** boring tradeoff
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 09
+> - Cost: Reward only
+> - Trade-off: Trade range for a stockpile of shots.
+> - Effect: Take 8 ammo and spend 4 fuel.
+>
+> > **Owner comment:** boring tradeoff
 
 ### Patch and polish
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Spend crafting material to stay on a dangerous route.
@@ -30,6 +42,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Tie up space until a stop to fund a purchase.
@@ -41,6 +54,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Keep less cash to see a wider equipment selection.
@@ -52,6 +66,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Shorten the opening windup or keep another jump in reserve.
@@ -75,6 +90,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Delay a volley to finish a blueprint.
@@ -86,6 +102,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Set your own reserve before committing to the route.
@@ -97,6 +114,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Plan a repair visit or choose an immediate reward.
@@ -108,6 +126,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Carry more fuel or protect your damage margin.
@@ -119,6 +138,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Accept less room for loot in exchange for cover.
@@ -130,6 +150,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Reserve funds for a refit or take supplies now.
@@ -139,7 +160,7 @@ Proposed post-fight choices (T246). Show only affordable choices that fit. Takin
 
 ## Review batch 10
 
-Space port starting bonuses (T246): each one changes how the whole run plays. Choosing one replaces the other two offers. All effects end with the run.
+Starting bonuses shape the whole run. Bare and fast and Gunpowder deck are offered only after clearing an act (T246). All effects end with the run.
 
 ### Second heart
 
@@ -155,7 +176,7 @@ Space port starting bonuses (T246): each one changes how the whole run plays. Ch
 
 ### Glass gunner
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -179,32 +200,71 @@ Space port starting bonuses (T246): each one changes how the whole run plays. Ch
 
 ### Heirloom gun
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
 - Cost: Starting bonus
-- Trade-off: A weak gun now against a strong one later, for the space it holds.
-- Effect: Take a one-cell gun that deals 1 damage every 4 seconds and gains 1 damage after every third victory.
+- Trade-off: Heavier hits, longer waits between shots.
+- Effect: Take a one-cell gun that deals 1 damage every 5 seconds. Each enemy ship it kills adds 1 damage and 1 second to its cooldown for the rest of the run. Drone kills do not count.
 
-> **Owner comment:** awesome but make it so that it gains 1 damage when it kills an enemy, and make its cooldown 5 sec
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Rating: 4
+> - Flags: Overpowered
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: A weak gun now against a strong one later, for the space it holds.
+> - Effect: Take a one-cell gun that deals 1 damage every 5 seconds. Each enemy it kills adds 1 damage for the rest of the run.
+>
+> > **Owner comment:** also increase cooldown by 1 upon kill, or else it will be too strong. Drones don't count
+
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: A weak gun now against a strong one later, for the space it holds.
+> - Effect: Take a one-cell gun that deals 1 damage every 4 seconds and gains 1 damage after every third victory.
+>
+> > **Owner comment:** awesome but make it so that it gains 1 damage when it kills an enemy, and make its cooldown 5 sec
 
 ### Factory fresh
 
 - Status: Proposed
 - Review: Rejected
-- Rating: 2
+- Rating: 1
 - Batch: 10
 - Cost: Starting bonus
-- Trade-off: Better opening gear and no upgrade purchases until Act 2.
-- Effect: Every starting module is upgraded once. Shops sell you no upgrades in Act 1.
+- Trade-off: Refit one starting module now or keep your Act 1 upgrade options open.
+- Effect: Upgrade one starting module for free. Shops sell you no upgrades in Act 1.
 
-> **Owner comment:** too strong
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Prior rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Better opening gear and no upgrade purchases until Act 2.
+> - Effect: Every starting module is upgraded once. Shops sell you no upgrades in Act 1.
+>
+> > **Owner comment:** too strong
 
 ### Twin mounts
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Starting bonus
 - Trade-off: Double the opening fire and pay the power for both.
@@ -212,29 +272,29 @@ Space port starting bonuses (T246): each one changes how the whole run plays. Ch
 
 > **Owner comment:** _none yet_
 
-### Black card
-
-- Status: Proposed
-- Review: Approved
-- Rating: 2
-- Batch: 10
-- Cost: Starting bonus
-- Trade-off: Better shops at a higher price per visit.
-- Effect: Every shop stocks one extra Rare module. Re-rolls cost twice as much.
-
-> **Owner comment:** remove drawback
-
 ### Trophy claws
 
 - Status: Proposed
-- Review: Approved
-- Rating: 2
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Starting bonus
-- Trade-off: Take enemy guns instead of enemy money.
-- Effect: After a win you may take one of the enemy’s weapons if it fits. Battles pay no credits.
+- Trade-off: Give up a fight reward and make room for a captured weapon.
+- Effect: Once per act, take one weapon from a defeated enemy in place of your fight reward if the weapon fits.
 
-> **Owner comment:** a bit too strong in the current version
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Take enemy guns instead of enemy money.
+> - Effect: After a win you may take one of the enemy’s weapons if it fits. Battles pay no credits.
+>
+> > **Owner comment:** a bit too strong in the current version
 
 ### Living hull
 
@@ -251,34 +311,45 @@ Space port starting bonuses (T246): each one changes how the whole run plays. Ch
 
 - Status: Proposed
 - Review: Approved
-- Rating: 2
+- Rating: 3
 - Batch: 10
-- Cost: Starting bonus
-- Trade-off: Dodge instead of blocking.
-- Effect: Your jets give twice the evasion. You cannot fit shields this run.
+- Cost: Act reward only
+- Trade-off: Give up shield protection for stronger jets.
+- Effect: Remove your shields. Your jets give twice the evasion and you cannot fit shields for the rest of the run.
 
-> **Owner comment:** cool idea but can't be a starting bonus or it'd be too strong
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Dodge instead of blocking.
+> - Effect: Your jets give twice the evasion. You cannot fit shields this run.
+>
+> > **Owner comment:** cool idea but can't be a starting bonus or it'd be too strong
 
 ### Gunpowder deck
 
 - Status: Proposed
 - Review: Approved
-- Rating: 2
 - Batch: 10
-- Cost: Starting bonus
+- Cost: Act reward only
 - Trade-off: Free shots for guns that fit a fixed spot.
 - Effect: Add two weapon-only cells. A weapon covering either one uses no ammo.
 
-> **Owner comment:** cool but op, can't be a starting bonus
+> **Owner comment:** _none yet_
 
-### Loaned legend
+#### Before revision T246
 
-- Status: Proposed
-- Review: Approved
-- Rating: 2
-- Batch: 10
-- Cost: Starting bonus
-- Trade-off: A great module now against a debt you must meet.
-- Effect: Take a shown Legendary module. Pay 40 credits at your first and second shops or lose it.
-
-> **Owner comment:** Pay 30 at any shop or lose it
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Free shots for guns that fit a fixed spot.
+> - Effect: Add two weapon-only cells. A weapon covering either one uses no ammo.
+>
+> > **Owner comment:** cool but op, can't be a starting bonus

@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const columns = [580, 808, 1036];
 const at = {
   newGame: [310, 441], tutorial: [310, 519], options: [310, 597],
-  card: (i) => [30 + i * 415 + 195, 400],
+  card: (i) => [30 + i * 415 + 195, 680],
   bonus: (i) => [columns[i] + 110, 421],
   buyModule: (i) => [columns[i] + 110, 359],
   buyItem: (i) => [columns[i] + 110, 521],
@@ -63,7 +63,7 @@ async function startServer() {
 
 async function startChrome() {
   const profile = await mkdtemp(join(tmpdir(), "verify-chrome-"));
-  const chrome = spawn(chromePath, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--use-angle=swiftshader", "about:blank"], { stdio: "ignore" });
+  const chrome = spawn(chromePath, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--use-angle=swiftshader", "--mute-audio", "about:blank"], { stdio: "ignore" });
   const active = join(profile, "DevToolsActivePort");
   for (let i = 0; i < 80; i++) {
     await sleep(250);
@@ -163,6 +163,13 @@ export async function play({ seed = 1, out, home = false }, script) {
         await pointer("mousePressed", from, true);
         await pointer("mouseMoved", to, true);
         await pointer("mouseReleased", to, false);
+      },
+      /** Presses a letter key. */
+      async key(letter) {
+        const key = { key: letter, code: `Key${letter.toUpperCase()}`, windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0) };
+        await send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+        await sleep(500);
       },
       /** Presses the space bar, which starts and pauses a battle. */
       async escape() {

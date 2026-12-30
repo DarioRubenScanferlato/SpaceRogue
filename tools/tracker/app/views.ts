@@ -1,10 +1,12 @@
 import { costByTask, sumCosts } from "../shared/cost";
+import { canRequestDeletion, deletionRequests, deletionsPath, reviewText } from "../shared/deletions";
 import { costStats, noTask, type Group } from "../shared/stats";
 import { ancestors, byId, byPriority, priorities, readyBuilds, depths, descendants, gameUrl, kinds, needsPlaying, ownerQueue, section, setSection, shownStatus, statuses, waitingOn, type Ask, type Epic, type NewDoc, type Task, type Version, type Waiting } from "../shared/task";
-import { parseEntries, type Entry } from "../shared/wiki";
+import { flags, parseEntries, slugOf, type Entry } from "../shared/wiki";
+import { contentKinds, pickContent, ratedContent, ratingsPath, type RatedItem } from "../shared/inGame";
 import { contentPages, docLink, escape, markdown, wikiLink } from "./html";
 import { askNames, badge, costBar, costOf, dollars, editor, kindTag, meter, money, shown, spent, taskItems, taskLink, tokenCount } from "./parts";
-import { files, tracker } from "./store";
+import { files, locked, tracker } from "./store";
 
 /** What the reader chose to see. It lasts while the page is open. */
 export const view = {
@@ -17,6 +19,11 @@ export const view = {
   wikiFilter: "all",
   wikiSearch: "",
   wikiOrder: "page",
+  /** The In game page keeps its own, so rating there leaves the wiki as it was. */
+  inKind: "all",
+  inFilter: "all",
+  inOrder: "page",
+  inSearch: "",
   /** Queue cards put off for later, in the order they were skipped. */
   skipped: [] as string[],
   /** What has been typed for a new task or epic. */
@@ -54,10 +61,11 @@ function playLink(task: Task): string {
 
 export function queue(): string {
   const items = queued();
-  if (!items.length) return `<h1>My queue</h1><p class="muted">Nothing is waiting on you.</p>`;
+
   return `<div class="queue">
     <h1>My queue <span class="count">${items.length} waiting</span></h1>
-    <p class="muted">${split(items)}</p>
+    <p><a href="#/approvals">Content approvals (${pendingContent().length})</a></p>
+    <p class="muted">${split(items) || "No tasks waiting."}</p>
     ${items.map(queueCard).join("")}
   </div>`;
 }
@@ -87,10 +95,80 @@ function queueCard({ task, ask, unblocks, later }: Waiting): string {
     </section>`;
 }
 
-export function contentEntries(): { path: string; entry: Entry }[] {
+type CardEntry = Entry & { source: string; picture?: string };
+
+function contentEntries(): CardEntry[] {
   return [...files.values()]
-    .filter(({ path }) => contentPages.test(path))
-    .flatMap(({ path, text }) => parseEntries(text).map((entry) => ({ path, entry })));
+    // Ratings of what is already in the game are not proposals waiting for a verdict.
+    .filter(({ path, readOnly }) => contentPages.test(path) && !readOnly && path !== ratingsPath)
+    .flatMap(({ path, text }) => parseEntries(text).map(entry => ({ ...entry, source: path })));
+}
+
+export function pendingContent() {
+  return contentEntries().filter(entry => !entry.review);
+}
+
+export function approvals(filter: string): string {
+  const pending = pendingContent();
+  const revised = pending.filter(entry => entry.history);
+  const batches = [...new Set(pending.flatMap(entry => entry.batch ? [entry.batch] : []))].sort((a, b) => Number(b) - Number(a));
+  const links = (key: string, label: string) =>
+    `<a href="#/approvals${key ? "/" + key : ""}" ${key === filter ? 'aria-current="page"' : ""}>${label}</a>`;
+  const shown = pending.filter(entry => !filter || (filter === "revised" ? entry.history : "batch-" + entry.batch === filter));
+  shown.sort((a, b) => Number(!!b.history) - Number(!!a.history) || Number(b.batch ?? 0) - Number(a.batch ?? 0));
+  return `<div class="queue approvals" data-catalogue="approvals">
+    <h1>Content approvals <span class="count">${pending.length} waiting</span></h1>
+    <nav class="toolbar">${links("", "All")} ${links("revised", "Revised (" + revised.length + ")")}
+      ${batches.map(id => links("batch-" + id, "Batch " + id)).join("")}</nav>
+    ${shown.map(entry => contentCard(entry, "queue")).join("") || '<p class="muted">No pending approvals here.</p>'}
+  </div>`;
+}
+
+const ratingFilters = () => ({ all: "All ratings", unrated: "Unrated", rated: "Rated", low: "Rated 1–2", commented: "With a comment",
+  ...Object.fromEntries(flags.map(flag => [flag, flag])) }) as Record<string, string>;
+const orders: Record<string, string> = { page: "Page order", low: "Lowest rated first", high: "Highest rated first" };
+const scale = '<p class="muted">1 · Replace &nbsp; 2 · Rework &nbsp; 3 · Useful &nbsp; 4 · Strong design &nbsp; 5 · Standout.';
+
+/** Everything the game holds, to rate (T271). */
+export function inGame(): string {
+  const all = ratedContent(files);
+  const shown = pickContent(all, { kind: view.inKind, filter: view.inFilter, order: view.inOrder, search: view.inSearch });
+  const rated = (items: readonly RatedItem[]) => items.filter(item => item.entry?.rating).length;
+  const kindLabel = (kind: string) => {
+    const own = kind === "all" ? all : all.filter(item => item.kind === kind);
+    return `${kind === "all" ? "All kinds" : kind} (${rated(own)}/${own.length})`;
+  };
+  const choose = (key: string, label: string, chosen: string, choices: Record<string, string>) =>
+    `<select data-view="${key}" aria-label="${label}">${options(Object.keys(choices), chosen, value => choices[value]!)}</select>`;
+  let kind = "";
+  const cards = shown.map(item => {
+    const heading = view.inOrder === "page" && item.kind !== kind ? `<h2>${item.kind}</h2>` : "";
+    kind = item.kind;
+    return heading + contentCard(inGameCard(item), "ingame");
+  }).join("");
+  return `<div class="queue approvals" data-catalogue="in-game">
+    <h1>In the game <span class="count">${rated(all)} of ${all.length} rated</span></h1>
+    <p class="muted">Rating changes nothing in the game. It marks what to replace.</p>
+    <div class="toolbar">
+      ${choose("inKind", "Kind", view.inKind, Object.fromEntries(["all", ...contentKinds].map(value => [value, kindLabel(value)])))}
+      ${choose("inFilter", "Rating filter", view.inFilter, ratingFilters())}
+      ${choose("inOrder", "Rating order", view.inOrder, orders)}
+      <input type="search" data-view="inSearch" placeholder="Search" value="${escape(view.inSearch)}"/>
+      <span class="muted">${shown.length} shown</span>
+    </div>
+    ${scale}</p>
+    ${cards || '<p class="muted">Nothing matches.</p>'}
+  </div>`;
+}
+
+function inGameCard(item: RatedItem): CardEntry {
+  const entry = item.entry;
+  return {
+    name: item.heading, slug: `${item.kind}-${item.heading}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    section: item.kind, status: item.kind, review: entry?.review, rating: entry?.rating, flags: entry?.flags ?? [],
+    history: "", revision: entry?.revision ?? 0, comment: entry?.comment ?? "", type: "", tier: "", cost: "",
+    body: item.about, source: item.source, picture: item.picture,
+  };
 }
 
 const inVersion = (task: Task) => view.version === "all" || task.version === (view.version === "none" ? "" : view.version);
@@ -114,8 +192,8 @@ export function overview(): string {
   const ready = readyBuilds(tasks);
   const waiting = queued().map((item) => item.task);
   const entries = contentEntries();
-  const reviewed = entries.filter(({ entry }) => entry.review).length;
-  const commented = entries.filter(({ entry }) => entry.comment).length;
+  const reviewed = entries.filter(entry => entry.review).length;
+
   const done = tasks.filter(({ status }) => status === "done").length;
   const tile = (label: string, value: string, note: string, href: string) =>
     `<a class="tile" href="${href}"><span>${label}</span><strong>${value}</strong><span class="muted">${note}</span></a>`;
@@ -125,7 +203,7 @@ export function overview(): string {
       ${tile("Tasks done", `${done} of ${tasks.length}`, `${Math.round((100 * done) / (tasks.length || 1))}% by count`, "#/tasks")}
       ${tile("Ready to build", String(ready.length), "for agents", "#/graph")}
       ${tile("Waiting on you", String(waiting.length), split(queued()), "#/queue")}
-      ${tile("Content reviewed", `${reviewed} of ${entries.length}`, `${commented} with a comment`, "#/wiki")}
+      ${tile("Content reviewed", `${reviewed} of ${entries.length}`, `${entries.length - reviewed} awaiting approval`, "#/approvals")}
       ${total ? tile("Spent", `$${total.usd.toFixed(2)}<sup>est</sup>`, `$${(onTasks?.usd ?? 0).toFixed(2)} on tasks, the rest planning and questions`, "#/docs/docs/tracker/costs.md") : ""}
     </div>
     <h2>Versions</h2>
@@ -436,23 +514,52 @@ const docGroups: [string, (path: string) => boolean][] = [
 ];
 
 export function docs(path: string): string {
+  const cleanup = files.get(deletionsPath)?.text ?? "";
+  const pending = deletionRequests(cleanup);
+  const home = !path || path === deletionsPath;
+  const undo = (target: string, version: string) =>
+    `<button data-act="undoDeletion" data-path="${target}" data-version="${version}" ${locked ? "disabled" : ""}>Undo request</button>`;
+  const navLink = (candidate: string) => {
+    const name = candidate.replace(/^docs\/(design|content|tracker)\//, "");
+    const tag = pending.has(candidate) ? '<span class="tag yours">Pending</span>' : "";
+    return `<a class="${candidate === path ? "current" : ""}" href="${docLink(candidate)}">${name}${tag}</a>`;
+  };
   const listed = new Set<string>();
   const nav = docGroups
     .map(([name, belongs]) => {
       const paths = [...files.keys()].filter((candidate) => !listed.has(candidate) && belongs(candidate));
       paths.forEach((candidate) => listed.add(candidate));
-      return paths.length
-        ? `<h3>${name}</h3>${paths.map((candidate) => `<a class="${candidate === path ? "current" : ""}" href="${docLink(candidate)}">${candidate.replace(/^docs\/(design|content|tracker)\//, "")}</a>`).join("")}`
-        : "";
+      return paths.length ? `<h3>${name}</h3>${paths.map(navLink).join("")}` : "";
     })
     .join("");
+  const browser = (body: string) => `<div class="browser docs">
+    <nav class="side"><a class="${home ? "current" : ""}" href="#/docs">Page cleanup <span class="pill">${pending.size}</span></a>${nav}</nav>
+    <div>${body}</div></div>`;
+  if (home) {
+    const rows = [...pending].map(([target, version]) => {
+      const file = files.get(target);
+      const label = file ? `<a href="${docLink(target)}">${target}</a>` : `${target} · File missing`;
+      const changed = file && file.version !== version ? '<span class="tag yours">Changed · on hold</span>' : "";
+      return `<li>${label}${changed}${undo(target, version)}</li>`;
+    });
+    return browser(`<h1>Pending deletion</h1>
+      <p class="muted">Open a page and choose <b>Request deletion</b>. An agent removes the file later. You can undo a request until then.</p>
+      ${rows.length ? `<ul class="rows">${rows.join("")}</ul>` : "<p>No pending requests.</p>"}
+      <article class="markdown">${markdown(reviewText(cleanup), deletionsPath)}</article>`);
+  }
   const file = files.get(path);
-  const body = !file
-    ? `<p class="muted">Pick a document.</p>`
-    : file.readOnly
-      ? `<div class="toolbar"><span class="tag">Generated, read only</span><span class="muted">${path}</span></div><article class="markdown">${markdown(file.text, path)}</article>`
-      : editor(path, markdown(file.text, path));
-  return `<div class="browser"><nav class="side">${nav}</nav><div>${body}</div></div>`;
+  if (!file) return browser('<p class="muted">This document is missing.</p>');
+  const body = markdown(file.text, path);
+  if (file.readOnly) return browser(`<div class="toolbar"><span class="tag">Generated, read only</span><span class="muted">${path}</span></div><article class="markdown">${body}</article>`);
+  const version = pending.get(path);
+  if (version) {
+    const message = file.version === version ? "Pending deletion" : "Changed since the request. Deletion is on hold.";
+    return browser(editor(path, body, `<strong>${message}</strong>${undo(path, version)}`));
+  }
+  const request = canRequestDeletion(file)
+    ? `<button data-act="requestDeletion" data-path="${path}" data-version="${file.version}" ${locked ? "disabled" : ""}>Request deletion</button>`
+    : "";
+  return browser(editor(path, body, request));
 }
 
 const wikiName = (path: string) => {
@@ -483,7 +590,7 @@ export function wiki(path: string): string {
     return `<a class="${id === batch ? "current" : ""}" href="${wikiLink("batch-" + id)}">Batch ${id}
       <span class="count">${group.filter(e => e.rating).length}/${group.length} rated</span></a>`;
   }).join("");
-  const nav = `${rounds ? "<h3>Review batches</h3>" + rounds : ""}<h3>Modules</h3>${pages.filter(isModule).map(link).join("")}
+  const nav = `<a href="#/approvals">Content approvals</a><a href="#/ingame">Rate what's in the game</a>${rounds ? "<h3>Review batches</h3>" + rounds : ""}<h3>Modules</h3>${pages.filter(isModule).map(link).join("")}
     <h3>Catalogues</h3>${pages.filter((page) => !isModule(page) && !isReference(page)).map(link).join("")}
     <h3>In the game</h3>${pages.filter(isReference).map(link).join("")}
     <p class="muted">Counts are reviewed / total.</p>`;
@@ -501,44 +608,22 @@ export function wiki(path: string): string {
         (view.wikiFilter === "low" && !!entry.rating && entry.rating <= 2) ||
         (view.wikiFilter === "pending" && !entry.review) ||
         (view.wikiFilter === "commented" && Boolean(entry.comment)) ||
+        entry.flags.some(flag => flag === view.wikiFilter) ||
         entry.review === view.wikiFilter) &&
       `${entry.name} ${entry.body}`.toLowerCase().includes(search),
   );
-  const orders: Record<string, string> = { page: "Page order", low: "Lowest rated first", high: "Highest rated first" };
   if (view.wikiOrder !== "page") {
     matches.sort((a, b) => view.wikiOrder === "low"
       ? (a.rating ?? 6) - (b.rating ?? 6)
       : (b.rating ?? 0) - (a.rating ?? 0));
   }
-  const filters: Record<string, string> = { all: "All entries", unrated: "Unrated", rated: "Rated", low: "Rated 1–2", pending: "Not reviewed", Approved: "Approved", Rejected: "Rejected", commented: "With a comment" };
+  const filters: Record<string, string> = { all: "All entries", unrated: "Unrated", rated: "Rated", low: "Rated 1–2", pending: "Not reviewed", Approved: "Approved", Rejected: "Rejected", commented: "With a comment", ...Object.fromEntries(flags.map(flag => [flag, flag])) };
   let section = "";
   const cards = matches
     .map((entry) => {
-      const source = entry.source;
       const heading = !batch && entry.section !== section ? `<h2>${escape(entry.section)}</h2>` : "";
       section = entry.section;
-      const verdict = (review: string, label: string) =>
-        `<button data-act="review" data-path="${escape(source)}" data-name="${escape(entry.name)}" data-review="${review}"
-          class="${(entry.review ?? "") === review ? "chosen" : ""}" aria-pressed="${(entry.review ?? "") === review}">${label}</button>`;
-      const rate = (score?: number) =>
-        `<button data-act="rate" data-path="${escape(source)}" data-name="${escape(entry.name)}" data-rating="${score ?? ""}"
-          aria-label="${score ? "Rate " + score + " out of 5" : "Clear rating"}" class="${score && entry.rating === score ? "chosen" : ""}"
-          ${score ? 'aria-pressed="' + (entry.rating === score) + '"' : ""}>${score ?? "Clear"}</button>`;
-      return `${heading}<section class="card r-${entry.review ?? "pending"}" id="${batch ? escape(source) + "-" : ""}${entry.slug}">
-        ${batch ? `<a href="${wikiLink(source, entry.slug)}">${wikiName(source)}</a>` : ""}
-        <h3 data-illustration="${escape(entry.name)}">${escape(entry.name)} <span class="tag">${escape(entry.status)}</span>
-          <span class="tag verdict">${entry.review === "Approved" ? "✓ Approved" : entry.review === "Rejected" ? "✕ Rejected" : "Not reviewed"}</span></h3>
-        <div class="markdown">${markdown(entry.body, source)}</div>
-        <div class="toolbar">${verdict("Approved", "Approve")}${verdict("Rejected", "Reject")}${verdict("", "Not reviewed")}</div>
-        <div class="toolbar" role="group" aria-label="Rate ${escape(entry.name)}">
-          <strong>Quality</strong> ${[1, 2, 3, 4, 5].map(rate).join("")}
-          ${entry.rating ? rate() : '<span class="muted">Unrated</span>'}
-        </div>
-        <form data-form="comment" data-path="${escape(source)}" data-name="${escape(entry.name)}">
-          <textarea class="comment" name="comment" rows="2" placeholder="Comment for agents">${escape(entry.comment)}</textarea>
-          <button>Save comment</button>
-        </form>
-      </section>`;
+      return heading + contentCard(entry, batch ? "batch" : "wiki");
     })
     .join("");
   const toolbar = entries.length
@@ -546,7 +631,7 @@ export function wiki(path: string): string {
         <select data-view="wikiOrder" aria-label="Rating order">${options(Object.keys(orders), view.wikiOrder, key => orders[key]!)}</select>
         <input type="search" data-view="wikiSearch" placeholder="Search this page" value="${escape(view.wikiSearch)}"/>
         <span class="muted">${entries.filter(e => e.rating).length}/${entries.length} rated</span></div>
-        <p class="muted">1 · Replace &nbsp; 2 · Rework &nbsp; 3 · Useful &nbsp; 4 · Strong design &nbsp; 5 · Standout. Ratings leave approvals unchanged.</p>`
+        ${scale} Rejecting sets quality to 1.</p>`
     : "";
   const header = batch
     ? `<h2>Review batch ${batch}</h2><p>Ratings, decisions and comments also appear in each catalogue.</p>`
@@ -557,4 +642,39 @@ export function wiki(path: string): string {
       ${current === "docs/content/ships.md" && !batch ? '<section id="ship-lab"></section>' : ""}
       ${toolbar}${cards || (entries.length ? `<p class="muted">No entry matches.</p>` : "")}
     </div></div>`;
+}
+
+function contentCard(entry: CardEntry, mode: "queue" | "batch" | "wiki" | "ingame"): string {
+  const { source, name, review, rating, history } = entry;
+  const target = `data-path="${escape(source)}" data-name="${escape(name)}" data-kind="${escape(entry.section)}"`;
+  const pressed = (on: boolean) => `aria-pressed="${on}" class="${on ? "chosen" : ""}"`;
+  const verdict = (value: string, label: string) =>
+    `<button data-act="review" ${target} data-review="${value}" ${pressed((review ?? "") === value)}>${label}</button>`;
+  const rate = (score?: number) =>
+    `<button data-act="rate" ${target} data-rating="${score ?? ""}" aria-label="${score ? "Rate " + score + " out of 5" : "Clear rating"}"
+      ${score ? pressed(rating === score) : ""}>${score ?? "Clear"}</button>`;
+  const feedback = flags.map(flag =>
+    `<button data-act="flag" ${target} data-flag="${flag}" ${pressed(entry.flags.includes(flag))}>${flag}</button>`).join("");
+  return `<section class="card r-${review ?? "pending"}" id="${mode === "wiki" || mode === "ingame" ? "" : escape(source) + "-"}${entry.slug}"
+      data-revision="${entry.revision}">
+    <h3 data-illustration="${escape(name)}" data-source="${escape(entry.picture ?? source)}">${escape(name)}
+      ${mode === "wiki" || source === ratingsPath ? "" : `<a href="${wikiLink(source, mode === "ingame" ? slugOf(name) : entry.slug)}">${mode === "ingame" ? "Proposal" : wikiName(source)}</a>`}
+      <span class="tag">${escape(entry.status)}</span>
+      ${mode === "queue" || mode === "ingame" ? "" : `<span class="tag verdict">${review === "Approved" ? "✓ Approved" : review === "Rejected" ? "✕ Rejected" : "Not reviewed"}</span>`}
+      ${history && !review ? '<span class="tag yours">Revised</span>' : ""}
+    </h3>
+    <div class="markdown">${markdown(entry.body, source)}</div>
+    ${history ? `<details><summary>Previous versions and feedback</summary><div class="markdown">${markdown(history, source)}</div></details>` : ""}
+    <div class="toolbar" role="group" aria-label="Rate ${escape(name)}">
+      <strong>Quality</strong> ${review === "Rejected" ? "1 / 5 · Rejected" :
+        [1, 2, 3, 4, 5].map(rate).join("") + (rating ? rate() : '<span class="muted">Unrated</span>')}
+    </div>
+    <div class="toolbar flags" role="group" aria-label="Flags">${feedback}</div>
+    <form data-form="comment" ${target}>
+      <textarea class="comment" name="comment" rows="2" placeholder="Comment for agents">${escape(entry.comment)}</textarea>
+      <button>Save comment</button>
+    </form>
+    ${mode === "ingame" ? "" : `<div class="toolbar verdicts">${verdict("Approved", "Approve")}${verdict("Rejected", "Reject")}
+      ${mode === "queue" ? '<span class="muted">Reject sets quality to 1</span>' : verdict("", "Not reviewed")}</div>`}
+  </section>`;
 }

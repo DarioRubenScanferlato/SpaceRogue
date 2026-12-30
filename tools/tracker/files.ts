@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { lockReason, snapshot } from "./git.ts";
 import type { SourceFile } from "./shared/task";
-import { picturePath } from "./shared/wiki.ts";
+import { picturePath, scoreRejections } from "./shared/wiki.ts";
 
 export function isAllowed(path: string): boolean {
   return path === "AGENTS.md" || /^docs\/(?:[\w-]+\/)*[\w-]+\.md$/.test(path);
@@ -46,8 +46,17 @@ export type WriteResult =
   | { ok: true; file: SourceFile }
   | { ok: false; status: 403 | 409 | 423; error: string };
 
+// Keep the version check and rename together when two tracker tabs save at once.
+let writes = Promise.resolve();
+
 /** `baseVersion` is the version being replaced, or null to create a new file. */
-export async function saveFile(
+export function saveFile(root: string, path: string, text: string, baseVersion: string | null): Promise<WriteResult> {
+  const result = writes.then(() => writeVersion(root, path, text, baseVersion));
+  writes = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+async function writeVersion(
   root: string,
   path: string,
   text: string,
@@ -64,6 +73,7 @@ export async function saveFile(
   // What is about to be replaced may be an edit made by hand, so it is kept too.
   await snapshot(root, `before saving ${path}`);
   const target = join(root, path);
+  if (path.startsWith("docs/content/")) text = scoreRejections(text);
   await mkdir(dirname(target), { recursive: true });
   // Written beside the target and renamed, so an agent never reads half a file.
   const temporary = `${target}.tmp`;

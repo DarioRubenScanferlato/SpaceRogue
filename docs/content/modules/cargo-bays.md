@@ -157,7 +157,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Feed hopper
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Rarity: Rare
@@ -194,6 +194,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Legendary
 - Cost: 48 credits

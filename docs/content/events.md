@@ -102,6 +102,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Cost: Not sold
 - Trade-off: A slingshot can save a jump's fuel at a hull risk; skirting the well costs a little fuel.
 - Situation: A collapsed star bends the lane around it.
@@ -370,6 +371,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Sell range or buy repairs.
@@ -381,6 +383,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Sell ammunition or hull to fund a refit.
@@ -392,6 +395,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Choose jump range or crafting materials.
@@ -403,6 +407,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Carry freight or resupply immediately.
@@ -414,6 +419,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Give up equipment or cash for parts.
@@ -425,6 +431,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Choose range or firepower under a cargo limit.
@@ -436,6 +443,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Preserve crafting stock or cash.
@@ -447,6 +455,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Carry equipment through danger or sell range immediately.
@@ -458,6 +467,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Cash in cargo early or keep it and extend your route.
@@ -469,6 +479,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Spend shots to widen future stock or take cash now.
@@ -480,6 +491,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Choose which reserve to draw down before the next fight.
@@ -492,10 +504,22 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 - Status: Proposed
 - Batch: 09
 - Cost: Not sold
-- Trade-off: Rebalance supplies without needing extra cargo space.
-- Situation and choices: A parts dealer offers a swap. Exchange 4 ammo for 4 fuel or 4 fuel for 4 ammo. Decline to keep your load.
+- Trade-off: Stock up for the next fight or carry goods to sell at a shop.
+- Situation and choices: The dealer weighs everything by the crate. Swap any quantity of fuel, ammo, ore or scrap one for one, within your cargo limit. Or leave.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 09
+> - Cost: Not sold
+> - Trade-off: Rebalance supplies without needing extra cargo space.
+> - Situation and choices: A parts dealer offers a swap. Exchange 4 ammo for 4 fuel or 4 fuel for 4 ammo. Decline to keep your load.
+>
+> > **Owner comment:** make it more interesting, maybe add trade ore and scrap, and make it unrestricted amounts
 
 ## Review batch 10
 
@@ -505,7 +529,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Recut hull
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -529,14 +553,24 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Foundry twins
 
 - Status: Proposed
-- Review: Approved
-- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Get two guns into one footprint and give up independent aiming and timing.
-- Situation and choices: Two welders offer to fuse two fitted weapons. The fused gun keeps the larger shape, deals both guns’ damage and costs both guns’ energy and ammo on the slower cooldown. Or leave.
+- Situation and choices: “Two guns. One trigger.” Fuse two fitted guns or leave. Keep the larger footprint, both guns’ damage and costs, and the slower cooldown.
 
-> **Owner comment:** Ok but don't be very verbose in the event
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Get two guns into one footprint and give up independent aiming and timing.
+> - Situation and choices: Two welders offer to fuse two fitted weapons. The fused gun keeps the larger shape, deals both guns’ damage and costs both guns’ energy and ammo on the slower cooldown. Or leave.
+>
+> > **Owner comment:** Ok but don't be very verbose in the event
 
 ### The grafting table
 
@@ -707,3 +741,38 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 - Situation and choices: An old replicator has one charge left. Copy a fitted one-cell or two-cell module into free space for 8 scrap. The pair always receive the same power setting. Or leave.
 
 > **Owner comment:** _none yet_
+
+### Loaned legend
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Fit a powerful module now and reserve credits to keep it.
+- Situation and choices: A rental clerk has polished the serial number off a Legendary module. Borrow the displayed module if it fits, or leave. Pay 30 credits at any shop this act to keep it. Otherwise the clerk collects it at the station.
+
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: A great module now against a debt you must meet.
+> - Effect: Borrow the shown Legendary module. Pay 30 credits at any shop to keep it. Return it at the end of the act if unpaid.
+>
+> > **Owner comment:** Not a starting bonus, incorporate into an event
+
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: A great module now against a debt you must meet.
+> - Effect: Take a shown Legendary module. Pay 40 credits at your first and second shops or lose it.
+>
+> > **Owner comment:** Pay 30 at any shop or lose it

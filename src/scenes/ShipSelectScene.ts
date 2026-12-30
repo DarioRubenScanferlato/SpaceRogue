@@ -2,14 +2,13 @@ import { hint, tutorial, tutorialSeed } from "./tutorial";
 import { renderScale } from "./theme";
 import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
-import { describeEffect } from "./stats";
 import { Scene, type GameObjects } from "phaser";
 import { runConfig } from "./runConfig";
 import { applyAction, createRun, type RunState } from "../game/run";
 import type { Ship } from "../game/ship";
 import { drawShipStatus } from "./shipStatus";
 import { hullTexture } from "./art/textures";
-import { deckPosition, drawGrid, reservationLabel } from "./shipView";
+import { deckPosition, drawGrid } from "./shipView";
 import { shipComparison } from "./shipComparison";
 import { colors, mono, viewport } from "./theme";
 import { addDescription, addBar, addText, scope } from "./ui";
@@ -42,7 +41,7 @@ export class ShipSelectScene extends Scene {
     addDescription(this, viewport.width / 2, 118, `Act 1   •   ${runConfig.boss.name}   /   Shielded artillery, then Overheat at half hull`, 16, colors.mutedText)
       .setOrigin(0.5);
 
-    if (tutorial.step) hint(this, 26, 82, "↓ Pick a ship. Try Dove of Ashes",
+    if (tutorial.step) hint(this, 26, 82, `↓ Pick a ship. Try ${stage.offers[0]!.design.name}`,
       "Hover a ship to see its deck. Hull absorbs damage. Free cells give you space for new equipment.");
 
     const left = (viewport.width - 3 * card.width - 2 * card.gap) / 2;
@@ -64,7 +63,7 @@ export class ShipSelectScene extends Scene {
       this.drawCard(ship, x, active => compare(active ? index : undefined));
       const offer = offers[index]!;
       markers.push(offer.stats.map(({ label, value, color }, j) => {
-        const y = card.top + 270 + j * 29;
+        const y = card.top + 276 + j * 31;
         const max = Math.max(1, ...offers.map(item => item.stats[j]!.value));
         addText(this, x + 24, y, label, 15);
         addBar(this, { x: x + 152, y: y + 5, width: 140, height: 9 }, max, [{ value, color }]);
@@ -72,7 +71,7 @@ export class ShipSelectScene extends Scene {
         return addText(this, x + 352, y, "", 15);
       }));
       offer.equipment.forEach(([name, detail], j) => {
-        const y = card.top + 400 + j * 33;
+        const y = card.top + 421 + j * 31;
         addText(this, x + 24, y, name!, 15);
         addDescription(this, x + card.width - 24, y, detail!, 14, colors.mutedText).setOrigin(1, 0);
       });
@@ -114,36 +113,48 @@ export class ShipSelectScene extends Scene {
 
     scope(this, x + 12, y + 71, card.width - 24, 188);
     const inner = { x: x + 20, width: card.width - 40 };
-    const title = addText(this, inner.x, y + 14, ship.design.name, 26);
-    if (title.width > inner.width) title.setFontSize(Math.floor(26 * inner.width / title.width));
+    const owned = ship.items[0];
+    const inset = owned ? 46 : 0;
+    const title = addText(this, inner.x + inset, y + 12, ship.design.name, 26);
+    if (title.width > inner.width - inset) title.setScale((inner.width - inset) / title.width);
+    if (owned) itemIcon(this, owned.item, inner.x + 18, y + 28, 36, x + 11, 405);
     addText(this, inner.x, y + 48, ship.design.description, 15, colors.mutedText);
     const left = x + 43, top = y + 68;
     const deck = deckPosition(ship, left, top, 4);
     drawGrid(this, ship, deck.x, deck.y, deck.cell);
-    const exterior = this.add.image(left, top, hullTexture(this, ship.design)).setOrigin(0).setScale(4);
+    const exterior = this.add.image(left, top, hullTexture(this, ship)).setOrigin(0).setScale(4);
     const inspect = moduleInspection(this, x + 12, 405, card.width - 24);
+    // Catch clicks on empty cells and in the gaps between the hull and weapon bays.
+    const zoneAt = (left: number, top: number, width: number, height: number) =>
+      this.add.zone(left, top, width, height).setOrigin(0).setInteractive()
+        .on("pointerover", preview).on("pointerout", leave);
+    zoneAt(left, top, exterior.displayWidth, exterior.displayHeight);
+    if (ship.design.reserved?.length) {
+      const restriction = addText(this, 0, 0, "", 14, "#ffda88").setOrigin(0.5, 0)
+        .setBackgroundColor("#081d2a").setPadding(9, 4).setDepth(23).setVisible(false);
+      for (const cell of ship.design.reserved) {
+        const cx = deck.x + cell.x * deck.cell, cy = deck.y + cell.y * deck.cell;
+        zoneAt(cx, cy, deck.cell, deck.cell).on("pointerover", () => {
+          const label = cell.type === "weapon" ? "Weapons only" : "Thrusters only";
+          // Stay clear of the main grid. A detached bay has an empty row on its inner side.
+          const below = ship.design.deck?.bays && cell.y === 0;
+          const above = ship.design.deck?.bays ? cy : deck.y;
+          const at = below ? cy + deck.cell + 5 : Math.max(top, above - 32);
+          restriction.setText(label).setPosition(cx + deck.cell / 2, at).setVisible(true);
+        }).on("pointerout", () => restriction.setVisible(false));
+      }
+    }
     for (const item of ship.installed) {
       const subject = onDeck(ship, item, deck);
       for (const cell of subject.cells) {
-        const zone = this.add.zone(deck.x + cell.x * deck.cell, deck.y + cell.y * deck.cell, deck.cell, deck.cell)
-          .setOrigin(0).setInteractive().on("pointerover", preview).on("pointerout", leave);
-        inspect.bind(zone, subject);
+        inspect.bind(zoneAt(deck.x + cell.x * deck.cell, deck.y + cell.y * deck.cell, deck.cell, deck.cell), subject);
       }
     }
     this.input.on("pointerdown", (pointer: { worldX: number; worldY: number }) => {
       if (!inspect.pinned && (pointer.worldX < x || pointer.worldX > x + card.width || pointer.worldY < y || pointer.worldY > y + card.height)) exterior.setVisible(true);
     });
     addText(this, x + card.width - 18, y + 49, "Hover for deck", 13, "#8cc9da").setOrigin(1, 0);
-    if (ship.design.reserved) {
-      addText(this, x + card.width / 2, y + 389, "Reserved   " + reservationLabel(ship), 14, "#ffd76a").setOrigin(0.5);
-    }
-    const owned = ship.items[0];
-    if (owned) {
-      itemIcon(this, owned.item, x + 36, y + 505, 34, x + 11, y + 310);
-      addText(this, x + 62, y + 488, `Ship mod · ${owned.item.name}`, 14, "#8fe0b4");
-      addDescription(this, x + 62, y + 506, owned.item.effects.map(describeEffect).join(". "), 11, colors.mutedText)
-        .setWordWrapWidth(card.width - 72);
-    }
+    this.add.rectangle(inner.x, y + 407, inner.width, 1, colors.connection).setOrigin(0);
     addText(this, x + card.width / 2, y + card.height - 24, "PICK THIS SHIP   ▶", 14)
       .setFontFamily(mono).setColor("#21120a")
       .setOrigin(0.5)

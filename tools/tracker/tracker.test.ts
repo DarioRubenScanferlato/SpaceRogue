@@ -6,8 +6,9 @@ import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isAllowed, listFiles, readPicture, saveFile } from "./files";
 import { historyRef, lockReason } from "./git";
+import { canRequestDeletion, deletionRequests, deletionsPath, reviewText, setDeletion } from "./shared/deletions";
 import { depths, needsPlaying, newDoc, ownerQueue, readyBuilds, readTracker, respond, section, setBody, setMeta, setSection, shownStatus, type SourceFile } from "./shared/task";
-import { parseEntries, setComment, setRating, setReview } from "./shared/wiki";
+import { flags, parseEntries, reviseEntry, scoreRejections, setComment, setFlag, setRating, setReview } from "./shared/wiki";
 
 const page = `# Things
 
@@ -52,6 +53,52 @@ describe("wiki entries", () => {
     const changed = setComment(setReview(rated, "Disruptor", undefined), "Disruptor", "Try again");
     expect(parseEntries(setRating(changed, "Disruptor", 5))[1]).toMatchObject({ rating: 5, comment: "Try again" });
     for (const bad of [0, 6, 2.5, NaN]) expect(() => setRating(page, "Disruptor", bad)).toThrow();
+  });
+
+  it("scores a rejection as 1, restoring the earlier rating on undo", () => {
+    const rated = setRating(page, "Disruptor", 4);
+    const rejected = setReview(rated, "Disruptor", "Rejected");
+    expect(parseEntries(rejected)[1]).toMatchObject({ rating: 1, review: "Rejected", comment: "too strong" });
+    expect(setReview(rejected, "Disruptor", "Rejected")).toBe(rejected);
+    expect(() => setRating(rejected, "Disruptor", 3)).toThrow();
+    expect(() => setRating(rejected, "Disruptor")).toThrow();
+    expect(setReview(rejected, "Disruptor", undefined)).toBe(rated);
+    expect(setReview(setReview(page, "Slug cannon", "Rejected"), "Slug cannon", undefined)).toBe(page);
+  });
+
+  it("normalizes old and hand-edited rejections without affecting the other entries", () => {
+    const legacy = page.replace("- Cost:", "- Review: Rejected\n- Cost:");
+    expect(parseEntries(legacy)[0]?.rating).toBe(1);
+    expect(scoreRejections(legacy)).toBe(setReview(page, "Slug cannon", "Rejected"));
+    const rated = legacy.replace("- Cost:", "- Rating: 3\n- Cost:");
+    expect(scoreRejections(rated)).toContain("- Rating: 1\n- Prior rating: 3");
+    expect(scoreRejections(scoreRejections(rated))).toBe(scoreRejections(rated));
+  });
+
+  it("stores several flags, independent of comments and verdicts", () => {
+    const marked = flags.reduce((text, flag) => setFlag(text, "Disruptor", flag, true), page);
+    const entry = parseEntries(marked)[1]!;
+    expect(entry.flags).toEqual(flags);
+    expect(entry.body).not.toContain("Flags:");
+    expect(entry.review).toBeUndefined();
+    expect(flags.reduce((text, flag) => setFlag(text, "Disruptor", flag, false), marked)).toBe(page);
+  });
+
+  it("reissues changed designs with the previous text and feedback outside active fields", () => {
+    const before = setFlag(setReview(page, "Disruptor", "Rejected"), "Disruptor", "Overpowered", true);
+    const revised = reviseEntry(before, "Disruptor", "- Cost: 50 credits", "T261");
+    const entry = parseEntries(revised)[1]!;
+    expect(entry).toMatchObject({ revision: 1, flags: [], comment: "", body: "- Cost: 50 credits" });
+    expect(entry.review).toBeUndefined();
+    expect(entry.rating).toBeUndefined();
+    for (const word of ["Rejected", "Rating: 1", "Overpowered", "too strong"]) expect(entry.history).toContain(word);
+    const next = reviseEntry(setComment(revised, "Disruptor", "new note"), "Disruptor", "- Cost: 45 credits", "T262");
+    const again = parseEntries(next)[1]!;
+    expect(again.revision).toBe(2);
+    expect(again.history).toContain("new note");
+    expect(again.history).toContain(entry.history);
+    expect(scoreRejections(next)).toBe(next);
+    expect(() => reviseEntry(next, "Disruptor", again.body, "T263")).toThrow();
   });
 
   it("adds, replaces and clears a review without touching other lines", () => {
@@ -175,6 +222,36 @@ describe("new tasks and epics", () => {
   });
 });
 
+describe("page deletion requests", () => {
+  const review = "# Documentation review\n\nKeep this note.\n";
+  const path = "docs/design/one.md";
+  const other = "docs/content/modules/two.md";
+  const version = "1234567890abcdef";
+
+  it("only offers deletion for hand-written design and content pages", () => {
+    const file = { path, text: "", version, readOnly: false };
+    expect(canRequestDeletion(file)).toBe(true);
+    expect(canRequestDeletion({ ...file, path: other })).toBe(true);
+    expect(canRequestDeletion({ ...file, readOnly: true })).toBe(false);
+    for (const target of ["AGENTS.md", deletionsPath, "docs/tracker/costs.md", "docs/tracker/tasks/T01.md",
+      "docs/content/README.md", "docs/content/modules/README.md", "docs/design/../tracker/a.md"]) {
+      expect(canRequestDeletion({ ...file, path: target }), target).toBe(false);
+    }
+  });
+
+  it("keeps the review and other requests intact across repeats and undo", () => {
+    const one = setDeletion(review, path, version, true);
+    expect(setDeletion(one, path, version, true)).toBe(one);
+    const both = setDeletion(one, other, version, true);
+    expect(reviewText(both)).toBe(review.trim());
+    expect([...deletionRequests(both)]).toEqual([[path, version], [other, version]]);
+    expect(() => setDeletion(both, path, "abcd1234abcd1234", false)).toThrow("changed");
+    const remaining = setDeletion(both, path, version, false);
+    expect([...deletionRequests(remaining)]).toEqual([[other, version]]);
+    expect(setDeletion(remaining, other, version, false)).toBe(review);
+  });
+});
+
 describe("file access", () => {
   let root: string;
   beforeEach(async () => {
@@ -211,6 +288,14 @@ describe("file access", () => {
   it("creates a new file but not over an existing one", async () => {
     expect(await saveFile(root, "docs/new/one.md", "x\n", null)).toMatchObject({ ok: true });
     expect(await saveFile(root, "docs/new/one.md", "y\n", null)).toMatchObject({ ok: false, status: 409 });
+  });
+
+  it("conflicts on simultaneous changes to the same deletion list so the caller can retry", async () => {
+    const saved = await saveFile(root, deletionsPath, "# Review\n", null);
+    if (!saved.ok) throw new Error(saved.error);
+    const results = await Promise.all(["a", "b"].map(name => saveFile(root, deletionsPath,
+      setDeletion(saved.file.text, `docs/design/${name}.md`, "1234567890abcdef", true), saved.file.version)));
+    expect(results.map(result => result.ok ? 200 : result.status).sort()).toEqual([200, 409]);
   });
 
   it("never writes a generated file", async () => {

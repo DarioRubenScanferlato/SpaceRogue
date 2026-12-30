@@ -117,6 +117,14 @@ Read the burst icon as damage per hit and the arrows as shots per volley. The cl
 ![Weapon comparison](pictures/t151-guns.png)
 ![Two weapon readouts](pictures/t151-battle.png)
 
+## Volleys (T269)
+
+The shots of a volley leave 0.1 seconds apart, on both sides, and each shows its own projectile, impact and number. The volley is paid for once, when its first shot leaves. It then finishes even if the gun is stunned, loses its power or runs out of ammo. A gun's charge builds again meanwhile, but the next volley waits for this one. Each shot resolves on its own against what it finds when it lands: shields, evasion, Overheat and weakened guns all apply shot by shot.
+
+A volley keeps the ship it was aimed at. Shots still to come are lost when that ship is destroyed, or when the ship firing them is. Your shots move from a destroyed drone to the next live drone, or else the hull (T255). Enemy shots at a destroyed drone or escort are lost. What a slow gun feeds, such as a Flywheel barrier, arrives with the last shot. A fight can't end in a draw while shots are still on the way.
+
+![A volley at normal speed](pictures/t269-volley.png)
+
 ## Reviewed beta rules
 
 - D50 approves one Act 2 support frigate variant for testing in one faction. It carries a light gun, no shield and a Strike port with two units. Use two base hull per drone. Simulate against Act 2 fleets before expanding it.
@@ -126,7 +134,7 @@ Read the burst icon as damage per hit and the arrows as shots per volley. The cl
 
 After the first jump, ordinary Scrap skiffs, Ore crawlers, Lancer interceptors, Bastion pickets and Act 2 Corsair support frigates can split into a pair or trio. The map seed chooses once. A scan shows the count. The first jump, elites, stations, bosses and event battles keep their existing encounters.
 
-Select a gun on the deck or by name, then click a ship, its readout or a live drone. A, B and C keep their letters for the entire fight. When a drone dies, its attackers return to its carrier. When a ship dies, its attackers switch to the first surviving hull. Extra projectiles from the killing volley are spent. Automatic friendly drones and thermite use the first live ship. Each opponent runs its own reactor, shields, effects, firing clock and core exposure. Only the last kill earns the encounter payout and one victory. Escape keeps damage and supply costs without paying loot.
+Select a gun on the deck or by name, then click a ship, its readout or a live drone. A, B and C keep their letters for the entire fight. When a drone dies, its attackers take that ship's next live drone, or else its hull, and the rest of the volley follows (T255). When a ship dies, its attackers switch to the first surviving hull, and extra projectiles from the killing volley are spent. Automatic friendly drones and thermite use the first live ship. Each opponent runs its own reactor, shields, effects, firing clock and core exposure. Only the last kill earns the encounter payout and one victory. Escape keeps damage and supply costs without paying loot.
 
 For playtesting, divide the generated hull across the group. Scale battery output for the average number of ships alive under focused fire. Stagger shots to give the player separate windows for defence. Each support frigate in a group has one launch. The trio takes longer to deploy because three simultaneous drones made the encounter substantially harder.
 
@@ -152,7 +160,7 @@ Two in ten ordinary map fights after the first jump that don't split have one su
 
 The Act 2 Corsair support frigate uses a Strike port alongside its light gun. The port draws from the same reactor. Launching and firing have separate countdowns. The second launch is the last.
 
-Click a weapon on the deck or its name, then click the drone or enemy hull. Each gun remembers its target. A drone has two hull and no shield. Excess damage from the whole volley stays on that drone. When it dies, only guns aimed at that drone return to the hull. A replacement needs a fresh charge and another unit.
+Click a weapon on the deck or its name, then click the drone or enemy hull. Each gun remembers its target. A drone has two hull and no shield. Excess damage from the killing shot stays on that drone. Later shots in the volley, and other guns aimed at it, take the next live drone, or else the hull (T255). Other guns keep their targets. A replacement needs a fresh charge and another unit.
 
 Enemy anti-drone guns prefer a live drone. Other guns prioritise an active Strike drone whose sustained damage per second exceeds the strongest installed gun at full power. Ties among eligible drones use the battle seed.
 
@@ -176,7 +184,7 @@ Recovered equipment uses standard player mounts. Guns keep the rolled shot count
 
 ## Tow drones and support ports (T216)
 
-The Scrapper tender starts with two drones firing three seconds apart. A third launches once, strictly below half hull. Each has two hull and cannot be replaced. Click a weapon, then a numbered drone. That volley cannot spill onto the tender. A win has a seeded 30% chance to offer one Ember, Needle or Shield tender port.
+The Scrapper tender starts with two drones firing three seconds apart. A third launches once, strictly below half hull. Each has two hull and cannot be replaced. Click a weapon, then a numbered drone. Damage from the shot that kills a drone never carries over, but later shots in the volley move on (T255). A win has a seeded 30% chance to offer one Ember, Needle or Shield tender port.
 
 Ember deals no direct damage. Its Overheat needs an exposed hull. Needle pierces shields. Shield tender restores a point to the first incomplete shield in installation order, without consuming its charge. It cannot bank points while all shields are full.
 
@@ -190,7 +198,7 @@ Vector vanes count active drives only, including fuel and passive thrusters. App
 
 The [Overdrive core](../content/modules/reactors.md#overdrive-core) counts fixed steps in which it actually produces energy. Each core keeps a separate counter. Full storage with no demand, no fuel left to burn or zero output pauses the counter. Even partial production counts. The cost goes straight to the hull, can end the fight and resets with the next battle. The countdown above the reactor shows remaining production time.
 
-The [Flywheel barrier](../content/modules/shields.md#flywheel-barrier) opens empty and takes no power. Use the weapon’s base cooldown at its current refit before temporary effects, ship mods or adjacent boosters. Each qualifying volley restores points after it fires, even on a miss, once per gun regardless of projectile count. No ammo means no volley. Each barrier caps independently. Decay runs from battle start, including when empty or stunned. On the same step, decay happens before player volleys and enemy fire comes last. A stunned barrier misses the gain. The bar shows current points and the text counts down to the next loss.
+The [Flywheel barrier](../content/modules/shields.md#flywheel-barrier) opens empty and takes no power. Use the weapon’s base cooldown at its current refit before temporary effects, ship mods or adjacent boosters. Each qualifying volley restores points once its last shot has left, even on a miss, once per gun regardless of projectile count. No ammo means no volley. Each barrier caps independently. Decay runs from battle start, including when empty or stunned. On the same step, decay happens before player volleys and enemy fire comes last. A stunned barrier misses the gain. The bar shows current points and the text counts down to the next loss.
 
 See the [paired comparison](shield-study.md#slow-volleys-and-reactor-wear-t217) and [refit catalogue](../content/upgrades.md).
 
@@ -219,3 +227,15 @@ A rescued ship fights on the player's side. It has 6 hull and one gun (1 damage 
 ## Blackouts (T81)
 
 Night Shift dims its station on a clock tied to its floodlight cannon. Both ships lose half their output for four seconds, ending as the cannon fires. The cannon is already charged, so the dark doesn't delay it. Below half hull the dark starts as the cannon fires instead, and the station's shield is down while it lasts. A warning counts down three seconds before each one. Stored energy covers the gap, as with any brownout.
+
+## Plasma guns (D58, T245)
+
+A Plasma gun charges from its reactor like other energy guns but doesn't fire by itself. Press Release, at any point from 4 stored energy, including while paused. Damage, or the number of shots for Plasma scatter, scales with the store and rounds down. Overheat scales the same way. A full store stops drawing energy and waits. Without power or while stunned the gun keeps its store, and a stunned gun can't be released. The store is lost when the fight ends. The balance is in [plasma-study.md](plasma-study.md).
+
+## Kept power settings (T253)
+
+The last energy setting you give each module is kept for the run and opens the next fight. Modules you haven't set follow the usual opening rules with the energy left. A setting the module or reactor can't take is cut to fit. Changes a fight makes by itself aren't kept.
+
+**Planning the opening (T252).** Click the ship, then Power. The panel previews the next combat roll without advancing it. Output, draw and balance use the same calculation as the reactor in combat. Draw is the current request, which can be below the slider setting for an idle workshop or a drive below upkeep. Each reactor has its own reserve and its own limit. A surplus on one cannot cover a shortfall on another.
+
+Use the half-unit controls between battles. A stored charge allows explicit settings above generation. Planning an excess also saves other active settings on that reactor so they stay in place. Otherwise untouched modules use the normal opening allocation. An empty store limits new demand to generation. A refit that makes a preference too high limits it to sustainable power for that opening and keeps the original preference. The preview reflects the current ship, cargo and event charge. They can change before combat. In a fight the panel shows a read-only snapshot.

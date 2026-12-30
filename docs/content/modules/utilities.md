@@ -167,6 +167,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Rapid weapons fire sooner, so they spend energy and fuel faster.
@@ -211,6 +212,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 20 credits
 - Trade-off: Turns spare energy into faster heavy shots, so it burns more fuel and needs a reactor with energy to spare.
@@ -226,6 +228,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 24 credits
 - Trade-off: Doubles the smallest weapons, but only once 3 one-cell modules are aboard, each costing credits.

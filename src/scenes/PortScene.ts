@@ -18,7 +18,6 @@ import { applyAction, currentNode, type RunAction, type RunState } from "../game
 import {
   ammoSize, maxHull, baseModule, canUpgrade, cargoRoom, droneUnitSize,
   canPlace,
-  attachments,
   cellsAt,
   cellsOf,
   extensionSpots,
@@ -37,19 +36,19 @@ import { rewardTexture, drawBackground, hullTexture, goodTexture, instrumentText
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
 import { claimCopy, copyNote, copyTargets } from "./copies";
 import { machinery, shopModule } from "./shopModule";
-import { generatedNozzles } from "./art/generatedShip";
+import { playerNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
 import { describeEffect, moduleNotes, moduleStats, upgradePreview } from "./stats";
 import { colors, moduleStyles, mono } from "./theme";
 import { addDescription, addButton, addStatBars, addText } from "./ui";
 
-const gridArea = { x: 56, y: 96, cell: 32 };
 const shopLeft = 580;
 const columns = [0, 1, 2].map((index) => shopLeft + index * 228);
 const columnWidth = 220;
 
 interface PortData {
-  edge?: { index: number; rotation: Rotation; position: number };
+  /** The bonus whose new component is being tried on the ship. */
+  fitting?: number;
   run: RunState;
   selected?: number;
   /** The turn the selected module will be placed with. */
@@ -71,7 +70,7 @@ export class PortScene extends Scene {
   private modules!: ReturnType<typeof moduleInspection>;
   private changes!: GameObjects.Text;
   private inspector?: GameObjects.Text;
-  private grid = { ...gridArea };
+  private grid!: ReturnType<typeof deckPosition>;
 
   constructor() {
     super("port");
@@ -81,7 +80,7 @@ export class PortScene extends Scene {
     this.inspector = undefined;
     this.view = {
       run: data.run,
-      edge: data.edge,
+      fitting: data.fitting,
       selected: data.selected,
       rotation: data.rotation,
       message: data.message,
@@ -109,10 +108,11 @@ export class PortScene extends Scene {
     }
     addText(this, 24, 2, title, 14).setDepth(1);
     drawShipStatus(this, this.view.run, (run) => this.show({ run }));
-    this.fitGrid(stage.ship, stage.name === "port" ? stage.freeCells : 0);
+    this.grid = deckPosition(stage.ship, 66, 62, 6);
     this.modules = moduleInspection(this, 16, 354, 418, 22, this.view.selected !== undefined);
     if (stage.name === "port") this.coverSummary(this.modules.card);
-    this.drawShip(stage.ship);
+    if (stage.name === "bonus" && this.view.fitting !== undefined) this.drawFitting(stage.ship, this.view.fitting);
+    else this.drawShip(stage.ship);
     if (stage.name === "bonus") {
       this.drawBonuses(stage.bonuses, stage.ship, stage.repaired);
       if (tutorial.step === "equip") hint(this, 590, 470, "↑ Take one free bonus",
@@ -260,18 +260,23 @@ export class PortScene extends Scene {
     }
   }
 
-  /** Sizes the grid to the room there is, above the removed modules. */
-  private fitGrid(ship: Ship, freeCells: number): void {
-    if (ship.design.deck) {
-      this.grid = deckPosition(ship, 66, 62, 6);
-      return;
+  /** The ship as it would be after the chosen bonus, its new cells lit. */
+  private drawFitting(ship: Ship, index: number): void {
+    const next = applyAction(runConfig, this.view.run, { type: "takeBonus", index }).stage;
+    if (next.name !== "port") return;
+    const after = next.ship;
+    this.grid = deckPosition(after, 66, 62, 6);
+    const { x, y, cell } = this.grid;
+    drawGrid(this, after, x, y, cell, reactorTags(after));
+    // Compared by their place on the hull, which holds when the grid grows up or left.
+    const before = new Set(cellsOf(ship.design.grid).map(at => hullPlace(ship, at)));
+    const outline = this.add.graphics();
+    for (const at of cellsOf(after.design.grid)) {
+      if (before.has(hullPlace(after, at))) continue;
+      const left = x + at.x * cell, top = y + at.y * cell;
+      outline.fillStyle(0x43e8ac, 0.3).fillRect(left, top, cell, cell);
+      outline.lineStyle(2, colors.good).strokeRect(left + 1, top + 1, cell - 2, cell - 2);
     }
-    const margin = freeCells > 0 ? 2 : 0;
-    const rows = ship.design.grid.length + margin;
-    const columns = Math.max(...ship.design.grid.map((row) => row.length)) + margin;
-    const cell = Math.floor(Math.min(gridArea.cell, 168 / rows, 400 / columns));
-    const inset = margin ? cell : 0;
-    this.grid = { x: gridArea.x + inset, y: gridArea.y + inset, cell };
   }
 
   /** Where the grid extension's cells can go. */
@@ -428,33 +433,25 @@ export class PortScene extends Scene {
     }
     if (act > 1) addButton(this, { x: 1110, y: 76, width: 140, height: 30 }, "Skip reward",
       () => this.act({ type: "skipActReward" }), true);
-    const preview = this.view.edge;
-    if (preview) {
-      const { index, rotation, position } = preview;
-      const bonus = bonuses[index]!;
-      if (bonus.kind !== "module" || !bonus.edge) return;
-      const spots = attachments(ship, bonus.module, rotation);
-      const at = spots[position];
-      const { x, y, cell } = this.grid;
-      const outline = this.add.graphics();
-      if (at) for (const c of cellsAt(bonus.module, at.x, at.y, rotation)) {
-        const left = x + c.x * cell, top = y + c.y * cell;
-        outline.fillStyle(0x43e8ac, 0.6).fillRect(left, top, cell, cell);
-        outline.lineStyle(2, colors.good).strokeRect(left + 1, top + 1, cell - 2, cell - 2);
-      }
-      addText(this, shopLeft, 148, bonus.module.name, 24);
-      addText(this, shopLeft, 192, at ? `Green cells stay permanently · Position ${position + 1} of ${spots.length}` : "No room this way. Rotate or choose another module.", 17);
-      const move = (delta: number) => this.show({ edge: { ...preview, position: (position + delta + spots.length) % spots.length } });
-      addButton(this, { x: 580, y: 242, width: 140, height: 38 }, "Previous", () => move(-1), spots.length > 1);
-      addButton(this, { x: 730, y: 242, width: 140, height: 38 }, "Next", () => move(1), spots.length > 1);
-      addButton(this, { x: 880, y: 242, width: 140, height: 38 }, "Rotate", () =>
-        this.show({ edge: { index, position: 0, rotation: nextRotation(rotation) } }));
-      addButton(this, { x: 580, y: 320, width: 140, height: 40 }, "Cancel", () => this.show({ edge: undefined }));
-      addButton(this, { x: 730, y: 320, width: 200, height: 40 }, "Confirm placement", () =>
-        this.act({ type: "takeBonus", index, at }, { edge: undefined }), !!at);
+    const { fitting } = this.view;
+    if (fitting !== undefined) {
+      const bonus = bonuses[fitting]!;
+      const reward = bonus.kind === "module";
+      const perk = bonus.kind === "perk" ? bonus.perk : undefined;
+      addText(this, shopLeft, 148, reward ? bonus.module.name : perk?.name ?? "Hull refit", 24);
+      addDescription(this, shopLeft, 192, reward
+        ? "The hull grows a component for it, and the module sits on the green cells. The cells and the component stay if you sell it."
+        : perk ? `${perk.description}\n\nThe hull grows a component for it. The upgrade takes no deck space and stays for the run.`
+        : "The hull grows a pair of blisters. Their green cells are free deck space for the rest of the run.", 17)
+        .setWordWrapWidth(620);
+      if (reward) this.drawModule(shopLeft, 262, bonus.module, 500, ship);
+      addButton(this, { x: 580, y: 530, width: 140, height: 40 }, "Cancel", () => this.show({ fitting: undefined }));
+      addButton(this, { x: 730, y: 530, width: 200, height: 40 }, reward || perk ? "Confirm refit" : "Take the refit", () =>
+        this.act({ type: "takeBonus", index: fitting }, { fitting: undefined }), true, true);
       return;
     }
-    if (act > 1) addText(this, shopLeft, 466, "Choose an edge and rotate. New cells stay even if you sell the module.", 16, "#9be8b0");
+    if (act > 1) addText(this, shopLeft, 466, "Each reward grows a new component on the hull. A module can be sold, and its new cells stay. An upgrade is permanent.", 16, "#9be8b0")
+      .setWordWrapWidth(660);
     bonuses.forEach((bonus, index) => {
       const x = columns[index] ?? shopLeft;
       const take: RunAction = { type: "takeBonus", index };
@@ -486,9 +483,12 @@ export class PortScene extends Scene {
         const heading = addText(this, x + 12, 244, title, 19).setWordWrapWidth(columnWidth - 24);
         addDescription(this, x + 12, heading.y + heading.height + 10, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
       }
-      if (bonus.kind === "module" && bonus.edge) {
-        addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 }, "Preview placement",
-          () => this.show({ edge: { index, rotation: 0, position: 0 } }));
+      if (bonus.kind === "perk") addText(this, x + 12, 129, "SHIP UPGRADE", 13, "#8bdcff");
+      const station = (bonus.kind === "module" && bonus.edge) || bonus.kind === "perk";
+      if (station || (bonus.kind === "gridExtension" && bonus.refit)) {
+        const room = !this.refusal(take);
+        addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 },
+          room ? "Preview on the ship" : "No room on this hull", () => this.show({ fitting: index }), room);
         return;
       }
       const reason = bonus.kind === "item" ? this.refusal(take) : undefined;
@@ -594,7 +594,8 @@ export class PortScene extends Scene {
         const cost = module.type === "reactor" && module.hullDamageSeconds
           ? `−1 hull / ${module.hullDamageSeconds}s producing`
           : module.type === "shield" && typeof module.restores === "object"
-            ? `+${module.restores.points} on ${module.restores.minCooldown}s+ guns · −1/${module.restores.decaySeconds}s` : undefined;
+            ? `+${module.restores.points} on ${module.restores.minCooldown}s+ guns · −1/${module.restores.decaySeconds}s`
+            : module.type === "reactor" && module.perWeapon ? `+${module.perWeapon} energy/s per weapon touched` : undefined;
         const bottom = addStatBars(this, x + 12, 230, columnWidth - 24, stats.slice(0, cost ? 2 : 3));
         if (cost) addText(this, x + 12, bottom, cost, 13, "#ffcc88");
         if (stats.length < 2) this.drawNotes(module, x, bottom + 2, 290);
@@ -759,7 +760,7 @@ export class PortScene extends Scene {
 
   private drawRest(stage: RestStage): void {
     const { rested } = stage;
-    addText(this, shopLeft, 72, "Rest or explore. You can do one of them here.", 17);
+    addText(this, shopLeft, 72, "Rest or explore, not both. The station only has one chair.", 17);
     const choices = [
       {
         title: "Repair",
@@ -867,7 +868,7 @@ export class PortScene extends Scene {
     const lights = port ? this.add.graphics() : undefined;
     const { deck } = ship.design;
     let flight: Flight | undefined;
-    const shadow = port && deck ? this.add.image(0, 0, hullTexture(this, ship.design))
+    const shadow = port && deck ? this.add.image(0, 0, hullTexture(this, ship))
       .setScale(berth.scale).setTint(0x020713).setTintMode(TintModes.FILL) : undefined;
     if (deck) {
       const firstPart = this.children.list.length;
@@ -877,7 +878,7 @@ export class PortScene extends Scene {
       const art = { x: at.x - deck.x * zoom, y: at.y - deck.y * zoom, zoom };
       // The middle of the 76 by 48 hull picture.
       const centre = { x: art.x + 38 * zoom, y: art.y + 24 * zoom };
-      flight = fly(this, [...this.children.list.slice(firstPart)], centre, art, generatedNozzles(deck.seed));
+      flight = fly(this, [...this.children.list.slice(firstPart)], centre, art, playerNozzles(ship));
     }
     const started = this.time.now;
     const seconds = port ? 4.5 : 3.5;
@@ -1033,6 +1034,8 @@ function priceLabel(offer: Offer<unknown>): string {
 
 function describeBonus(bonus: Exclude<Bonus, { kind: "module" | "blueprint" }>): { title: string; detail: string } {
   switch (bonus.kind) {
+    case "perk":
+      return { title: bonus.perk.name, detail: bonus.perk.description };
     case "item":
       return { title: `Ship mod · ${bonus.item.name}`, detail: "1 cargo · " + bonus.item.effects.map(describeEffect).join(". ") };
     case "upgrade":
@@ -1040,9 +1043,12 @@ function describeBonus(bonus: Exclude<Bonus, { kind: "module" | "blueprint" }>):
       return { title: "Free upgrade", detail: "Upgrade one module at no cost, before you leave the port." };
     case "credits":
       return { title: "Credits", detail: `+${bonus.amount} credits to spend.` };
+    case "glassGunner":
+      return { title: "Glass gunner", detail: "Your starting weapon deals double damage. Your maximum hull is cut by a third." };
     case "maxHull":
       return { title: "Reinforced hull", detail: `+${bonus.amount} maximum hull for the whole run.` };
     case "gridExtension":
+      if (bonus.refit) return { title: "Hull refit", detail: `${bonus.cells} more cells of ship space, on a pair of blisters the yard adds to your hull.` };
       return { title: "Grid extension", detail: `${bonus.cells} more cells of ship space, wherever you want them.` };
     case "goods":
       return { title: "Trade goods", detail: `${bonus.units} ${bonus.good.name.toLowerCase()}, to sell at a shop. It takes cargo space.` };
@@ -1051,4 +1057,10 @@ function describeBonus(bonus: Exclude<Bonus, { kind: "module" | "blueprint" }>):
     case "bounty":
       return { title: "Bounty contract", detail: `${bonus.credits} credits for beating a ${bonus.name}.` };
   }
+}
+
+/** A grid cell's top-left corner in hull pixels. */
+function hullPlace({ design }: Ship, at: { x: number; y: number }): string {
+  const { x, y, pitch } = design.deck!;
+  return `${x + at.x * pitch},${y + at.y * pitch}`;
 }

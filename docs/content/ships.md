@@ -6,11 +6,11 @@ Each run seed generates three different offers. The seed fixes their names, appe
 
 ## Hull and space
 
-The generator draws one compact, one medium and one spacious deck and shuffles their order. Their targets are 14–16, 17–20 and 21–24 cells respectively. Compact ships have more base hull health and spacious ships less; the hull shape also affects the result. Ship mods can adjust the final health.
+The generator draws one compact, one medium and one spacious deck and shuffles their order. Their targets are 14–16, 17–20 and 21–24 cells respectively, and a deck can land one cell either side of its target within that range. Compact ships have more base hull health and spacious ships less; the hull shape also affects the result. Ship mods can adjust the final health.
 
 ## Deck layout
 
-Cells are placed inside the central hull, with room for future expansion. The generator retries hulls that cannot fit the starting equipment or leave enough expansion space. Some hulls have separate weapon-only wing bays; other decks may reserve empty edge cells for weapons or thrusters. The remaining cells accept any module that fits.
+Starters wear grey, white, beige or dark grey primer and have a single engine; colour, wings and hardware come from station rewards. Cells are centred on the hull's axis, narrow where it narrows and stay between the engine and the cockpit, with room for future expansion. The generator retries hulls that cannot fit the starting equipment or leave enough expansion space. Some hulls have separate weapon-only wing bays; other decks may reserve empty edge cells for weapons or thrusters. The remaining cells accept any module that fits.
 
 ## Starting equipment
 

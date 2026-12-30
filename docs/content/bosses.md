@@ -38,6 +38,7 @@ D56 · The examples use illustrative numbers. A shield absorbs incoming damage b
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Cost: Not sold
 - Trade-off: Use ammo to destroy a recovery drone or take extra hull damage while it rebuilds its owner.
 - Signal: One marked drone tows a plate back to the carrier. Its return clock shows when the repair lands. Only two plates are in reach.

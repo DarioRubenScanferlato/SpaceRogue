@@ -81,6 +81,25 @@ export function rewardSprite(kind: RewardIcon) {
       panel(12, 11, 24, 28, "hull");
       for (const y of [5, 16, 27]) part(c, "green", poly([11,y+8],[24,y],[37,y+8],[37,y+14],[24,y+6],[11,y+14]));
       break;
+    case "perk":
+      // A hull seen from above, with the pair of components it has grown.
+      part(c, "hull", poly([10,17],[30,17],[42,24],[30,31],[10,31]));
+      for (const y of [7, 33]) {
+        panel(14, y, 18, 8, "cyan");
+        paint(c, ramps.ice[2], box(18, y + 3, 10, 2));
+      }
+      for (const y of [17, 24]) paint(c, ramps.hull[0], box(16, y + 2, 14, 1));
+      glow(c, 8, 24, 4, "cyan");
+      break;
+    case "glassGunner":
+      // A gun muzzle over a plate that has cracked.
+      panel(6, 26, 36, 14, "steel");
+      part(c, "hull", box(10, 29, 28, 8));
+      for (const [x, y] of [[20, 29], [22, 31], [20, 33], [23, 35], [25, 37]] as const) paint(c, "ffffff", box(x, y, 2, 2));
+      panel(14, 10, 20, 12, "steel");
+      part(c, "orange", box(34, 12, 8, 8));
+      glow(c, 42, 16, 4, "orange");
+      break;
     case "bounty":
       part(c, "steel", disc(24, 24, 17));
       part(c, "hull", disc(24, 24, 14));

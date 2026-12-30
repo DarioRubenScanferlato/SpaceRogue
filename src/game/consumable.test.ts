@@ -7,6 +7,7 @@ import { betaRun, defaultRun } from "../content/run";
 import { outputRate, shieldPoints, createBattle, stepBattle, type Enemy } from "./battle";
 import { advanceBattle, applyAction, createRun, type RunState } from "./run";
 import { buildShip, cargoUsed, jumpCost, moduleOnShip, type Consumable } from "./ship";
+import { stepVolleys } from "./volleys.testing";
 
 const hull = { id: "test", name: "Test", description: "", maxHull: 20, grid: Array<string>(5).fill("########") };
 const { reactors, cargoBays } = betaRun.startingModules;
@@ -64,7 +65,7 @@ describe("battle supplies", () => {
 
   it("forces exactly three misses in a four-shot volley", () => {
     const { battle } = use(fight(), "chaff");
-    const result = stepBattle(battle);
+    const result = stepVolleys(battle);
     expect(result.events.flatMap(e => e.type === "shot" ? [!!e.missed] : [])).toEqual([true, true, true, false]);
     expect(result.state.chaff).toBe(0);
   });
@@ -204,9 +205,9 @@ describe("reviewed one-use supplies", () => {
     expect(after.goods).toEqual([{ good: ore, units: 2 }]);
     expect(() => applyAction(betaRun, after, decoy)).toThrow(/do not have/);
     if (after.stage.name !== "battle") throw Error();
-    const first = stepBattle(after.stage.battle);
+    const first = stepVolleys(after.stage.battle);
     expect(first.events.flatMap(e => e.type === "shot" ? [!!e.missed] : [])).toEqual([true, true, true, true]);
-    expect(stepBattle(first.state).events.filter(e => e.type === "shot" && !e.missed)).toHaveLength(4);
+    expect(stepVolleys(first.state).events.filter(e => e.type === "shot" && !e.missed)).toHaveLength(4);
   });
 
   it("trades only whole points, spending at most three across shield and reactor boundaries", () => {

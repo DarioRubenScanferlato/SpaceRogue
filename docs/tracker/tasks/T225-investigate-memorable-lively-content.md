@@ -3,7 +3,7 @@ id: T225
 title: Investigate content that makes the game memorable and alive
 epic: E5
 kind: build
-status: todo
+status: done
 depends_on: []
 version: v1
 ---
@@ -12,9 +12,7 @@ version: v1
 
 Ranked, best first: people who come back and remember one thing you did, enemies who talk, rare encounters that change your ship, cargo with opinions, a ship that comments.
 
-I recommend starting with returning people. Example: pay Nell's price without haggling, and later a comet has her chalk arrow to free fuel. It needs a little run memory and gives you something to retell. The choice panel keeps plain numbers in every case. [Sample scenes and build notes](../../design/memorable-content.md).
-
-Should I write two returning people as wiki proposals for you to review? Suggested answer: yes, then battle lines for enemies after that. Nothing is built or drawn until you approve the entries.
+The owner closed the investigation and asked to remove the sample scenes. No follow-up work is planned.
 
 ## Goal
 
@@ -40,3 +38,4 @@ nah just remove the page and close the task
 ## Progress log
 
 - 2026-12-30 (`main`): wrote `docs/design/memorable-content.md`. Investigation only, no content added. Not playtested. Sample scenes are illustrations.
+- 2026-12-30, `main`. Removed the page and its only link during T259 and closed this task per the owner note. No game or catalogue changes.

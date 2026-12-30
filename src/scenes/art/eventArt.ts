@@ -466,6 +466,23 @@ const events: Record<string, () => Pixels> = {
       for (let x = -w; x <= w; x++) set(c, 174 + x, y, "181425");
     }
   }),
+  "recut-hull": stage((c, s) => {
+    // The tailor's cradle holds a fresh plate over the ship, chalked where it is to be cut.
+    s.girder(16, 24, 188, 24, 2, 2, "ferric");
+    s.girder(126, 24, 126, 42, 1, 2, "ferric");
+    s.plate(108, 42, 36, 26, 5, "metal", "polar", 3);
+    s.plate(150, 58, 24, 20, 4, "mid", "copper", 2);
+    s.drum(188, 24, 8, 8, "copper");
+    s.bake(c);
+    ship(c, 46, 62, 815);
+    for (let x = 112; x < 140; x += 6) for (const y of [46, 63]) for (let i = 0; i < 3; i++) set(c, x + i, y, "fee761");
+    for (let y = 46; y < 64; y += 6) for (const x of [112, 139]) for (let i = 0; i < 3; i++) set(c, x, y + i, "fee761");
+    for (let i = 0; i < 18; i++) {
+      set(c, 156 + i, 82 + Math.floor(i / 2), "c0cbdc");
+      set(c, 156 + i, 91 - Math.floor(i / 2), "c0cbdc");
+    }
+    for (const y of [82, 91]) halo(c, 154, y, 3, "fee761", "be4a2f", "fffbe0");
+  }),
   "passenger": stage((c, s) => {
     // The courier's cutter has set them down on a landing stage with their chair and trunk.
     s.block(92, 70, 88, 26, 4, "harbor");

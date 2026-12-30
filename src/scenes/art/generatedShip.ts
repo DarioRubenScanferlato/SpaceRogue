@@ -1,6 +1,9 @@
 /** Adapted from the supplied pixel-art-spaceship-generator. Geometry
  * comes from the same pressure hull used for deck placement. */
-import { type Genes, HullRng as Rng, pressureHull, GRID_W, GRID_H, MID, clamp, hashString } from "../../game/hull";
+import { type Genes, HullRng as Rng, pressureHull, starterGenes, GRID_W, GRID_H, MID, clamp, hashString } from "../../game/hull";
+import { playerFrame } from "../../game/frame";
+import { cellsOf, type Ship, type ShipDesign } from "../../game/ship";
+import { drawParts, type Gear } from "./shipParts";
 import { type Palette, M, SHADE, PALETTES, materialColor } from "./shipPalettes";
 import { canvas, set, type Pixels } from "./pixels";
 
@@ -27,6 +30,45 @@ export const generatedSprite = (seed: number): Pixels => build(seed).image;
 /** Where the hull's exhausts are, in the sprite's pixels. */
 export const generatedNozzles = (seed: number): readonly Thruster[] => build(seed).thrust;
 
+/** The neutral paints a yard has in stock (T265). Grey is the one T249 started with. */
+export const finishes = {
+  grey: { light: "#bac5c7", mid: "#7d8a91", shadow: "#535f67", deep: "#37424a", trim: "#9aa4a8", accent: "#606d76", metal: "#9da8ad", mech: "#27333b" },
+  white: { light: "#f3f6f7", mid: "#c8d0d5", shadow: "#939ea6", deep: "#656f78", trim: "#e2e7ea", accent: "#a7b0b7", metal: "#bcc6cc", mech: "#3b474f" },
+  beige: { light: "#e8dcbd", mid: "#b6a47f", shadow: "#837254", deep: "#584b37", trim: "#cebd95", accent: "#958362", metal: "#b4a78b", mech: "#393125" },
+  darkGrey: { light: "#7b878e", mid: "#4d575f", shadow: "#343d44", deep: "#242b31", trim: "#66727a", accent: "#40494f", metal: "#6e7a81", mech: "#171e23" },
+} as const;
+export type Finish = keyof typeof finishes;
+
+/** Which of them a hull wears. It has its own draw, so it moves no other choice the seed makes. */
+export function finishOf(seed: number): Finish {
+  const names = Object.keys(finishes) as Finish[];
+  return names[new Rng((seed ^ hashString("primer")) >>> 0).int(0, names.length - 1)]!;
+}
+
+/** The paint a player's ship leaves the yard in, before any station has worked on it (T249, T258). */
+export const primer = (seed: Palette, finish: Finish = "grey"): Palette => ({ ...seed, c: {
+  ...seed.c, ...finishes[finish],
+  glass: "#7fb4c6", glassHi: "#d9f1f7", glow: "#a9c5cd", glowHi: "#e3f0f2", outline: "#101820", sig: "#c7b37a",
+} });
+
+/** Paint is earned: none, then the seed's colours on the new hardware, then the whole hull. */
+export const paintLevel = (design: ShipDesign) => Math.min(2, (design.parts ?? []).filter(p => p.kind !== "pod").length);
+
+/** Which components have their equipment aboard: a sold or packed module takes its details with it. */
+export function gearOf(ship: Pick<Ship, "installed">): Gear {
+  const gear: Gear = {};
+  for (const { module } of ship.installed) {
+    if (module.fitting) gear[module.fitting] = (gear[module.fitting] ?? 0) + 1;
+  }
+  return gear;
+}
+
+type Player = Pick<Ship, "design" | "installed">;
+
+/** A player's ship: the seed's hull, plain, with whatever its stations and ports have grown on it. */
+export const playerSprite = (ship: Player): Pixels => build(ship.design.deck!.seed, undefined, ship).image;
+export const playerNozzles = (ship: Player): readonly Thruster[] => build(ship.design.deck!.seed, undefined, ship).thrust;
+
 interface FleetArt {
   genes: Genes;
   palette: Palette;
@@ -48,10 +90,14 @@ export function opponentSprite(seed: number, art: FleetArt): Pixels {
   return image;
 }
 
-function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruster[] } {
-  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay } = pressureHull(seed, fleet?.genes);
+function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels; thrust: Thruster[] } {
+  const { seedNum, genes, size, L, tailX, noseX, bodyLen, twinHull, baseHW, hullHW, bay } = pressureHull(seed, fleet?.genes ?? (player && starterGenes(seed)));
   const density = 0.65;
   const g = new Grid(GRID_W, GRID_H);
+  const deck = player?.design.deck;
+  const level = player ? paintLevel(player.design) : 0;
+  /** Pixels of new hardware, which take the seed's colours first. */
+  const painted = new Set<number>();
   const thrust: Thruster[] = [];
   /** write a cell and its mirror across the centre axis */
   const putSym = (x: number, d: number, m: number) => {
@@ -72,8 +118,9 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   };
 
 
+  const widths = player ? playerFrame(seed).half : hullHW;
   for (let x = tailX; x <= noseX; x++) {
-    const hw = hullHW[x]!;
+    const hw = widths[x]!;
     spanSym(x, 0, hw, M.HULL);
     if (twinHull) {
       const off = genes.hull === 4 ? 12 : 14;
@@ -110,7 +157,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   const wingRng = new Rng((seedNum ^ hashString("wing" + genes.wing + size.toFixed(2))) >>> 0);
   const boomRow = { d: 0 };
   let wingSpan = 0;
-  if (genes.wing < 9) {
+  if (genes.wing < 9 && !player) {
     const forward = genes.wing === 7;
     const rootT = forward ? wingRng.range(0.62, 0.78) : genes.wing === 8 ? wingRng.range(0.04, 0.16) : wingRng.range(0.34, 0.56);
     const rootX = tailX + Math.round(bodyLen * rootT);
@@ -205,7 +252,8 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
     }
   }
 
-  if (bay) {
+  // Wing bays stay on a starter only when its deck reaches out to them.
+  if (bay && (!player || deck?.bays)) {
     const { centre, cells } = bay;
     for (let d = 5; d <= 18; d++) {
       const x = centre - (genes.wing === 7 ? 18 - d : 0);
@@ -220,70 +268,91 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   }
 
   // ---- drives -------------------------------------------------------
-  const driveRng = new Rng((seedNum ^ hashString("drive" + genes.drive + size.toFixed(2))) >>> 0);
-  const hullAtTail = Math.max(1, hullHW[tailX] || Math.round(baseHW * 0.6));
-  const onBooms = genes.wing === 5 && boomRow.d > 0;
-  const ht = Math.max(2, hullAtTail);
-  let dW = clamp(Math.round(1 + size * 3), 1, 4);
-  let bellLen = driveRng.int(3, 6) + Math.round(size * 3);
-  let offsets: number[];
-  switch (genes.drive) {
-    case 0:
-      offsets = [0];
-      dW += 1;
-      break;
-    case 1:
-      offsets = [Math.max(1, Math.round(ht * 0.5))];
-      break;
-    case 2:
-      offsets = [0, ht + driveRng.int(2, 4)];
-      dW = Math.max(1, dW - 1);
-      break;
-    case 3:
-      offsets = [Math.max(1, Math.round(ht * 0.35)), ht + driveRng.int(3, 6)];
-      dW = Math.max(1, dW - 1);
-      break;
-    case 4:
-      offsets = [Math.max(2, ht + driveRng.int(0, 2))];
-      dW += 2;
-      bellLen += 4;
-      break;
-    case 5:
-      offsets = [Math.max(1, Math.round(ht * 0.45))];
-      dW = 1;
-      bellLen = driveRng.int(2, 3);
-      break;
-    default:
-      offsets = [Math.max(1, Math.round(ht * 0.3)), ht + 1];
-      dW = Math.max(1, dW - 1);
-      break;
-  }
-  if (onBooms) offsets = [Math.max(2, boomRow.d), 0];
-  offsets = Array.from(new Set(offsets.map((o) => clamp(o, 0, MID - 3 - dW))));
-  for (const off of offsets) {
-    const rear = Math.max(4, tailX - (genes.drive === 4 ? driveRng.int(2, 6) : driveRng.int(0, 3)));
-    const front = Math.min(GRID_W - 4, rear + bellLen);
-    const d0 = off;
-    const d1 = off + dW - 1;
-    rectSym(rear, front, d0, d1, M.METAL);
-    rectSym(rear + 1, front - 1, d0, d1, genes.drive === 4 ? M.MECH : M.METAL);
-    rectSym(rear, rear, d0, d1, M.GLOW);
-    if (dW >= 3) rectSym(rear + 1, rear + 1, d0 + 1, d1 - 1, M.GLOW);
-    if (dW >= 2) rectSym(front, front, d0, d1, M.MECH);
-    const pLen = clamp(driveRng.int(4, 10) + Math.round(size * 7), 3, Math.max(3, rear - 1));
-    const rows = dW === 1 ? [d0] : dW === 2 ? [d0, d1] : [d0, Math.round((d0 + d1) / 2), d1];
-    for (const d of rows) {
-      thrust.push({
-        x: rear - 1,
-        y: MID - 1 - d,
-        len: pLen,
-      });
+  let offsets: number[] = [];
+  let dW = 0;
+  if (player) {
+    // One plain bell. Anything more is earned.
+    const { rear, front, half } = playerFrame(seed).engine;
+    rectSym(rear, rear, 0, half - 1, M.GLOW);
+    rectSym(rear + 1, front, 0, half, M.METAL);
+    rectSym(rear + 2, rear + 2, 0, half, M.MECH);
+    rectSym(front, front, 0, half, M.MECH);
+    for (let d = 0; d < half; d++) {
+      thrust.push({ x: rear - 1, y: MID - 1 - d, len: 6 }, { x: rear - 1, y: MID + d, len: 6 });
+    }
+    drawParts({
+      put(x, d, m) {
+        if (x < 0 || x >= GRID_W || d < 0 || d >= MID) return;
+        putSym(x, d, m);
+        painted.add((MID - 1 - d) * GRID_W + x).add((MID + d) * GRID_W + x);
+      },
+      jet(x, d) { thrust.push({ x, y: MID - 1 - d, len: 6 }, { x, y: MID + d, len: 6 }); },
+    }, playerFrame(seed), player.design.parts ?? [], deck!.pitch, gearOf(player));
+  } else {
+    const driveRng = new Rng((seedNum ^ hashString("drive" + genes.drive + size.toFixed(2))) >>> 0);
+    const hullAtTail = Math.max(1, hullHW[tailX] || Math.round(baseHW * 0.6));
+    const onBooms = genes.wing === 5 && boomRow.d > 0;
+    const ht = Math.max(2, hullAtTail);
+    dW = clamp(Math.round(1 + size * 3), 1, 4);
+    let bellLen = driveRng.int(3, 6) + Math.round(size * 3);
+    switch (genes.drive) {
+      case 0:
+        offsets = [0];
+        dW += 1;
+        break;
+      case 1:
+        offsets = [Math.max(1, Math.round(ht * 0.5))];
+        break;
+      case 2:
+        offsets = [0, ht + driveRng.int(2, 4)];
+        dW = Math.max(1, dW - 1);
+        break;
+      case 3:
+        offsets = [Math.max(1, Math.round(ht * 0.35)), ht + driveRng.int(3, 6)];
+        dW = Math.max(1, dW - 1);
+        break;
+      case 4:
+        offsets = [Math.max(2, ht + driveRng.int(0, 2))];
+        dW += 2;
+        bellLen += 4;
+        break;
+      case 5:
+        offsets = [Math.max(1, Math.round(ht * 0.45))];
+        dW = 1;
+        bellLen = driveRng.int(2, 3);
+        break;
+      default:
+        offsets = [Math.max(1, Math.round(ht * 0.3)), ht + 1];
+        dW = Math.max(1, dW - 1);
+        break;
+    }
+    if (onBooms) offsets = [Math.max(2, boomRow.d), 0];
+    offsets = Array.from(new Set(offsets.map((o) => clamp(o, 0, MID - 3 - dW))));
+    for (const off of offsets) {
+      const rear = Math.max(4, tailX - (genes.drive === 4 ? driveRng.int(2, 6) : driveRng.int(0, 3)));
+      const front = Math.min(GRID_W - 4, rear + bellLen);
+      const d0 = off;
+      const d1 = off + dW - 1;
+      rectSym(rear, front, d0, d1, M.METAL);
+      rectSym(rear + 1, front - 1, d0, d1, genes.drive === 4 ? M.MECH : M.METAL);
+      rectSym(rear, rear, d0, d1, M.GLOW);
+      if (dW >= 3) rectSym(rear + 1, rear + 1, d0 + 1, d1 - 1, M.GLOW);
+      if (dW >= 2) rectSym(front, front, d0, d1, M.MECH);
+      const pLen = clamp(driveRng.int(4, 10) + Math.round(size * 7), 3, Math.max(3, rear - 1));
+      const rows = dW === 1 ? [d0] : dW === 2 ? [d0, d1] : [d0, Math.round((d0 + d1) / 2), d1];
+      for (const d of rows) {
+        thrust.push({
+          x: rear - 1,
+          y: MID - 1 - d,
+          len: pLen,
+        });
 
-      thrust.push({
-        x: rear - 1,
-        y: MID + d,
-        len: pLen,
-      });
+        thrust.push({
+          x: rear - 1,
+          y: MID + d,
+          len: pLen,
+        });
+      }
     }
   }
 
@@ -356,7 +425,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
 
   // ---- nose probe / antenna mast ------------------------------------
   const junkRng = new Rng((seedNum ^ hashString("greebles" + density.toFixed(2))) >>> 0);
-  if (!fleet && junkRng.chance(0.55)) {
+  if (!fleet && !player && junkRng.chance(0.55)) {
     const pl = junkRng.int(2, 6);
     for (let i = 1; i <= pl; i++) putSym(noseX + i, 0, M.METAL);
     putSym(noseX + pl + 1, 0, junkRng.chance(0.5) ? M.SIGNATURE : M.GLOW);
@@ -364,7 +433,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
 
   // ---- turrets + hardpoints -----------------------------------------
   const hpRng = new Rng((seedNum ^ hashString("hardpoints" + density.toFixed(2))) >>> 0);
-  const turretCount = clamp(Math.round(size * 4 * (0.4 + density)), 0, 5);
+  const turretCount = player ? 0 : clamp(Math.round(size * 4 * (0.4 + density)), 0, 5);
   for (let i = 0; i < turretCount; i++) {
     const tx = tailX + 2 + hpRng.int(0, Math.max(0, bodyLen - 6));
     const td = Math.max(1, Math.round((hullHW[tx] || baseHW) * 0.5));
@@ -380,7 +449,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   }
 
   // ---- greebles: structured stamps of plating, vents and pods -------
-  const stampCount = Math.round((3 + density * 10) * (0.4 + size));
+  const stampCount = player ? 0 : Math.round((3 + density * 10) * (0.4 + size));
   for (let i = 0; i < stampCount; i++) {
     const sx = tailX + junkRng.int(1, Math.max(2, bodyLen - 4));
     const sd = junkRng.int(1, Math.max(1, baseHW));
@@ -443,7 +512,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   // ---- structural panel seams --------------------------------------
   const isPlate = (m: number) => m >= SHADE.LIGHT && m <= SHADE.DEEP;
   const seamRng = new Rng((seedNum ^ hashString("seams" + density.toFixed(2))) >>> 0);
-  const seamCount = 1 + Math.round(density * 5);
+  const seamCount = player ? 2 : 1 + Math.round(density * 5);
   for (let i = 0; i < seamCount; i++) {
     const sx = tailX + 1 + seamRng.int(0, Math.max(0, bodyLen - 3));
     const strong = seamRng.chance(0.42);
@@ -465,7 +534,8 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
   const outerD: number[] = new Array(GRID_W).fill(-1);
   for (let x = 0; x < GRID_W; x++) for (let d = 0; d < MID; d++) if (g.get(x, MID - 1 - d) !== M.EMPTY) outerD[x] = d;
 
-  switch (genes.livery) {
+  // A first station adds a stripe, a second the seed's full livery.
+  switch (!player || level > 1 ? genes.livery : level) {
     case 1: {
       // race stripes: a line tracking the silhouette + a spine stripe
       for (let x = 0; x < GRID_W; x++) {
@@ -565,7 +635,7 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
 
   // Armour belts follow the actual keel, leaving the wing paint legible.
   for (let x = tailX + 2; x < noseX - 3; x++) {
-    const edge = hullHW[x]!;
+    const edge = widths[x]!;
     if (edge < 4) continue;
     for (const sign of [-1, 1]) {
       const at = (depth: number) => sign < 0 ? MID - depth - 1 : MID + depth;
@@ -575,11 +645,11 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
       panel(edge - 2, sign < 0 ? SHADE.DARK : SHADE.DEEP);
       if ((x - tailX) % 10 < 7) panel(edge - 1, sign < 0 ? SHADE.LIGHT : SHADE.MID);
       if ((x - tailX) % 10 === 7) panel(edge - 1, M.MECH);
-      if ((x - tailX) % 16 === 5) panel(edge - 2, M.GLOW);
+      if ((x - tailX) % 16 === 5 && (!player || level > 0)) panel(edge - 2, M.GLOW);
     }
   }
   // Heat sinks on each engine casing.
-  for (const off of offsets) {
+  for (const off of player ? [] : offsets) {
     for (let i = 1; i < 7; i++) {
       const x = tailX + i;
       const d = off + Math.floor(dW / 2);
@@ -626,6 +696,21 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
     putSym(GRID_W - 2, d, M.GLOW);
   }
 
+  // A recess around the deck, so the grid reads as part of the hull rather than laid over it.
+  if (player && deck) {
+    const cells = new Set<number>();
+    for (const cell of cellsOf(player.design.grid)) {
+      for (let y = 0; y < deck.pitch; y++) {
+        for (let x = 0; x < deck.pitch; x++) cells.add((deck.y + cell.y * deck.pitch + y) * GRID_W + deck.x + cell.x * deck.pitch + x);
+      }
+    }
+    for (const at of cells) {
+      for (const step of [-1, 1, -GRID_W, GRID_W, -GRID_W - 1, -GRID_W + 1, GRID_W - 1, GRID_W + 1]) {
+        if (!cells.has(at + step) && g.data[at + step]) g.data[at + step] = SHADE.DEEP;
+      }
+    }
+  }
+
   // ---- silhouette outline -------------------------------------------
   {
     const marks: number[] = [];
@@ -640,13 +725,14 @@ function build(seed: number, fleet?: FleetArt): { image: Pixels; thrust: Thruste
     for (const i of marks) g.data[i] = M.OUTLINE;
   }
 
-  const palette = fleet?.palette ?? PALETTES[seedNum % PALETTES.length]!;
+  const own = fleet?.palette ?? PALETTES[seedNum % PALETTES.length]!;
+  const palette = player && level < 2 ? primer(own, finishOf(seed)) : own;
   const image = canvas(GRID_W, GRID_H);
-  const colors = new Map<number, string>();
   g.data.forEach((mat, i) => {
     if (!mat) return;
-    if (!colors.has(mat)) colors.set(mat, materialColor(mat, palette).slice(1));
-    image.data[i] = colors.get(mat)!;
+    // After one station the new hardware and the stripe wear the seed's colours.
+    const bright = player && level === 1 && (painted.has(i) || mat === M.TRIM);
+    image.data[i] = materialColor(mat, bright ? own : palette).slice(1);
   });
   for (const jet of thrust) {
     for (let i = 0; i < Math.min(jet.len, 5); i++) {

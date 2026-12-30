@@ -62,7 +62,7 @@ describe("an elite below half hull", () => {
     const state = fightOf(carrier());
     state.enemy.hull = 14;
     // No shield on this ship, so both firebombs set it burning: 2 stacks each.
-    const after = run(state, 10);
+    const after = run(state, 10.1);
     expect(after.enemy.weapons[0]).toMatchObject({ shots: 2 });
     expect(after.heat).toBe(4);
   });

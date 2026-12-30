@@ -61,6 +61,16 @@ export const escortEvent: GameEvent = {
   ],
 };
 
+export const recutEvent: GameEvent = {
+  id: "recut-hull",
+  name: "Recut hull",
+  situation: "A hull tailor looks your ship up and down, and says the cut is all wrong.",
+  choices: [
+    deal("Pay 20 credits", "The tailor takes a chalk line to your deck.", { creditCost: 20 }, { kind: "recut", cells: 3 }),
+    deal("Leave it", "The tailor sighs at your retreating stern.", {}),
+  ],
+};
+
 export const events: NonEmpty<GameEvent> = [
   {
     id: "silent-freighter",

@@ -40,6 +40,7 @@ await play({ seed: 1, out: "/tmp/evidence" }, async (game) => {
 | `game.pickShip(i)`, `game.takeBonus(i)`, `game.leave()`, `game.travel(nodeId)` | Clicks, and keeps the mirrored run in step |
 | `game.do(action, point)` | Any other button that changes the run: buy, sell, move, upgrade, dump, re-roll, rest, explore |
 | `game.space()` | Presses space, which starts and pauses a battle |
+| `game.key(letter)` | Presses a letter key, such as M for the route |
 | `game.click(point)` | Buttons that only change the view: tabs, selecting a module, turning a removed one |
 | `game.fight({ speed })`, `game.winnings()` | Plays a paused battle to its result, then returns to the map |
 | `game.run()` | The mirrored run: `stage`, `map`, `fuel`, `credits`, `currentNodeId` |

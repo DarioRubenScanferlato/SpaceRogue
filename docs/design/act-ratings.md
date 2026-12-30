@@ -45,6 +45,20 @@ D37 ranks by thirds. T229 extended the map to fifteen ordinary steps plus the st
 
 The support frigate killed two ships and cost 10.83 hull on average. No ordinary Act 3 candidate won, even though the Lancer still took 8.66 hull on average. Moving weak candidates back into early slots without increasing their pressure could make Act 3 easier. Test output and cooldown adjustments against the same departures before adopting these bands. Check the full campaign again once the two [separate bosses](../content/bosses.md) are selected.
 
+## Bands as built (T68)
+
+The table above is now in the game (`laterBands` in `src/content/run.ts`), five jumps to a band. Act 1 already matched its ranking: the four weakest are rated 1 on jumps 1–7 and the other four are rated 2 on jumps 8–15. Elites are rated one above the hardest ordinary band: 3, 7 and 10. A re-run on 2026-12-30 gave the same order. Challenge also sizes the fight bonus, so later bands pay more. The owner accepted these bands (T68).
+
+`npm run sim -- --runs`, all station routes, 300 starts:
+
+| Act | Entered before | Cleared before | Entered after | Cleared after |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 300 | 29.3% | 300 | 29.3% |
+| 2 | 88 | 25.0% | 88 | 37.5% |
+| 3 | 22 | 40.9% | 33 | 39.4% |
+
+Act 2 got easier because its first jumps now meet the weakest templates. T235 owns difficulty across acts.
+
 ## Whole routes before boss selection
 
 The default report with fight choices enabled (seeds 1–50, all three offers and both policies) cleared 155 of 300 first acts, 120 of 155 second acts and 114 of 120 third acts. These counts include paid passage. The 95% final-act clear rate among survivors reinforces the case for testing stronger later opponents. It is not a boss win rate.

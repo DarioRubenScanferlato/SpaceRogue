@@ -31,3 +31,13 @@ How this shapes module content: [archetypes](archetypes.md).
 Prefer bonuses the player can understand in one sentence and use in ordinary fights. The owner found the grid and ship mod batches too complicated and situational. Start with one visible condition and a clear payoff. For example, the owner suggested three cargo per empty cell anywhere on the deck. The original Rail freight cradle remains rejected.
 
 For events, the owner wants more than exchanges between two resources: explore unique items and changes to the ship's grid or equipped modules (T246). The proposed starting bonuses in that batch also need reworking.
+
+## Boss rewards (D60)
+
+The owner: "I don't like boss rewards having such significant drawbacks."
+
+A station offers three rewards, each either a special module or a ship upgrade (D61). The [upgrades](edge-rewards.md#station-upgrades-t262) have no cost beyond the reward they replace.
+
+## Second copies (T221)
+
+The owner: "we should never find a scenario in which we have a packed module and one installed that are identical". A copy upgrades the module the ship has. Where nothing can be upgraded, the game never offers it, so a ship carries one of each drone port, upgrade module and Sensor mast. Station rewards with new cells are the open exception until T258.

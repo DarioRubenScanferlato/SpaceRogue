@@ -6,12 +6,17 @@ const portSize = { width: 940, height: 390 };
 export const berth = { x: 83, y: 82, scale: 4 };
 const tilt = 0.79;
 type Paint = keyof PaletteColors;
-const alloys = ["ferric", "glacial", "harbor", "copper", "polar", "solar", "molten"];
+const alloys = ["ferric", "glacial", "harbor", "copper", "polar", "solar", "molten"] as const;
 
-export function stationPalette(seed: number) {
+/** The metal a seed's station is built from. */
+export function stationAlloy(seed: number) {
   const random = noise(seed);
   for (let i = 0; i < 4; i++) random();
-  const alloy = alloys[Math.floor(random() * alloys.length)];
+  return alloys[Math.floor(random() * alloys.length)]!;
+}
+
+export function stationPalette(seed: number) {
+  const alloy = stationAlloy(seed);
   return PALETTES.find(p => p.id === alloy)!.c;
 }
 

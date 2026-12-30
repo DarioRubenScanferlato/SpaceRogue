@@ -1,8 +1,7 @@
 import type { Scene } from "phaser";
 import { baseModule, cellsOf, coveredCells, maxHull, type Ship } from "../game/ship";
 import { panelSize } from "./art/installedModule";
-import { cellPixels } from "./art/modules";
-import { fittedTexture, hullTexture, moduleTexture } from "./art/textures";
+import { fittedTexture, hullTexture } from "./art/textures";
 import { colors } from "./theme";
 import { reservationLabel } from "./shipView";
 import { addText } from "./ui";
@@ -29,7 +28,7 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
   const health = label(629, 16, "", 16, "#87dfba").setOrigin(1, 0);
   label(18, 44, design.description.split("•")[0]!.trim().toUpperCase(), 12, colors.mutedText);
   label(344, 44, `DECK    ${free} FREE  /  ${cells.length} CELLS`, 12, colors.mutedText);
-  panel.add(scene.add.image(170, 155, hullTexture(scene, design)).setScale(4));
+  panel.add(scene.add.image(170, 155, hullTexture(scene, ship)).setScale(4));
   const cell = Math.min(32, Math.floor(166 / design.grid.length));
   const left = 486 - Math.max(...design.grid.map(row => row.length)) * cell / 2;
   const top = 155 - design.grid.length * cell / 2;
@@ -41,10 +40,9 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
     const covered = coveredCells(item);
     const col = Math.min(...covered.map(c => c.x));
     const row = Math.min(...covered.map(c => c.y));
-    const key = design.deck ? fittedTexture(scene, baseModule(item), item.rotation, design.deck.seed)
-      : moduleTexture(scene, item.module, item.rotation);
+    const key = fittedTexture(scene, baseModule(item), item.rotation, design.deck!.seed);
     panel.add(scene.add.image(left + col * cell, top + row * cell, key)
-      .setOrigin(0).setScale(cell / (design.deck ? panelSize : cellPixels)));
+      .setOrigin(0).setScale(cell / panelSize));
   }
   if (design.reserved) label(344, 244, reservationLabel(ship), 13, "#ffd76a");
   for (const r of design.reserved ?? []) {

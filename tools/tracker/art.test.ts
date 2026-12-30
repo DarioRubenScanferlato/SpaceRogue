@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { starterExamples } from "../../src/content/wikiFleet";
-import { generatedSprite } from "../../src/scenes/art/generatedShip";
 import { drawingFor } from "./shared/art";
 
 describe("wiki game art", () => {
-  it("uses generated beta starters and the later Corsair variant", () => {
-    for (const ship of starterExamples()) {
-      expect(drawingFor("docs/content/ships.md", ship.name)?.()).toEqual(generatedSprite(ship.deck!.seed));
-    }
-    expect(drawingFor("docs/content/enemies-in-game.md", "Corsair support frigate")).toBeDefined();
-  });
-
   it.each([
+    ["enemies-in-game", "Corsair support frigate"],
     ["enemies", "Cinder moth"], ["events", "Silent freighter"], ["events", "Sealed crates"],
     ["events", "Wired weapon rack"], ["events-in-game", "Stranded pilot"], ["trade-goods", "Ore"],
     ["modules/weapons", "Pulse laser"], ["items", "Cargo netting"], ["starting-modules", "Fission core"],

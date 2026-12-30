@@ -323,6 +323,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 28 credits
 - Trade-off: Spend stored energy and take Overheat to fire before a dangerous volley. With no other heat sources, a single stack wears off before the next shot.
@@ -401,6 +402,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Common
 - Cost: 18 credits
@@ -417,6 +419,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Rare
 - Cost: 36 credits
@@ -433,6 +436,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 05
 - Rarity: Unique
 - Cost: Reward only
@@ -481,7 +485,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Backdraft
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 3
 - Batch: 07
@@ -497,7 +501,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Last gun
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 5
 - Batch: 07
@@ -624,5 +628,57 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Starter: No
 - Shape: `###` (3 cells)
 - Stats: Fire for 4 damage every 6 seconds using 14 energy. Hull damage it deals repairs 1 hull, up to 6 a fight.
+
+> **Owner comment:** _none yet_
+
+### Plasma spark
+
+- Status: In game
+- Rarity: Common
+- Cost: Not sold; comes with some starting ships
+- Trade-off: Choose when to fire and how much to spend, at the price of having to watch it.
+- Type: Weapon (energy, released by hand)
+- Starter: Yes
+- Shape: `##` (2 cells)
+- Stats: A full store of 10 energy deals 4 damage. Fills in 4 seconds. Release from 4 energy.
+
+> **Owner comment:** _none yet_
+
+### Plasma lance
+
+- Status: In game
+- Rarity: Common
+- Cost: 28 credits
+- Trade-off: One heavy hit loses least to plating, but waiting for it leaves the enemy free.
+- Type: Weapon (energy, released by hand)
+- Starter: No
+- Shape: `###` (3 cells)
+- Stats: A full store of 16 energy deals 10 damage. Fills in 8 seconds.
+
+> **Owner comment:** _none yet_
+
+### Plasma scatter
+
+- Status: In game
+- Rarity: Common
+- Cost: 26 credits
+- Trade-off: Many small hits strip shields, and each one is blunted by plating.
+- Type: Weapon (energy, released by hand)
+- Starter: No
+- Shape: `## / .#` (3 cells)
+- Stats: A full store of 16 energy fires 4 shots of 2 damage, one per 4 stored. Fills in 6 seconds.
+
+> **Owner comment:** _none yet_
+
+### Plasma scorcher
+
+- Status: In game
+- Rarity: Common
+- Cost: 26 credits
+- Trade-off: Release early to keep Overheat running, or wait for one larger burn.
+- Type: Weapon (energy, released by hand)
+- Starter: No
+- Shape: `#. / ##` (3 cells)
+- Stats: A full store of 12 energy deals 4 damage and Overheat 2, scaled by what is stored. Fills in 6 seconds.
 
 > **Owner comment:** _none yet_

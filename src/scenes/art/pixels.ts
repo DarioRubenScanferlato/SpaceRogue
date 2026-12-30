@@ -13,14 +13,13 @@ export interface Pixels {
 /** A test of one pixel's centre. */
 export type Shape = ((x: number, y: number) => boolean) & {
   /** Left, top, right and bottom of everything it can cover, so that nothing else need be looked at. */
-  bounds?: Bounds;
+  bounds: Bounds;
 };
 type Bounds = [number, number, number, number];
-const within = (bounds: Bounds | undefined, test: (x: number, y: number) => boolean): Shape =>
-  Object.assign(test, bounds && { bounds });
+const within = (bounds: Bounds, test: (x: number, y: number) => boolean): Shape =>
+  Object.assign(test, { bounds });
 /** The pixels a shape may touch, with one to spare for its outline. */
 function pixelsOf(c: Pixels, { bounds }: Shape): Bounds {
-  if (!bounds) return [0, 0, c.width, c.height];
   const [left, top, right, bottom] = bounds;
   return [
     Math.max(0, Math.floor(left) - 1),
@@ -98,23 +97,8 @@ export const poly = (...points: [number, number][]): Shape => {
     return inside;
   });
 };
-export const any = (...shapes: Shape[]): Shape => {
-  const all = shapes.map(({ bounds }) => bounds);
-  const bounds = all.every((one) => one !== undefined)
-    ? ([0, 1, 2, 3].map((side) => (side < 2 ? Math.min : Math.max)(...all.map((one) => one![side]!))) as Bounds)
-    : undefined;
-  return within(bounds, (x, y) => shapes.some((shape) => shape(x, y)));
-};
-export const without = (shape: Shape, hole: Shape): Shape => within(shape.bounds, (x, y) => shape(x, y) && !hole(x, y));
-/** Part of a circle's edge. `facing` keeps the side of it to draw. */
-export const arc = (cx: number, cy: number, r: number, facing: Shape, width = 2.8): Shape =>
-  within(
-    [cx - r - width, cy - r - width, cx + r + width, cy + r + width],
-    (x, y) => Math.abs(Math.hypot(x - cx, y - cy) - r) < width / 2 && facing(x, y),
-  );
-
 /** A raised piece: outlined, lit from the upper left, shaded lower right. */
-export function part(c: Pixels, ramp: Ramp, shape: Shape, { line = true, depth = 2 } = {}): void {
+export function part(c: Pixels, ramp: Ramp, shape: Shape, { depth = 2 } = {}): void {
   const [shadow, face, light] = ramps[ramp];
   const inside = (x: number, y: number) => shape(x + 0.5, y + 0.5);
   const [left, top, right, bottom] = pixelsOf(c, shape);
@@ -133,7 +117,7 @@ export function part(c: Pixels, ramp: Ramp, shape: Shape, { line = true, depth =
           }
         }
         set(c, x, y, colour);
-      } else if (line && (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1))) {
+      } else if (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1)) {
         set(c, x, y, outline);
       }
     }

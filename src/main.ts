@@ -9,6 +9,7 @@ import { MapScene } from "./scenes/MapScene";
 import { OptionsScene } from "./scenes/OptionsScene";
 import { PortScene } from "./scenes/PortScene";
 import { ShipSelectScene } from "./scenes/ShipSelectScene";
+import { RouteScene } from "./scenes/RouteScene";
 import { colors, fitRenderScale, renderScale, viewport } from "./scenes/theme";
 
 // Canvas text measures its glyphs only when created.
@@ -26,7 +27,7 @@ const game = new Game({
   // Keeps the pixel art sharp when the window scales it, and the text smooth.
   smoothPixelArt: true,
   scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-  scene: [HomeScene, ShipSelectScene, PortScene, MapScene, BattleScene, EventScene, OptionsScene],
+  scene: [HomeScene, ShipSelectScene, PortScene, MapScene, BattleScene, EventScene, OptionsScene, RouteScene],
 });
 
 // Sound may only start from a click or a key press.

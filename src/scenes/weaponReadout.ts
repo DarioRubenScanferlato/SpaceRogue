@@ -24,12 +24,16 @@ export function weaponMetrics(w: Weapon) {
     w.slow && `Slow ${w.slow.seconds}s`, w.stun && `Stun ${w.stun.seconds}s`, w.weakSeconds && `Weak ${w.weakSeconds}s`, w.vulnerableSeconds && `Vulnerable ${w.vulnerableSeconds}s`,
     w.brownout && `Brownout −${w.brownout.reduction}/s · ${w.brownout.seconds}s`,
     w.trait && traits[w.trait.kind],
+    w.release && "Hold, then release",
+    w.loneFactor && `×${w.loneFactor} as the only gun`,
+    w.exhaust && !w.overheat && `+${w.exhaust} Overheat beside jets`,
+    w.grows && "Grows with each kill",
   ].filter(Boolean).join(" · ");
   const cost = w.ammoPerShot ? `${w.ammoPerShot} ammo` : `${w.energyPerShot} energy`;
   return [
-    { icon: "hit", label: w.firstHit ? `${w.damage + w.firstHit} first` : `${w.damage} / hit`, color: 0xff6a4e },
-    { icon: "shots", label: `${w.shots} shot${w.shots === 1 ? "" : "s"}`, color: 0xffd76a },
-    { icon: "time", label: `${w.cooldownSeconds}s cycle`, color: colors.route },
+    { icon: "hit", label: w.firstHit ? `${w.damage + w.firstHit} first` : `${w.release === "damage" ? "≤" : ""}${w.damage} / hit`, color: 0xff6a4e },
+    { icon: "shots", label: `${w.release === "shots" ? "≤" : ""}${w.shots} shot${w.shots === 1 ? "" : "s"}`, color: 0xffd76a },
+    { icon: "time", label: w.release ? `Full in ${w.cooldownSeconds}s` : `${w.cooldownSeconds}s cycle`, color: colors.route },
     { icon: w.ammoPerShot ? "ammo" : "power", label: cost, color: colors.cost },
     ...(effects ? [{ icon: "effect" as const, label: effects, color: colors.good }] : []),
   ] as const;

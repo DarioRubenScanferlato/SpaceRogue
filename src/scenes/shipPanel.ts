@@ -4,6 +4,7 @@ import { moduleInspection, onDeck, outlineLinks } from "./moduleInspection";
 import type { GameObjects, Scene } from "phaser";
 import { sellPrice } from "../game/port";
 import { Rejected } from "../game/rejected";
+import { drawPowerPanel } from "./powerPanel";
 import { applyAction, type RunAction, type RunState } from "../game/run";
 import { baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
 import { runConfig } from "./runConfig";
@@ -21,6 +22,7 @@ export interface PanelView {
   confirm?: string;
   amount?: number;
   page?: number;
+  power?: boolean;
 }
 
 /**
@@ -79,14 +81,20 @@ export function openShipPanel(
     ? "Modules move only at a port or rest stop." : "View only here.";
   addText(scene, 124, 122, rule, 14, colors.mutedText);
   addButton(scene, { x: 1070, y: 84, width: 92, height: 30 }, "Close", leave);
+  if (place !== "victory") {
+    const tab = (x: number, text: string, power: boolean) => {
+      const current = !!view.power === power;
+      addButton(scene, { x, y: 84, width: 156, height: 30 }, text, () => redraw({ power }));
+      if (current) scene.add.rectangle(x, 114, 156, 3, colors.route).setOrigin(0);
+    };
+    tab(690, "Inventory", false);
+    tab(854, "Power", true);
+  }
   scene.input.keyboard?.on("keydown-ESC", leave);
 
   const all = [...ship.installed, ...ship.stowed];
   const chosen = all.find((owned) => owned.uid === view.selected);
-  const deck = ship.design.deck!;
-  const scale = 7;
-  const at = deckPosition(ship, 130, 190, scale);
-  const origin = deck ? at : { x: 180, y: 220, cell: 40 };
+  const origin = deckPosition(ship, 130, 190, 7);
   drawGrid(scene, ship, origin.x, origin.y, origin.cell);
   const inspect = moduleInspection(scene, 690, 147, 460, 42);
   const links = scene.add.graphics();
@@ -179,6 +187,11 @@ export function openShipPanel(
         () => act({ type: "dump", what, units: amount }, { page: view.page }), true, true);
     });
   }
+  if (ship.perks?.length) heading("Ship upgrades    /    Permanent");
+  for (const perk of ship.perks ?? []) entries.push(line => {
+    addText(scene, 690, line - 4, perk.name, 15);
+    addText(scene, 690, line + 15, perk.description, 12, colors.mutedText).setWordWrapWidth(480);
+  });
   const tips: GameObjects.Container[] = [];
   heading(ship.items.length ? "Ship mods    /    Hover an icon for details" : "Ship mods    /    None");
   for (const { uid, item } of ship.items) entries.push(line => {
@@ -194,11 +207,17 @@ export function openShipPanel(
     if (place === "port") discard(1040, line, `item:${uid}`, `Sell +${sellPrice(item)}`, { type: "sellItem", uid });
     else discard(1040, line, `item:${uid}`, "Discard", { type: "dumpItem", uid });
   });
-  const pages = Math.ceil(entries.length / 11);
-  const page = Math.min(view.page ?? 0, pages - 1);
-  entries.slice(page * 11, page * 11 + 11).forEach((draw, index) => draw(155 + index * 42));
-  if (pages > 1) addButton(scene, { x: 930, y: 614, width: 220, height: 28 }, `Next page  ${page + 1} / ${pages}`,
-    () => redraw({ page: (page + 1) % pages }));
+  if (view.power) {
+    drawPowerPanel(scene, run, view.page ?? 0, change && ((uid, energyPerSecond) =>
+      act({ type: "planPower", uid, energyPerSecond }, { power: true, page: view.page })),
+    page => redraw({ power: true, page }));
+  } else {
+    const pages = Math.ceil(entries.length / 11);
+    const page = Math.min(view.page ?? 0, pages - 1);
+    entries.slice(page * 11, page * 11 + 11).forEach((draw, index) => draw(155 + index * 42));
+    if (pages > 1) addButton(scene, { x: 930, y: 614, width: 220, height: 28 }, `Next page  ${page + 1} / ${pages}`,
+      () => redraw({ page: (page + 1) % pages }));
+  }
 
   parts = scene.children.list.slice(before);
   for (const part of parts) (part as unknown as { setDepth(depth: number): void }).setDepth(40);

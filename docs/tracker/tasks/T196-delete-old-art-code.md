@@ -3,7 +3,7 @@ id: T196
 title: Delete the old art code and pictures
 epic: E8
 kind: build
-status: todo
+status: done
 depends_on: [T192, T193, T194, T195]
 version: beta
 ---
@@ -25,3 +25,7 @@ Leave only the procedural art style in the code and the current docs.
 - `docs/design/art.md` describes only the current style, and no doc has a broken picture link.
 - `npm run build` passes, and a play through port, shop, event and battle, with the wiki open, shows no missing art.
 - `npm test` and `npm run typecheck` pass.
+
+## Progress log
+- 2026-12-30, `main`. Audit remaining art paths and retire fixed hulls and obsolete samples.
+- 2026-12-30, `main`. Removed the fixed hull renderer, deckless grid layout, stale starter registrations, sample tool and unused shape helpers. The module scaler and icon dispatcher already use the current renderers. Rebuilt all three galleries and updated the art guide. No removed symbols remain in source. All 358 local picture links resolve. Chrome with the wiki open showed the port, Goods, chart, Glass forge and Scrap skiff on seed 1 and Sealed crates, Ion squall and the shop on seed 58. The sky, planetary detail and layered shot effects fit. Checked one fight through impact, not every projectile family. Two live scenery details still look dated, tracked separately as requested in T267 (shop outpost) and T268 (markers). Build, typecheck and 817 tests passed. Vite still warns about bundle size.

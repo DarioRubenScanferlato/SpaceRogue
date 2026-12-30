@@ -4,6 +4,7 @@ import { boosters } from "../content/modules/boosters";
 import { createBattle, evasionOf, powerUp, stepBattle, volleyCost, type Enemy } from "./battle";
 import { placeModule } from "./port";
 import { baseModule, boostsFor, buildShip, canUpgrade, moduleOnShip, type Module, type Rotation, type Ship, type Shield, type Thrusters, type Weapon } from "./ship";
+import { stepVolleys } from "./volleys.testing";
 
 const hull = { id: "fixture", name: "Fixture", description: "", maxHull: 20, grid: Array(6).fill("##########") };
 const reactor = { ...betaRun.startingModules.reactors[0], shape: ["#"] };
@@ -60,7 +61,7 @@ describe("weapon booster links", () => {
     expect(stats(ship, 0)).toMatchObject({ firstHit: 3, damage: 6, cooldownSeconds: 4, energyPerShot: 8 });
     const battle = start(ship);
     battle.weapons[0]!.charge = 8;
-    expect(stepBattle(battle).events.flatMap(e => e.type === "shot" ? [e.damage] : [])).toEqual([9, 6]);
+    expect(stepVolleys(battle).events.flatMap(e => e.type === "shot" ? [e.damage] : [])).toEqual([9, 6]);
   });
 
   it("pairs the cradle only with the reactor supplying the gun, including automatic plugs", () => {
@@ -85,7 +86,7 @@ describe("weapon booster links", () => {
     let b = start(ship, 4);
     for (let shot = 0; shot < 3; shot++) {
       b.weapons[0]!.charge = 50;
-      b = stepBattle(b).state;
+      b = stepVolleys(b).state;
     }
     expect(b.ammo).toBe(0);
     expect(b.enemy.hull).toBe(70);
@@ -100,7 +101,7 @@ it("a first projectile miss spends Punch die, and the next hit only deals base d
   b.enemy.evasion = 0.5;
   b.rngState = 8;
   b.weapons[0]!.charge = 10;
-  const shots = stepBattle(b).events.filter(e => e.type === "shot");
+  const shots = stepVolleys(b).events.filter(e => e.type === "shot");
   expect(shots).toMatchObject([{ damage: 6, missed: true }, { damage: 5 }]);
   expect(shots[1]).not.toHaveProperty("missed");
 });
@@ -135,8 +136,9 @@ describe("defence and support links", () => {
     const b = createBattle(ship, attack, 1, { ammo: 0, fuel: 20 });
     for (const shield of b.shields) shield.points = shield.capacity;
     b.shields[1]!.charge = 3;
-    const hit = stepBattle(b).state;
-    expect(hit.shields.map(s => s.charge)).toEqual([2, 4]);
+    const hit = stepVolleys(b).state;
+    // The first screen charges on through the step between the two shots.
+    expect(hit.shields.map(s => s.charge)).toEqual([2.1, 4]);
     expect(b.shields[0]!.fuse).toBe(0.5);
     expect(stepBattle(hit).state.shields[1]).toMatchObject({ points: 0, charge: 0 });
     expect(stats(fit([{ ...screen, restores: "never", restoreSeconds: 0 }, 0, 0], [fuse, 0, 1]), 0)).not.toHaveProperty("fuse");

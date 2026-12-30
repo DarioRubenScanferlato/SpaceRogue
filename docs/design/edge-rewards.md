@@ -1,61 +1,47 @@
-# Boss modules that extend the grid
+# Boss modules that grow the hull
 
-T181 implements the T133 choice after clearing either of the first two stations. The third ends the run. Preview any module, cycle through valid positions, rotate and confirm, or cancel to compare another. The campaign simulator takes the Keel bunker when it fits. The simple run pilot skips the choice.
+T181 implements the T133 choice after clearing either of the first two stations. The third ends the run. T258 replaced placing the cells by hand with a component the ship grows itself (D59, choice A).
 
-The structural collar can widen the body between the tail and nose within the central 24 pixel rows. It leaves at least one full cell between the deck and the detached weapon bays. The ordinary expansion limit still applies to bought cells. The support and new slots remain after moving, packing or selling the reward. Values are provisional.
+At the reward port after Act 1 or 2, three rewards are offered, drawn from the three modules and the six station upgrades (D61). Choose at most one. This replaces the doubled bonus offer. All three [exits](hyperjump.md) lead to the same reward port, whether the player won a fight or paid for passage. Module effects and values are proposals.
 
-At the reward port after Act 1 or 2, offer all three modules together. Choose at most one. This replaces the entire doubled bonus offer. Keep the starting port bonus unchanged. The [three exits](hyperjump.md) already lead to the same reward port, whether the player won a fight or paid for passage. Preserve that route rule when implementing T181. The first attachment permanently extends the deck for this run (T133). Module effects and values are proposals.
+| Module | Shape | What it does | Component |
+| --- | --- | --- | --- |
+| Outrigger battery | `##` | A weapon: 4 damage every 5 seconds for 8 energy | Gun mounts |
+| Keel bunker | `###` | A cargo bay holding 40, and 4 maximum hull | Armoured wings |
+| Vane reactor | `##/#.` | A reactor: 2 energy a second, cap 8, 1 fuel every 8 seconds | Drive assembly |
 
-| Module | Shape | What it does |
-| --- | --- | --- |
-| Outrigger battery | `##` | A weapon: 4 damage every 5 seconds for 8 energy |
-| Keel bunker | `###` | A cargo bay holding 40, and 4 maximum hull |
-| Vane reactor | `##/#.` | A reactor: 2 energy a second, cap 8, 1 fuel every 8 seconds |
+## Station upgrades (T262)
 
-## First attachment
+The owner: "you should still have 3 reward option, which are either special modules or the ship upgrade" (D61). The six effects are the owner's (D60) and are listed in the [catalogue](../content/ship-upgrades.md). Their names are first drafts.
 
-Preview the new footprint and rotate it in quarter turns. Every occupied square creates one new cell. At least one shares an edge with the main deck. Corner contact alone fails. Reject overlaps, protrusion onto thin wings and any bridge across the isolated weapon bays. If the hull is full, the reward brings its own structural support along the outside edge.
+An upgrade takes no deck space and brings none. It grows one of the three components, with its equipment, and stays for the run. One the ship already has is not offered again. D61 settled that a crit does double damage, the fuel Overheat lands on the enemy for the player's fuel, selling counts as money gained, the reactor bonus goes to one reactor (the first installed), and reactive plating works without a shield module.
 
-Confirm the highlighted position before adding cells. Cancelling the preview changes nothing. Declining all three remains possible.
+Choices the implementation made where D60 and D61 were silent:
 
-## Full deck example
+- Reactive plating holds at most 3 points, starts each fight empty, and is spent after shield modules. Piercing shots pass it.
+- Every fuel burnt in a fight counts for the Exhaust feed, by reactors, fuel thrusters or a vent. The Overheat goes on the ship the first gun is aimed at, through its shields.
+- Money counts when an action leaves the player with more than before, up to full hull. Change below 25 is kept. A full hull banks nothing but the change.
 
-Each # is occupied. B marks the two new battery cells. The middle and right drawings are alternative first placements.
+## Choosing
 
-```text
-Full      Across the top    Rotated on the right
-....      .BB.              .....
-####      ####              ####B
-####      ####              ####B
-```
+Preview shows the ship as it will be, with any new cells in green. Confirm or cancel. Cancelling and skipping change nothing. The same ship and choice always give the same result, so there is nothing to place or rotate at this step.
 
-The same rule gives the bunker three cells in a line. The reactor adds three in an L. The empty corner of the L grants no cell.
+![The three previews](pictures/t258-reward-previews.png)
 
-## After attachment
+## Where the cells go
 
-The ship owns the new cells. At a port or rest stop the battery can move to any legal pair, rotate or go into cargo under the usual space rules. Selling it at a shop leaves both cells too. Moving or reinstalling never creates a second extension. Carry the original footprint through later acts.
+`src/game/refit.ts` picks the place. It adds exactly the module's footprint, with at least one cell sharing an edge with the deck, inside a margin of the hull picture that leaves room for barrels and nozzles. Weapon bays keep their gap. Gun mounts favour the bow, wings the middle and drives the stern. A second matching choice takes the mirror of the first where it can, and develops both.
 
-For example, pack two adjacent modules in the bottom row, move the battery into their place, then fit a different two-cell module M above. The original top pair stays exactly where it was placed.
+The component is drawn on both sides of the axis, whichever side holds the cells.
 
-```text
-Attached    Battery moved    Pair reused
-.BB.        .++.             .MM.
-####        ####             ####
-####        #BB#             #BB#
-```
+## What stays and what goes
 
-Here + marks a vacant, permanent cell. Ordinary restrictions on cargo capacity, power and legal departure still apply.
+The cells, the component and its paint belong to the ship for the run. Moving, packing or selling the module leaves them, and the cells take anything that fits. While no module of that kind is installed, the component loses its equipment: barrels, armour plates, or lit nozzles.
 
-## Placement examples for T181
+![The same ship across three acts, two ways](pictures/t258-three-acts.png)
 
-The bunker can span three consecutive cells above a full deck. Rotate it once for a vertical strip. The L-shaped reactor has four orientations. Here V marks the cells it adds and # marks the original deck.
+## Port hull refit
 
-```text
-Above       Right side    Invalid corner
-.VV.        ####V         ....VV
-.V..        ####VV        ....V.
-####                      ####..
-####                      ####..
-```
+The port's grid extension bonus (2 cells) comes two ways, about half the time each (`refitChance` in `src/content/port.ts`). Either the player places the cells, or it is a hull refit: a pair of blisters, one cell each side, previewed before it is taken. A refit adds no paint. Cells bought by hand stay inside the hull's own outline.
 
-The left example has one shared edge. The right example touches only at a corner, so confirmation is disabled. None of the three drawings fills the missing corner of the L. Preview and cancellation leave the deck, inventory and reward choice unchanged. After confirmation a second attachment in the next act may use the extended edge, but the first module cannot grant its cells again.
+![Hull refit preview](pictures/t258-port-refit.png)

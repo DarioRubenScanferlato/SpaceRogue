@@ -3,6 +3,7 @@ import { currentNode, type RunState } from "../game/run";
 import { baseModule, type Hold, type Ship, droneUnitSize, ammoSize, cargoCapacity, cargoUsed, maxHull, openCargo, stowedCargo } from "../game/ship";
 import { instrumentTexture } from "./art/textures";
 import { shipInspection } from "./shipInspection";
+import { canViewMap } from "./routeView";
 import { openShipPanel, type PanelView } from "./shipPanel";
 import { colors } from "./theme";
 import { addBar, addText } from "./ui";
@@ -33,6 +34,26 @@ const previous = new WeakMap<Scene["game"], { seed: number; values: number[] }>(
 const top = 8;
 const height = 48;
 const warning = "#ff7b7b";
+
+/** Three nodes joined by a course, framed like the other boxes. It takes the energy box's place,
+ * which only a fight uses, and ends where the screens' content does. */
+function mapButton(scene: Scene, open: () => void) {
+  const x = 1086, width = 170;
+  const frame = scene.add.graphics();
+  frame.fillStyle(0x080f20).fillRect(x + 3, top + 3, width - 6, height);
+  frame.fillStyle(0x1e5567).fillRect(x + 3, top, width - 6, height).fillRect(x, top + 3, width, height - 6);
+  frame.fillStyle(0x0e2c39).fillRect(x + 4, top + 2, width - 8, height - 4).fillRect(x + 2, top + 4, width - 4, height - 8);
+  frame.fillStyle(0x071b26).fillRect(x + 6, top + 7, 34, 34);
+  frame.fillStyle(0x6ec7ff).fillRect(x + 6, top, 32, 2);
+  frame.lineStyle(2, colors.route)
+    .lineBetween(x + 11, top + 33, x + 22, top + 15).lineBetween(x + 22, top + 15, x + 35, top + 27);
+  frame.fillStyle(0x6ce1ca);
+  for (const [dx, dy] of [[11, 33], [22, 15], [35, 27]]) frame.fillRect(x + dx! - 3, top + dy! - 3, 6, 6);
+  const zone = scene.add.zone(x, top, width, height).setOrigin(0).setInteractive({ useHandCursor: true })
+    .on("pointerdown", open);
+  return [frame, zone, addText(scene, x + 47, top + 5, "MAP", 11, "#8fb4c2"),
+    addText(scene, x + 47, top + 18, "Press M", 18)];
+}
 
 /**
  * The key resources as a strip of boxes, in the same place on every screen. In a fight the
@@ -138,15 +159,27 @@ export function drawShipStatus(
   const fuel = value(box(98, "fuel", "FUEL").x + 47);
   const ammo = value(box(100, "ammo", "AMMO").x + 47);
   const credits = value(box(120, "credits", "CREDITS").x + 47);
-  const energy = inFight ? box(160, "energy", "STORED") : undefined;
+  const energy = inFight ? box(128, "energy", "STORED") : undefined;
   const energyText = energy && value(energy.x + 47);
 
   const bar = (x: number, width: number, max: number, segments: { value: number; color: number }[]) =>
     addBar(scene, { x: x + 47, y: top + 39, width, height: 5 }, Math.max(1, max), segments, bars);
 
+  // The route, on every screen but a fight and the map itself (T251). Stations are drawn by the map scene.
+  const openRoute = () => {
+    if (!canViewMap(current)) return;
+    scene.scene.launch("route", { run: current, from: scene.scene.key });
+    scene.scene.pause();
+  };
+  const route = run.stage.name === "travel" ? [] : mapButton(scene, openRoute);
+  // M opens it too, and closes it again. The screen may have been drawn before.
+  scene.input.keyboard?.off("keydown-M");
+  if (route.length) scene.input.keyboard?.on("keydown-M", openRoute);
+
   const floating = new Map<number, GameObjects.Text>();
   const show = (state: RunState, preview = false) => {
     current = state;
+    for (const part of route) part.setVisible(canViewMap(state));
     const { stage } = state;
     bars.clear().setAlpha(preview ? 0.5 : 1);
     outlines.clear();
@@ -224,7 +257,7 @@ export function drawShipStatus(
     // Every reactor's store together. The rows below show each on its own.
     const stored = battle.reactors.reduce((sum, reactor) => sum + reactor.energy, 0);
     const cap = battle.reactors.reduce((sum, reactor) => sum + reactor.energyCap, 0);
-    bar(energy.x, 104, cap, [{ value: stored, color: colors.fuel }]);
+    bar(energy.x, 72, cap, [{ value: stored, color: colors.fuel }]);
     energyText?.setText(`${Math.floor(stored)}/${cap}`);
   };
   show(run);

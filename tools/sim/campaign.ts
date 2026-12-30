@@ -3,10 +3,12 @@ import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
 import { lanes, type Lane } from "../../src/game/map";
 import { addItem } from "../../src/game/port";
+import { fightOut } from "./release";
 import type { Rested } from "../../src/game/rest";
 import { advanceBattle, applyAction, battleReport, canTravel, createRun, currentNode, gatePrice, isOutOfFuel,
   stationRefusal, stationWeapons, type RunAction, type RunConfig, type RunState } from "../../src/game/run";
-import { attachments, ammoSize, baseModule, canUpgrade, cargoRoom, extensionSpots, hasRoomFor, maxHull, openCargo, type Item, type ModuleType } from "../../src/game/ship";
+import { stationFit } from "../../src/game/refit";
+import { ammoSize, baseModule, canUpgrade, cargoRoom, extensionSpots, hasRoomFor, maxHull, openCargo, type Item, type ModuleType } from "../../src/game/ship";
 
 export interface RestPolicy {
   healBelow: number;
@@ -33,7 +35,9 @@ export interface Study {
 type Policy = "Cautious" | "Aggressive";
 type End = "hull" | "fuel" | "draw" | "win";
 interface Entry { hull: number; max: number; fuel: number; credits: number; fights: number; rests: number; exit?: Lane; paid?: boolean }
-export interface Attempt { policy: Policy; entries: Entry[]; end: End; jumps: number }
+/** Where an unfinished run ended. The cause is the enemy, or what else stopped it. */
+export interface Death { act: number; jump: number; cause: string }
+export interface Attempt { policy: Policy; entries: Entry[]; end: End; jumps: number; death?: Death }
 
 function shop(state: RunState, config: RunConfig, lane: Lane, study?: Study): RunAction {
   const { stage } = state;
@@ -89,7 +93,12 @@ function shop(state: RunState, config: RunConfig, lane: Lane, study?: Study): Ru
 
 // Null removes the starter mod for the control. Undefined keeps a normal live beta start.
 export function campaign(seed: number, pick: number, policy: Policy, lane: Lane, mod?: Item | null,
-  config: RunConfig = betaRun, rest?: RestPolicy, onDeparture?: (run: RunState) => void, study?: Study): Attempt {
+  config: RunConfig = betaRun, rest?: RestPolicy, onDeparture?: (run: RunState) => void, study?: Study,
+  /** Steer round elite fights when another way leads on. The map marks them. */
+  avoidElites = false,
+  /** Station rewards to give the ship before Acts 2 and 3, by module or upgrade id, whatever was
+   * offered. Anything else takes nothing. For matched comparisons (T262). */
+  rewards?: readonly string[]): Attempt {
   let state = createRun(mod === undefined ? config : { ...config, starterItems: false }, seed);
   if (state.stage.name !== "pickShip") throw Error("Missing offers");
   state = applyAction(config, state, { type: "pickShip", designId: state.stage.offers[pick]!.design.id });
@@ -100,7 +109,15 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
   }
   const entries: Entry[] = [];
   let jumps = 0;
-  const finish = (end: End): Attempt => ({ policy, entries, end, jumps });
+  const finish = (end: End): Attempt => {
+    if (end === "win") return { policy, entries, end, jumps };
+    const { stage } = state;
+    const { kind, elite } = currentNode(state);
+    const where = kind === "boss" ? " (station)" : elite ? " (elite)" : "";
+    const cause = end === "fuel" ? "Out of fuel"
+      : stage.name === "battle" ? stage.battle.enemy.name + where : `Damage at a ${stage.name}`;
+    return { policy, entries, end, jumps, death: { act: state.act ?? 1, jump: currentNode(state).layer, cause } };
+  };
   const act = (a: RunAction): RunState => applyAction(config, state, a);
   for (let turn = 0; turn < 1000; turn++) {
     const stage = state.stage;
@@ -108,14 +125,29 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
     const node = currentNode(state);
     if (stage.name === "bonus") {
       entries.push({ hull: stage.ship.hull, max: maxHull(stage.ship), fuel: state.fuel, credits: state.credits, fights: 0, rests: 0 });
-      const index = stage.bonuses.findIndex(b => b.kind === "module" && b.edge && b.module.type === "cargoBay");
-      const bunker = stage.bonuses[index];
-      if (bunker?.kind === "module") {
-        const at = attachments(stage.ship, bunker.module, 0)[0] ?? attachments(stage.ship, bunker.module, 1)[0];
-        state = act(at ? { type: "takeBonus", index, at } : { type: "skipActReward" });
+      if (number > 1) {
+        if (rewards) {
+          const id = rewards[number - 2];
+          const module = config.port.stationModules.find(m => m.id === id);
+          const perk = config.port.perks?.find(p => p.id === id);
+          if (perk) state = { ...state, stage: { ...stage, bonuses: [{ kind: "perk", perk }] } };
+          else if (module && stationFit(stage.ship, module)) state = { ...state, stage: { ...stage, bonuses: [{ kind: "module", module, edge: true }] } };
+          else { state = act({ type: "skipActReward" }); continue; }
+          state = act({ type: "takeBonus", index: 0 });
+          continue;
+        }
+        // The bunker if it is there and fits, else the sturdiest upgrade, else whatever fits.
+        const fits = (i: number) => {
+          const bonus = stage.bonuses[i];
+          return bonus?.kind === "perk" || (bonus?.kind === "module" && !!stationFit(stage.ship, bonus.module));
+        };
+        const ranked = ["keel-bunker", "reactive-plating", "auxiliary-coil", "trim-fins", "long-barrels", "salvage-welder", "exhaust-feed"]
+          .map(id => stage.bonuses.findIndex(b => (b.kind === "perk" && b.perk.id === id) || (b.kind === "module" && b.module.id === id)));
+        const index = [...ranked, ...stage.bonuses.keys()].find(fits);
+        state = act(index === undefined ? { type: "skipActReward" } : { type: "takeBonus", index });
         continue;
       }
-      const order = ["maxHull", "upgrade", "credits", "fuel", "gridExtension", "goods", "bounty", "blueprint"];
+      const order = ["maxHull", "upgrade", "credits", "fuel", "gridExtension", "goods", "bounty", "blueprint", "glassGunner", "module", "item"];
       const kind = order.find(k => stage.bonuses.some(b => b.kind === k));
       state = act({ type: "takeBonus", index: stage.bonuses.findIndex(b => b.kind === kind) });
       continue;
@@ -143,6 +175,7 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
         const rank = (id: string) => {
           const next = state.map[id]!;
           if (!node.lane && next.lane && next.lane !== lane) return 20;
+          if (avoidElites && next.elite) return 10;
           return policy === "Aggressive" && next.kind === "battle" ? -1 : order.indexOf(next.kind);
         };
         const edges = node.connections.filter(c => canTravel(state, c.to));
@@ -177,7 +210,10 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
       }
       case "battle": {
         stats.fights++;
-        state = study ? study.fight(state, config) : advanceBattle(state, 600 / stepSeconds).state;
+        state = study ? study.fight(state, config)
+          : stage.battle.weapons.some(gun => gun.release)
+            ? { ...state, stage: { ...stage, battle: fightOut(stage.battle, 600 / stepSeconds) } }
+            : advanceBattle(state, 600 / stepSeconds).state;
         if (state.stage.name !== "battle") throw Error("Missing battle");
         const outcome = state.stage.battle.outcome;
         if (outcome === "lost") return finish("hull");
@@ -196,13 +232,14 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
   throw Error(`Action limit on seed ${seed}`);
 }
 
-export function sample(first: number, count: number, mod?: Item | null, config = betaRun, rest?: RestPolicy) {
+export function sample(first: number, count: number, mod?: Item | null, config = betaRun, rest?: RestPolicy,
+  avoidElites = false) {
   const runs: Attempt[] = [];
   for (let seed = first; seed < first + count; seed++) {
     for (let pick = 0; pick < 3; pick++) {
       for (const policy of ["Cautious", "Aggressive"] as const) {
         try {
-          runs.push(campaign(seed, pick, policy, lanes[(seed + pick) % 3]!, mod, config, rest));
+          runs.push(campaign(seed, pick, policy, lanes[(seed + pick) % 3]!, mod, config, rest, undefined, undefined, avoidElites));
         } catch (error) {
           throw Error(`Seed ${seed}, pick ${pick}, ${policy}, ${mod?.name ?? "baseline"}`, { cause: error });
         }

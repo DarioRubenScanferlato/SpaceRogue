@@ -80,11 +80,11 @@ export function meter(tasks: readonly Task[]): string {
 }
 
 /** The text of a file or spec, with an editor that keeps unsaved work while you look elsewhere. */
-export function editor(path: string, rendered: string): string {
+export function editor(path: string, rendered: string, actions = ""): string {
   const draft = drafts.get(path);
   if (!draft) {
     return `<div class="toolbar"><button data-act="edit" data-path="${path}">Edit</button>
-      <span class="muted">${path}</span></div><article class="markdown">${rendered}</article>`;
+      <span class="muted">${path}</span>${actions}</div><article class="markdown">${rendered}</article>`;
   }
   const conflict = draft.conflict
     ? `<div class="warning"><b>This changed on disk while you were editing.</b> Your text is below, and the

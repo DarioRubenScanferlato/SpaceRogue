@@ -55,6 +55,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 22 credits
 - Trade-off: Reactors burn less fuel, but store less energy.
@@ -67,6 +68,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 28 credits
 - Trade-off: Gathers fuel on every jump, but every battle starts with less energy.
@@ -220,6 +222,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Rapid weapons fire sooner and spend energy and fuel faster; heavy ones fire later.
@@ -233,6 +236,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Heavy weapons hit much harder, at the cost of every other weapon's damage.
@@ -260,6 +264,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 26 credits
 - Trade-off: Full shields power your weapons, but the coating takes cargo space.
@@ -359,6 +364,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Common
 - Cost: 5 credits
 - Trade-off: Costs more than the fuel would at a port, but takes 1 cargo space where the fuel takes 2 to 5, and works far from a port.
@@ -402,6 +408,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 01
 - Rarity: Common
 - Cost: 21 credits
@@ -415,6 +422,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 01
 - Rarity: Uncommon
 - Cost: 23 credits
@@ -428,6 +436,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 01
 - Rarity: Uncommon
 - Cost: 25 credits
@@ -441,6 +450,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 01
 - Rarity: Common
 - Cost: 26 credits
@@ -482,6 +492,7 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 01
 - Rarity: Common
 - Cost: 20 credits
@@ -628,6 +639,7 @@ Replacements for T156. The original entries and their reviews stay above.
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 03
 - Rarity: Rare
 - Cost: 9 credits
@@ -808,6 +820,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Common
 - Cost: 20 credits
@@ -821,6 +834,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Common
 - Cost: 21 credits
@@ -834,6 +848,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Uncommon
 - Cost: 25 credits
@@ -847,6 +862,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Uncommon
 - Cost: 26 credits
@@ -860,6 +876,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Rare
 - Cost: 32 credits
@@ -873,6 +890,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Rare
 - Cost: 33 credits
@@ -886,7 +904,8 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
-- Rating: 2
+- Rating: 1
+- Prior rating: 2
 - Batch: 06
 - Rarity: Legendary
 - Cost: 35 credits
@@ -900,6 +919,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Legendary
 - Cost: 35 credits
@@ -913,6 +933,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Unique
 - Cost: Reward only
@@ -926,6 +947,7 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 06
 - Rarity: Unique
 - Cost: Reward only
@@ -943,7 +965,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 - Status: Proposed
 - Review: Rejected
-- Rating: 2
+- Rating: 1
+- Prior rating: 2
 - Batch: 08
 - Rarity: Common
 - Cost: 20 credits
@@ -956,7 +979,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Crash pads
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 3
 - Batch: 08
@@ -971,7 +994,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Evasion dynamo
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 08
@@ -1018,7 +1041,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 - Status: Proposed
 - Review: Rejected
-- Rating: 3
+- Rating: 1
+- Prior rating: 3
 - Batch: 08
 - Rarity: Rare
 - Cost: 30 credits
@@ -1048,6 +1072,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Batch: 08
 - Rarity: Legendary
 - Cost: 35 credits
@@ -1075,7 +1100,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Counterclaim
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 08
@@ -1099,13 +1124,30 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Keep a spare gun in cargo or buy a new one instead of saving for repairs.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: The first gun you install at each shop gains 1 damage per hit until the next shop. Moving it keeps the bonus.
+- Effect: The first gun you install at each shop gains 1 damage per hit until the next shop.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Batch: 09
+> - Rarity: Uncommon
+> - Cost: 25 credits
+> - Trade-off: Keep a spare gun in cargo or buy a new one instead of saving for repairs.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: The first gun you install at each shop gains 1 damage per hit until the next shop. Moving it keeps the bonus.
+>
+> > **Owner comment:** remove the moving part of the description in-game. It is implied
 
 ### Quiet running
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 09
 - Rarity: Common
 - Cost: 16 credits
@@ -1119,6 +1161,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Pressure seal
 
 - Status: Proposed
+- Review: Approved
 - Batch: 09
 - Rarity: Uncommon
 - Cost: 24 credits
@@ -1132,6 +1175,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Offcut bin
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 09
 - Rarity: Uncommon
 - Cost: 27 credits
@@ -1146,7 +1191,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 - Status: Proposed
 - Batch: 09
-- Rarity: Common
+- Rarity: Uncommon
 - Cost: 18 credits
 - Trade-off: Carry merchandise in space otherwise reserved for fuel.
 - Kind: Ship mod
@@ -1154,6 +1199,21 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Effect: Each trade good sold returns 1 fuel if it fits after the sale.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 09
+> - Rarity: Common
+> - Cost: 18 credits
+> - Trade-off: Carry merchandise in space otherwise reserved for fuel.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Each trade good sold returns 1 fuel if it fits after the sale.
+>
+> > **Owner comment:** should have higher rarity
 
 ### Long fuse
 
@@ -1364,3 +1424,41 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Effect: While storage is full, the reactor keeps running, and every 4 surplus energy deals 1 damage.
 
 > **Owner comment:** _none yet_
+
+### Black card
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 25 credits
+- Trade-off: Give up a cargo slot and spend credits now for a wider choice of equipment later.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: While you carry the card, each shop stocks one extra Rare module.
+
+> **Owner comment:** _none yet_
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Spend credits on a wider selection of gear or save them for supplies.
+> - Effect: Every shop stocks one extra Rare module.
+>
+> > **Owner comment:** It can't be a starting bonus, maybe an item
+
+
+#### Before revision T246
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Batch: 10
+> - Cost: Starting bonus
+> - Trade-off: Better shops at a higher price per visit.
+> - Effect: Every shop stocks one extra Rare module. Re-rolls cost twice as much.
+>
+> > **Owner comment:** remove drawback

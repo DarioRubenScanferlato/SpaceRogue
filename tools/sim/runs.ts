@@ -1,3 +1,4 @@
+import { fightOut } from "./release";
 import { betaRun, defaultRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
@@ -93,9 +94,9 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
         state = act({ type: "pickShip", designId: stage.offers[pick]!.design.id });
         break;
       case "bonus": {
-        const preference = ["upgrade", "maxHull", "credits", "fuel", "bounty", "blueprint", "gridExtension", "goods"];
+        const preference = ["upgrade", "maxHull", "credits", "fuel", "bounty", "blueprint", "gridExtension", "goods", "glassGunner", "module", "item"];
         const kind = preference.find(k => stage.bonuses.some(b => b.kind === k));
-        state = stage.bonuses.some(b => b.kind === "module" && b.edge) ? act({ type: "skipActReward" })
+        state = stage.bonuses.some(b => b.kind === "perk" || (b.kind === "module" && b.edge)) ? act({ type: "skipActReward" })
           : act({ type: "takeBonus", index: stage.bonuses.findIndex(b => b.kind === kind) });
         break;
       }
@@ -136,7 +137,10 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
       case "battle": {
         const final = currentNode(state).kind === "boss";
         if (final) boss = { hull: stage.ship.hull, ammo: state.ammo };
-        state = advanceBattle(state, 600 / stepSeconds).state;
+        if (state.stage.name !== "battle") throw new Error("Missing battle");
+        state = state.stage.battle.weapons.some(gun => gun.release)
+          ? { ...state, stage: { ...state.stage, battle: fightOut(state.stage.battle, 600 / stepSeconds) } }
+          : advanceBattle(state, 600 / stepSeconds).state;
         if (state.stage.name !== "battle" || !state.stage.battle.outcome) throw Error(`Unfinished fight on seed ${seed}`);
         if (stage.battle.ammo > 0 && state.stage.battle.ammo === 0) ranDry = true;
         const { outcome } = state.stage.battle;

@@ -24,6 +24,9 @@ function helps(ship: Ship, effect: Effect): boolean {
     case "shieldCapacity": return modules.some((m) => m.type === "shield");
     case "largeReactor": return modules.some((m) => m.type === "reactor" && cellsOf(m.shape).length >= effect.cells);
     case "largeHull": return modules.some((m) => cellsOf(m.shape).length >= effect.cells);
+    case "dynamo": return modules.some((m) => m.type === "thrusters");
+    // A starting ship carries no Scrap.
+    case "pads": return false;
     default: return true;
   }
 }

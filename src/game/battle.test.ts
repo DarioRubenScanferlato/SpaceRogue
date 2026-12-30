@@ -20,6 +20,7 @@ import {
   type Enemy,
 } from "./battle";
 import { buildShip, jumpCost, type Module, type Ship } from "./ship";
+import { stepVolleys } from "./volleys.testing";
 
 /** The energy costs the sums below are worked out with, so that balancing the content doesn't move them. The reference Fission core gets 15 energy per fuel. */
 const costs: Record<string, number> = {
@@ -281,7 +282,7 @@ describe("the port's weapons", () => {
 
   it("add a Flechette rack's bonus once the target has no shield points", () => {
     const damage = (enemy: Enemy) =>
-      playerShots(firing(["fission-core", "flechette-rack"], enemy, 4, 1).events).map((shot) => shot.damage);
+      playerShots(firing(["fission-core", "flechette-rack"], enemy, 4.5, 1).events).map((shot) => shot.damage);
     expect(damage(dummy)).toEqual([2, 2, 2, 2]);
     // One point is enough to hold the bonus back, until a shot takes it away.
     expect(damage({ ...dummy, shields: { capacity: 1, restoreSeconds: 100 } })).toEqual([1, 2, 2, 2]);
@@ -498,8 +499,8 @@ describe("the port's weapons", () => {
 
   it("fire a third Twin pulse shot only while the store is full", () => {
     // The store starts at 6 of 12 and isn't full until after the first volley.
-    const stocked = firing(["fission-core", "twin-pulse"], dummy, 6);
-    expect(playerShots(stocked.events).map((shot) => shot.step)).toEqual([30, 30, 60, 60, 60]);
+    const stocked = firing(["fission-core", "twin-pulse"], dummy, 6.5);
+    expect(playerShots(stocked.events).map((shot) => shot.step)).toEqual([30, 31, 60, 61, 62]);
     const starved = run(start(shipWith("fission-core", "twin-pulse"), idle, 0), 9);
     expect(playerShots(starved.events)).toHaveLength(2);
   });
@@ -508,9 +509,11 @@ describe("the port's weapons", () => {
     // No fuel and a full store of 6: one Twin pulse volley leaves 6 less its cost.
     const state = start(shipWith("fission-core", "twin-pulse"), idle, 0);
     const { energyPerShot } = weapon(state);
-    const after = run(state, 3);
-    expect(playerShots(after.events)).toHaveLength(2);
-    expect(reactor(after.state).energy).toBeCloseTo(6 - energyPerShot);
+    const begun = run(state, 3);
+    expect(reactor(begun.state).energy).toBeCloseTo(6 - energyPerShot);
+    // The second shot follows a step later, for nothing more.
+    const done = run(begun.state, 0.1);
+    expect(playerShots([...begun.events, ...done.events])).toHaveLength(2);
   });
 
   it("ramp a Cascade beam to 5 damage, and start again when it loses power", () => {
@@ -1066,9 +1069,9 @@ describe("battle items", () => {
     expect(weapon(state).energyPerShot).toBe(4);
     weapon(state).shots = 3;
     weapon(state).charge = 4;
-    expect(stepBattle(state).state.enemy.heat).toBe(4);
+    expect(stepVolleys(state).state.enemy.heat).toBe(4);
     state.enemy.shieldPoints = 2;
-    expect(stepBattle(state).state.enemy.heat).toBe(2);
+    expect(stepVolleys(state).state.enemy.heat).toBe(2);
   });
 
   it("charges a single harmonizer penalty across multiple reactors", () => {
@@ -1143,7 +1146,7 @@ describe("battle items", () => {
     const ship = equip(laserShip(), "plating-weave");
     expect(jumpCost(ship, 2)).toBe(3);
     const enemy = { ...dummy, weapons: [gun(3, 1, 2), gun(1, 1)] };
-    expect(run(start(ship, enemy), 1).state.hull).toBe(15);
+    expect(run(start(ship, enemy), 1.1).state.hull).toBe(15);
   });
 
   it("Bounty licences stack on the encounter without mutating its template", () => {
@@ -1187,10 +1190,11 @@ describe("Slow", () => {
   it("adds time on repeat hits and ignores missing named targets", () => {
     const initial = start(laserShip(), { ...dummy, weapons: [gun(1, 8), { ...gun(1, 8), name: "Other" }] });
     Object.assign(initial.weapons[0]!, { shots: 2, charge: 3, slow: { seconds: 1, target: { name: "Other" } } });
-    const first = stepBattle(initial).state;
-    expect(first.enemy.weapons.map(w => w.slowLeft)).toEqual([undefined, 20]);
+    const first = stepVolleys(initial).state;
+    // 10 steps a hit, less the one that passed between the two.
+    expect(first.enemy.weapons.map(w => w.slowLeft)).toEqual([undefined, 19]);
     const later = run(first, 2).state;
-    expect(later.enemy.weapons.map(w => w.charge)).toEqual([21, 11]);
+    expect(later.enemy.weapons.map(w => w.charge)).toEqual([22, 12]);
     initial.weapons[0]!.slow!.target = { name: "Absent" };
     expect(stepBattle(initial).state.enemy.weapons.every(w => !w.slowLeft)).toBe(true);
   });
@@ -1255,9 +1259,9 @@ describe("Vulnerable", () => {
   it("adds time on either side, rounds each shot and expires", () => {
     const initial = start(laserShip(), { ...dummy, weapons: [{ ...gun(4, 0.1, 2), vulnerableSeconds: 1 }] });
     Object.assign(initial.weapons[0]!, { shots: 2, charge: 3, damage: 4, vulnerableSeconds: 1 });
-    const first = stepBattle(initial).state;
+    const first = stepVolleys(initial).state;
     expect([first.hull, first.enemy.hull]).toEqual([11, 91]);
-    expect([first.vulnerableLeft, first.enemy.vulnerableLeft]).toEqual([20, 20]);
+    expect([first.vulnerableLeft, first.enemy.vulnerableLeft]).toEqual([19, 19]);
     first.enemy.weapons[0]!.cooldownSteps = 500;
     const after = run(first, 2).state;
     expect([after.vulnerableLeft, after.enemy.vulnerableLeft]).toEqual([undefined, undefined]);
@@ -1532,10 +1536,12 @@ describe("Overdrive core and Flywheel barrier", () => {
     const initial = start(ship, idle, 40, 1);
     expect(initial.shields[0]).toMatchObject({ points: 0, allocation: 0 });
     expect(() => applyBattleAction(initial, { type: "allocate", uid: 3, energyPerSecond: 0.5 })).toThrow(/no energy/);
-    const fired = run(initial, 5).state;
+    // The points arrive with the last of the three shots.
+    expect(shieldPoints(run(initial, 5.1).state)).toBe(0);
+    const fired = run(initial, 5.2).state;
     expect(shieldPoints(fired)).toBe(2);
-    expect(shieldPoints(run(fired, 0.9).state)).toBe(2);
-    expect(shieldPoints(run(fired, 1).state)).toBe(1);
+    expect(shieldPoints(run(fired, 0.7).state)).toBe(2);
+    expect(shieldPoints(run(fired, 0.8).state)).toBe(1);
     expect(shieldPoints(run(fired, 5).state)).toBe(0);
     expect(shieldPoints(run(start(ship, idle, 40, 0), 5).state)).toBe(0);
   });

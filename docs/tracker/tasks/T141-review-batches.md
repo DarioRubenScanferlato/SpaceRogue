@@ -24,3 +24,4 @@ Verify filters, ordering and editing across files in a browser without writing l
 
 - 2026-12-26, `main`. Started implementation.
 - 2026-12-26, `main`. Added cross-catalogue review batches with counts and links. Chrome rated a weapon and item on a local copy, checked sorting and filtering, retried a conflicting save and restored both files by clearing the scores. No live ratings written. Typecheck and 470 tests passed.
+- 2026-12-30, T261. Batch and catalogue cards now share flags, comments, ratings and verdicts with [Content approvals](http://localhost:5180/#/approvals).

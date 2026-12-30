@@ -51,3 +51,8 @@ export const portCargoBays: readonly CargoBay[] = [
     capacity: 30, holds: "ammo", feed: { ammo: 10, cooldownFactor: 0.9 },
   },
 ];
+
+export const feedHopper: CargoBay = {
+  type: "cargoBay", id: "feed-hopper", name: "Feed hopper", price: 22, shape: ["#", "#"],
+  capacity: 20, holds: "ammo", effects: [{ kind: "hopper", every: 4 }],
+};

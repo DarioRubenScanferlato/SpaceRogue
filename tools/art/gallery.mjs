@@ -1,4 +1,4 @@
-// A sheet of every sprite in the game, as the game draws them.
+// Current beta art from the game and wiki renderers (T196).
 //   node tools/art/gallery.mjs      writes docs/design/pictures/sprites-*.png
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,13 +15,15 @@ const server = await createServer({
 const load = (path) => server.ssrLoadModule(path);
 const { canvas, paste, mute } = await load("/src/scenes/art/pixels.ts");
 const { moduleSprite } = await load("/src/scenes/art/modules.ts");
-const { hullSprite, enemySprite, hullMargin } = await load("/src/scenes/art/ships.ts");
+const { playerSprite } = await load("/src/scenes/art/generatedShip.ts");
+const { fleetSprite } = await load("/src/scenes/art/fleet.ts");
+const { generateEnemy } = await load("/src/game/variants.ts");
 const { itemSprite, goodSprite, eventPicture } = await load("/src/scenes/art/pictures.ts");
-const { portModules, startingModules } = await load("/src/content/modules/index.ts");
-const { startingShips } = await load("/src/content/ships.ts");
-const { dreadnought, enemies } = await load("/src/content/enemies.ts");
-const { port } = await load("/src/content/port.ts");
-const { events } = await load("/src/content/events.ts");
+const { startingModules } = await load("/src/content/modules/index.ts");
+const { stationModules } = await load("/src/content/modules/station.ts");
+const { starterExamples, enemyExamples } = await load("/src/content/wikiFleet.ts");
+const { betaRun } = await load("/src/content/run.ts");
+const { events, courierEvents, lastingEvents } = await load("/src/content/events.ts");
 
 /** Lays pictures out left to right, in rows. */
 function sheet(pictures, width, scale, name) {
@@ -64,15 +66,17 @@ function save(c, name, scale) {
   writeFileSync(new URL(`../../docs/design/pictures/${name}.png`, import.meta.url), Buffer.concat(png));
 }
 
-/** A ship with its hull and nothing installed. */
-const bare = (design) => hullSprite(design);
-const modules = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...portModules];
-sheet(modules.map((module) => moduleSprite(module)), 640, 2, "sprites-modules");
-sheet([...startingShips.map(bare), ...[...enemies, dreadnought].map(enemySprite)], 640, 2, "sprites-ships");
-sheet(
-  [...port.items.map(({ id }) => itemSprite(id)), ...port.tradeGoods.map(({ id }) => goodSprite(id)), ...events.map(({ id }) => eventPicture(id))],
-  448,
-  2,
-  "sprites-pictures",
-);
+const { port } = betaRun;
+const modules = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays,
+  ...port.modules, ...stationModules];
+sheet(modules.map(module => moduleSprite(module)), 640, 2, "sprites-modules");
+sheet([
+  ...starterExamples().map(design => playerSprite({ design, installed: [] })),
+  ...enemyExamples().map(({ enemy }) => fleetSprite(generateEnemy(enemy, 216))),
+], 360, 4, "sprites-ships");
+sheet([
+  ...[...port.items, ...port.consumables].map(({ id }) => itemSprite(id)),
+  ...port.tradeGoods.map(({ id }) => goodSprite(id)),
+  ...[...events, ...courierEvents, ...lastingEvents].map(({ id }) => eventPicture(id)),
+], 860, 2, "sprites-pictures");
 await server.close();

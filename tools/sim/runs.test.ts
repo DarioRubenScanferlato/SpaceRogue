@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { defaultRun } from "../../src/content/run";
+import { betaRun, defaultRun } from "../../src/content/run";
 import { routeReport, simulate } from "./runs";
 
 it("can run out of fuel at the first port", () => {
@@ -81,13 +81,17 @@ it("reports a repeatable opening where defensive timing changes survival", async
 
 it("compares both timed defences with fixed settings on the same starts", async () => {
   const { timingReport } = await import("./timing");
-  const report = timingReport(1);
-  expect(report).toEqual(timingReport(1));
+  // All original controls plus one generated opponent for each Plasma and mod combination.
+  const opponents = [betaRun.enemies[0]];
+  const report = timingReport(1, opponents);
+  expect(report).toEqual(timingReport(1, opponents));
   for (const name of ["Deflector screen", "Vector jets"]) {
     const row = report.split("\n").find(line => line.includes(name))!;
-    const [, , fights, fixed, before, after] = row.split("|").map(Number);
+    const [, , fights, fixed, before, after, best] = row.split("|").map(Number);
     expect(fights).toBeGreaterThan(0);
     expect(fixed).toBeGreaterThanOrEqual(0);
     expect(after).toBeLessThan(before!);
+    expect(best).toBeLessThanOrEqual(Math.min(after!, fixed!));
+    expect(report).toContain(`| ${name} + Plasma + mods | 4 |`);
   }
 });

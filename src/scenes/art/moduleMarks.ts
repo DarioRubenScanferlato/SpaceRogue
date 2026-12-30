@@ -12,6 +12,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "blast-core": ["red", "*.+./.++*/*++./.+.*"],
   "deep-well-core": ["purple", "****/*..*/*++*/.**."],
   "overdrive-core": ["orange", "*.*./+*+*/.+.+/#.#."],
+  "welding-plant": ["cyan", "*..*/.+#./.#+./*..*"],
 
   // Weapons
   "pulse-laser": ["red", ".**./*++*/*++*/.**."],
@@ -34,6 +35,13 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "leech-beam": ["purple", "*..*/*..*/.++./..+."],
   "arc-net": ["cyan", "*.*./.+.+/*.*./.+.+"],
   "painter-laser": ["orange", ".**./*+.*/*.+*/.**."],
+  "plasma-spark": ["purple", "..../.++./.++./...."],
+  "plasma-lance": ["purple", "...*/.++*/.++*/...*"],
+  "plasma-scatter": ["purple", "*..+/..*./+*../...+"],
+  "plasma-scorcher": ["red", ".+../.++./*++*/.**."],
+  backdraft: ["orange", "**+./.**+/**+./.**+"],
+  "last-gun": ["red", "####/#**#/#**#/####"],
+  "heirloom-gun": ["yellow", ".+*./..*./..*./.###"],
 
   // Cargo bays
   "cargo-pod": ["yellow", ".##./#**#/#**#/.##."],
@@ -46,6 +54,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "trade-hold": ["yellow", ".**./*+../..+*/.**."],
   "fuel-bladder": ["orange", "..+./.*+./****/.**."],
   "ammo-magazine": ["yellow", "#.#./+.+./*.*./*.*."],
+  "feed-hopper": ["yellow", "#**#/.**./.++./..#."],
 
   // Thrusters
   "vector-jets": ["cyan", "..*./****/.++./..*."],

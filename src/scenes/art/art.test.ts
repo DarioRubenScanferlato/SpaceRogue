@@ -3,22 +3,24 @@ import { PALETTES } from "./shipPalettes";
 import { generateEnemy } from "../../game/variants";
 import { describe, expect, it } from "vitest";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "../../content/enemies";
-import { events } from "../../content/events";
+import { courierEvents, events, lastingEvents } from "../../content/events";
 import { betaRun } from "../../content/run";
 import { startingModules } from "../../content/modules";
 import { stationModules } from "../../content/modules/station";
 import { port } from "../../content/port";
-import { startingShips } from "../../content/ships";
+import { starterExamples } from "../../content/wikiFleet";
+import { playerSprite } from "./generatedShip";
 import { baseModule, rotate, type Module, type Rotation } from "../../game/ship";
 import { background, planetFor, seedOf } from "./backgrounds";
 import { installedSprite, panelSize } from "./installedModule";
 import { moduleSprite } from "./modules";
 import { instruments, eventPicture, goodSprite, itemSprite } from "./pictures";
-import { get, ramps, type Pixels } from "./pixels";
+import { get, type Pixels } from "./pixels";
 import { planetShades } from "./scenery";
-import { enemySprite, hullMargin, hullSprite } from "./ships";
+import { fleetSprite } from "./fleet";
 import { lookOf } from "./shots";
 
+const illustratedEvents = [...events, ...courierEvents, ...lastingEvents];
 const modules: Module[] = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules, ...stationModules];
 const picture = ({ data }: Pixels) => data.join(",");
 const different = (pictures: Pixels[]) => expect(new Set(pictures.map(picture)).size).toBe(pictures.length);
@@ -75,36 +77,23 @@ describe("art", () => {
   });
 
   it("gives every ship, item, trade good and event its own picture", () => {
-    different(startingShips.map(hullSprite));
-    different([...enemies, dreadnought, bellBuoy, nightShift].map(enemySprite));
+    different(starterExamples().map(design => playerSprite({ design, installed: [] })));
+    different([...enemies, dreadnought, bellBuoy, nightShift].map(fleetSprite));
     different([...betaRun.port.items, ...(betaRun.port.consumables ?? [])].map(({ id }) => itemSprite(id)));
     different(port.tradeGoods.map(({ id }) => goodSprite(id)));
-    different(events.map(({ id }) => eventPicture(id)));
-  });
-
-  it("keeps sockets on playable cells even where armour bridges the grid", () => {
-    const grid = ["..##..", "######", "######", "..##.."];
-    const hull = hullSprite({ id: "pathfinder", grid });
-    const { left, top } = hullMargin;
-    for (const [y, row] of grid.entries()) {
-      for (const [x, cell] of [...row].entries()) {
-        const centre = get(hull, left + x * 32 + 16, top + y * 32 + 16);
-        expect(centre === ramps.hull[1]).toBe(cell === "#");
-      }
-    }
-    expect(get(hull, left + 48, top + 16)).toBe(ramps.steel[1]);
+    different(illustratedEvents.map(({ id }) => eventPicture(id)));
   });
 
   it("draws every enemy with the ship generator, the same each time", () => {
     for (const enemy of [...enemies, dreadnought, scrapperTender, bellBuoy, nightShift]) {
-      const sprite = enemySprite(enemy);
+      const sprite = fleetSprite(enemy);
       expect(sprite, enemy.name).toMatchObject({ width: GRID_W, height: GRID_H });
-      expect(enemySprite(enemy)).toEqual(sprite);
+      expect(fleetSprite(enemy)).toEqual(sprite);
     }
   });
 });
 
-it.each(events)("leaves a clear edge round $name, so no frame shows", ({ id }) => {
+it.each(illustratedEvents)("leaves a clear edge round $name, so no frame shows", ({ id }) => {
   const { width, height, data } = eventPicture(id);
   const touching = data.filter((colour, at) =>
     colour && (at < width || at >= width * (height - 1) || at % width === 0 || at % width === width - 1));
@@ -153,7 +142,7 @@ it("replays fleet pixels and varies the silhouette within each family", () => {
     if (!generateEnemy(base, 1).frame) continue;
     const masks = new Set<string>();
     for (const seed of [1, 2, 3, 4]) {
-      const sprite = enemySprite(generateEnemy(base, seed));
+      const sprite = fleetSprite(generateEnemy(base, seed));
       expect([sprite.width, sprite.height]).toEqual([GRID_W, GRID_H]);
       const colors = new Set(sprite.data.filter(pixel => pixel !== null));
       expect(colors.size).toBeGreaterThan(6);
@@ -163,7 +152,7 @@ it("replays fleet pixels and varies the silhouette within each family", () => {
       })).toBe(true);
       // The weapon muzzle faces left, toward the player.
       expect([0, 3].some(d => get(sprite, 1, GRID_H / 2 + d))).toBe(true);
-      expect(picture(enemySprite(generateEnemy(base, seed))) === picture(sprite)).toBe(true);
+      expect(picture(fleetSprite(generateEnemy(base, seed))) === picture(sprite)).toBe(true);
       masks.add(sprite.data.map(pixel => pixel ? "#" : ".").join(""));
     }
     expect(masks.size, base.name).toBeGreaterThan(2);

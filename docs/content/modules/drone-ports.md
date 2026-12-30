@@ -81,6 +81,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Rare
 - Cost: 24 credits
 - Trade-off: No upkeep, but the launch costs the most drone units of any port, the many small hits are weak against plating, and it takes 4 cells.
@@ -110,6 +111,7 @@ Drone ports have no starting module. Each port launches one drone, as described 
 
 - Status: Proposed
 - Review: Rejected
+- Rating: 1
 - Rarity: Uncommon
 - Cost: 24 credits
 - Trade-off: Pays credits and fuel after a win, but spends energy and a drone unit in battle without helping win it.

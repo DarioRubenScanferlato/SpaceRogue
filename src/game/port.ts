@@ -1,8 +1,8 @@
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { RunState } from "./run";
+import { attachPerk, attachPods, attachReward, podFit } from "./refit";
 import {
-  attachReward, type Attachment,
   ammoSize,
   droneUnitSize,
   canPlace,
@@ -23,16 +23,20 @@ import {
   type Item,
   type Module,
   type OwnedModule,
+  type Perk,
   type Rotation,
   type Ship,
   type Supply,
   type TradeGood,
+  type Weapon,
   baseModule,
   canUpgrade,
 } from "./ship";
 
 export interface PortConfig {
   stationModules: readonly Module[];
+  /** Station upgrades offered beside the station modules (T262). */
+  perks?: readonly Perk[];
   consumables?: readonly Consumable[];
   modules: readonly Module[];
   items: readonly Item[];
@@ -48,11 +52,15 @@ export interface PortConfig {
     credits: number;
     maxHull: number;
     cells: number;
+    /** How often the grid extension arrives as a component the ship grows itself. */
+    refitChance: number;
     goods: { good: TradeGood; units: number };
     fuel: number;
     bounty: number;
     /** Blueprints use this up. */
     scrap: TradeGood;
+    /** How often the third bonus is one of the two that change the starting gun instead (T270). */
+    special?: { chance: number; heirloom: Weapon };
   };
 }
 
@@ -87,15 +95,19 @@ export interface Shop {
 
 export type Bonus =
   | { kind: "module"; module: Module; edge?: boolean }
+  /** A lasting upgrade to the ship, offered where the station modules are. */
+  | { kind: "perk"; perk: Perk }
   | { kind: "item"; item: Item }
   | { kind: "upgrade"; count?: number }
   | { kind: "credits"; amount: number }
   | { kind: "maxHull"; amount: number }
-  /** Cells to add to the grid, placed by the player before leaving. */
-  | { kind: "gridExtension"; cells: number }
+  /** Cells to add to the grid: placed by the player before leaving, or grown on the hull. */
+  | { kind: "gridExtension"; cells: number; refit?: boolean }
   | { kind: "goods"; good: TradeGood; units: number }
   | { kind: "fuel"; amount: number }
   | { kind: "blueprint"; module: Module }
+  /** The starting gun hits twice as hard, on a hull a third weaker. */
+  | { kind: "glassGunner" }
   /** Paid for winning a fight against that enemy. */
   | { kind: "bounty"; enemyId: string; name: string; credits: number };
 
@@ -130,7 +142,7 @@ export type PortStage =
     };
 
 export type PortAction =
-  | { type: "takeBonus"; index: number; at?: Attachment; upgrade?: number }
+  | { type: "takeBonus"; index: number; upgrade?: number }
   | { type: "skipActReward" }
   | { type: "buyRepair"; amount: number }
   | { type: "buyModule"; index: number; upgrade?: number }
@@ -171,28 +183,37 @@ export function salePrice(ship: Ship, pays: number): number {
 /** An enemy a bounty can name. */
 type Target = { id: string; name: string };
 
-/** Every route into a new act offers the same three permanent extensions. */
+/** Every route into a new act offers three permanent extensions: station modules, or upgrades
+ * to the ship that it doesn't have yet (D61). */
 export function dockAfterBoss(config: PortConfig, ship: Ship, rng: Rng, repaired: number): PortStage {
-  return {
-    name: "bonus", ship: { ...ship, hull: ship.hull + repaired }, repaired, shop: stockShop(config, rng),
-    bonuses: config.stationModules.map(module => ({ kind: "module", module, edge: true })),
-  };
+  const shop = stockShop(config, rng, ship);
+  const modules: Bonus[] = config.stationModules.map(module => ({ kind: "module", module, edge: true }));
+  const perks: Bonus[] = (config.perks ?? []).filter(perk => !ship.perks?.some(held => held.id === perk.id))
+    .map(perk => ({ kind: "perk", perk }));
+  // Forked, so the draw moves nothing later in the run.
+  const bonuses = perks.length ? draw([...modules, ...perks], modules.length, new Rng(rng.state ^ 0x262)) : modules;
+  return { name: "bonus", ship: { ...ship, hull: ship.hull + repaired }, repaired, shop, bonuses };
 }
 
 /** Ship and port stock on arrival, drawn with the run's generator. */
 export function dock(config: PortConfig, ship: Ship, rng: Rng, bountyTargets: readonly Target[]): PortStage {
-  const shop = stockShop(config, rng);
+  const shop = stockShop(config, rng, ship);
   const kinds = [
     "module", "item", "upgrade", "credits", "maxHull",
     "gridExtension", "goods", "fuel", "blueprint", "bounty",
   ] as const;
-  const availableItems = config.items.filter(item => !alreadyOwned(ship, item));
+  const availableItems = config.items.filter(item => !item.rewardOnly && !alreadyOwned(ship, item));
   const eligible = kinds.filter(kind => kind !== "item" || availableItems.length > 0);
+  const usableModule = () => {
+    const [module] = usable([drawOne(config.modules, rng)], config.modules, ship, config.maxUpgrades, rng.state);
+    if (!module) throw new Error("Nothing left to offer at the port");
+    return module;
+  };
   const bonuses = draw(eligible, config.bonus.choices, rng).map(
     (kind): Bonus => {
       switch (kind) {
         case "module":
-          return { kind, module: drawOne(config.modules, rng) };
+          return { kind, module: usableModule() };
         case "item":
           return { kind, item: drawOne(availableItems, rng) };
         case "upgrade":
@@ -201,14 +222,17 @@ export function dock(config: PortConfig, ship: Ship, rng: Rng, bountyTargets: re
           return { kind, amount: config.bonus.credits };
         case "maxHull":
           return { kind, amount: config.bonus.maxHull };
-        case "gridExtension":
-          return { kind, cells: config.bonus.cells };
+        case "gridExtension": {
+          // Its own generator, so the rest of the port rolls as it would without the refit.
+          const refit = new Rng(rng.state ^ 0x258).next() < config.bonus.refitChance && !!podFit(ship, config.bonus.cells);
+          return { kind, cells: config.bonus.cells, ...(refit && { refit }) };
+        }
         case "goods":
           return { kind, ...config.bonus.goods };
         case "fuel":
           return { kind, amount: config.bonus.fuel };
         case "blueprint":
-          return { kind, module: drawOne(config.modules, rng) };
+          return { kind, module: usableModule() };
         case "bounty": {
           const target = drawOne(bountyTargets, rng);
           return { kind, enemyId: target.id, name: target.name, credits: config.bonus.bounty };
@@ -216,6 +240,13 @@ export function dock(config: PortConfig, ship: Ship, rng: Rng, bountyTargets: re
       }
     },
   );
+  // Its own generator, so the port rolls as it did for every other bonus.
+  const extra = new Rng(rng.state ^ 0x270);
+  const { special } = config.bonus;
+  if (special && extra.next() < special.chance) {
+    const gunner = ship.installed.some(m => m.module.type === "weapon") && extra.next() < 0.5;
+    bonuses[bonuses.length - 1] = gunner ? { kind: "glassGunner" } : { kind: "module", module: special.heirloom };
+  }
   return { name: "bonus", ship, shop, bonuses };
 }
 
@@ -229,10 +260,12 @@ export function deliverCrates(state: RunState): RunState {
 
 /** Arriving at a shop on the map. */
 export function openShop(config: PortConfig, ship: Ship, rng: Rng): PortStage {
-  return { name: "port", ship, shop: stockShop(config, rng), freeUpgrades: 0, freeCells: 0, bought: {} };
+  return { name: "port", ship, shop: stockShop(config, rng, ship), freeUpgrades: 0, freeCells: 0, bought: {} };
 }
 
 export function purchaseDestination(ship: Ship, hold: Hold, module: Module) {
+  // Callers upgrade first, so a copy that gets this far would only sit beside the one owned.
+  if (!offerable(ship, module)) return { kind: "blocked", reason: cannotImprove } as const;
   const spot = firstPlacement(ship, module);
   if (spot) return { kind: "grid", spot } as const;
   const space = cellsOf(module.shape).length * cargoPerModuleCell;
@@ -274,7 +307,7 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     if (stage.name !== "bonus" || (state.act ?? 1) === 1) throw new Rejected("No act reward to skip");
     return deliverCrates({ ...state, stage: { name: "port", shop: stage.shop, ship: stage.ship, freeCells: 0, freeUpgrades: 0, bought: {} } });
   }
-  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index, config.maxUpgrades, action.at, action.upgrade));
+  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index, config.maxUpgrades, action.upgrade));
   // Cargo and items can be thrown away on the way too (D48).
   const dropping = action.type === "dump" || action.type === "dumpItem" || action.type === "abandonModule";
   if (stage.name === "bonus" && !dropping) throw new Rejected("Take your free bonus first");
@@ -399,7 +432,7 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     }
     case "reroll": {
       const rng = new Rng(state.rngState);
-      const restocked = stockShop(config, rng);
+      const restocked = stockShop(config, rng, ship);
       const paid = pay(state, config.prices.reroll);
       // Trade goods are the shop's own: only what is for sale on the Outfit tab is re-rolled.
       return { ...paid, rngState: rng.state, stage: { ...stage, shop: { ...restocked, goods: shop.goods } } };
@@ -521,7 +554,7 @@ function sold(state: RunState): RunState {
   return state;
 }
 
-function takeBonus(state: RunState, index: number, limit: number, at?: Attachment, upgrade?: number): RunState {
+function takeBonus(state: RunState, index: number, limit: number, upgrade?: number): RunState {
   const { stage } = state;
   if (stage.name !== "bonus") throw new Rejected("There is no bonus to take");
   const bonus = stage.bonuses[index];
@@ -533,17 +566,16 @@ function takeBonus(state: RunState, index: number, limit: number, at?: Attachmen
       ship: stage.ship,
       shop: stage.shop,
       freeUpgrades: bonus.kind === "upgrade" ? bonus.count ?? 1 : 0,
-      freeCells: bonus.kind === "gridExtension" ? bonus.cells : 0,
+      freeCells: bonus.kind === "gridExtension" && !bonus.refit ? bonus.cells : 0,
       bought: {},
     },
   };
   switch (bonus.kind) {
     case "module":
-      if (bonus.edge) {
-        if (!at) throw new Rejected("Confirm the position first");
-        return withShip(docked, attachReward(stage.ship, bonus.module, at));
-      }
+      if (bonus.edge) return withShip(docked, attachReward(stage.ship, bonus.module));
       return withShip(docked, claimModule(stage.ship, bonus.module, limit, upgrade).ship);
+    case "perk":
+      return withShip(docked, attachPerk(stage.ship, bonus.perk));
     case "item":
       return sold(withShip(docked, claimItem(stage.ship, bonus.item, state)));
     case "upgrade":
@@ -555,8 +587,17 @@ function takeBonus(state: RunState, index: number, limit: number, at?: Attachmen
         ...stage.ship,
         buffs: [...stage.ship.buffs, { kind: "maxHull", amount: bonus.amount }],
       });
+    case "glassGunner": {
+      const gun = stage.ship.installed.find(m => m.module.type === "weapon");
+      if (!gun) throw new Rejected("There is no gun to overcharge");
+      return withShip(docked, {
+        ...stage.ship,
+        installed: stage.ship.installed.map(m => m.uid === gun.uid ? { ...m, doubled: true } : m),
+        buffs: [...stage.ship.buffs, { kind: "maxHull", amount: -Math.floor(maxHull(stage.ship) / 3) }],
+      });
+    }
     case "gridExtension":
-      return docked;
+      return bonus.refit ? withShip(docked, attachPods(stage.ship, bonus.cells)) : docked;
     case "goods":
       return { ...docked, goods: changeGoods(docked, bonus.good, bonus.units) };
     case "fuel": {
@@ -626,9 +667,28 @@ export function upgradeTargets(ship: Ship, module: Module, limit = Infinity): Ow
     .sort((a, b) => a.uid - b.uid);
 }
 
+export const cannotImprove = "You have one, and it can't be upgraded";
+
+/** A copy of an owned module is only worth anything while it would upgrade one (T221). */
+export function offerable(ship: Ship, module: Module, limit = Infinity): boolean {
+  return ![...ship.installed, ...ship.stowed].some((owned) => owned.module.id === module.id)
+    || upgradeTargets(ship, module, limit).length > 0;
+}
+
+/**
+ * Swaps anything drawn that the ship can't use for something it can, or drops it when the pool has nothing left.
+ * The swap rolls its own generator from `seed`, so nothing else in the run rolls differently.
+ */
+export function usable(drawn: Module[], pool: readonly Module[], ship: Ship, limit: number, seed: number): Module[] {
+  const rng = new Rng(seed ^ 0x221);
+  const spare = pool.filter((module) => offerable(ship, module, limit) && !drawn.some(({ id }) => id === module.id));
+  return drawn.flatMap((module) => offerable(ship, module, limit) ? [module]
+    : spare.length ? spare.splice(rng.int(0, spare.length - 1), 1) : []);
+}
+
 /**
  * Takes a module aboard. A copy of one the ship owns upgrades it where it is, `pick` choosing
- * between several. With nothing left to upgrade, the copy is added and waits off the grid.
+ * between several. A copy that can't upgrade anything is refused.
  */
 export function claimModule(ship: Ship, module: Module, limit = Infinity, pick?: number): { ship: Ship; upgraded?: number } {
   const targets = upgradeTargets(ship, module, limit);
@@ -636,6 +696,7 @@ export function claimModule(ship: Ship, module: Module, limit = Infinity, pick?:
     throw new Rejected(`That isn't a ${module.name} you can upgrade`);
   }
   const uid = pick ?? targets[0]?.uid;
+  if (uid === undefined && !offerable(ship, module, limit)) throw new Rejected(cannotImprove);
   return uid === undefined ? { ship: addModule(ship, module) } : { ship: upgradeShip(ship, uid, limit), upgraded: uid };
 }
 
@@ -734,7 +795,7 @@ function trade(offer: GoodOffer, change: number) {
   return { total, next };
 }
 
-export function stockShop(config: PortConfig, rng: Rng): Shop {
+export function stockShop(config: PortConfig, rng: Rng, ship: Ship): Shop {
   const offer = <T extends { price: number }>(goods: T): Offer<T> => {
     const discounted = rng.next() < config.discount.chance;
     const price = discounted ? Math.floor(goods.price * (1 - config.discount.off)) : goods.price;
@@ -745,8 +806,8 @@ export function stockShop(config: PortConfig, rng: Rng): Shop {
   const supply = config.consumables?.length && roll.next() < 0.5 ? drawOne(config.consumables, roll) : undefined;
   return {
     ...(supply && { supply }),
-    modules: draw(config.modules, config.modulesOnOffer, rng).map(offer),
-    items: draw(config.items, config.itemsOnOffer, rng).map(offer),
+    modules: usable(draw(config.modules, config.modulesOnOffer, rng), config.modules, ship, config.maxUpgrades, rng.state).map(offer),
+    items: draw(config.items.filter(item => !item.rewardOnly), config.itemsOnOffer, rng).map(offer),
     goods: config.tradeGoods.map((good) => {
       const supply = supplies[rng.int(0, supplies.length - 1)]!;
       return marketOffer(good, supply);

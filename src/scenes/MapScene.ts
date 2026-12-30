@@ -27,8 +27,9 @@ export class MapScene extends Scene {
   private chart?: GameObjects.Container;
   private markers = new Map<string, GameObjects.Image>();
 
-  constructor() {
-    super("map");
+  /** `viewOnly` draws the route over another screen: nothing on it can be travelled to (T251). */
+  constructor(key = "map", private readonly viewOnly = false) {
+    super(key);
   }
 
   init(data: { run: RunState; selection?: number[]; page?: number }): void {
@@ -41,7 +42,12 @@ export class MapScene extends Scene {
 
   create(): void {
     this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
-    if (this.run.stage.name === "travel") {
+    if (this.viewOnly) {
+      // Hides the paused screen underneath.
+      this.add.rectangle(0, 0, viewport.width, viewport.height, colors.background).setOrigin(0).setInteractive();
+      this.draw();
+    }
+    else if (this.run.stage.name === "travel") {
       this.draw();
       if (tutorial.step === "equip" || tutorial.step === "leave") tutorial.step = "travel";
       if (tutorial.step === "travel") hint(this, 40, 464, "Choose the red Battle above Start ↗",
@@ -71,7 +77,7 @@ export class MapScene extends Scene {
     scope(this, 220, 106, 840, 528);
     if (stage.name === "victory") {
       this.addText(640, 275, "Victory  ·  Three acts complete", 34);
-      this.addText(640, 345, `${stage.ship.design.name} cleared the final gate.`, 21);
+      this.addText(640, 345, `${stage.ship.design.name} cleared the final gate. The gate has filed a complaint.`, 21);
       drawRunSummary(this, this.run, 403);
       addButton(this, { x: 525, y: 460, width: 230, height: 48 }, "New run", () => this.scene.start("shipSelect"), true, true);
       return;
@@ -80,7 +86,7 @@ export class MapScene extends Scene {
     const guard = stationGuard(this.actConfig(), stage.lane);
     this.addText(640, 140, `ACT ${this.run.act}    /    HYPERJUMP`, 15).setColor(colors.mutedText);
     this.addText(640, 185, laneNames[stage.lane], 34);
-    this.addText(640, 233, dealer ? "Choose two spare weapons. Keep one installed." :
+    this.addText(640, 233, dealer ? "The dealer wants two spare weapons. Keep one installed." :
       `Passage costs ${gatePrice} credits. You have ${this.run.credits}.`, 20);
     const guns = stationWeapons(stage.ship);
     const ids = this.selection;
@@ -166,7 +172,7 @@ export class MapScene extends Scene {
     let drag: { x: number; y: number; offset: number; moved: boolean; target?: string } | undefined;
     const inChart = (p: Input.Pointer) => p.worldY > 72 && p.worldY < 640;
     const target = (over: GameObjects.GameObject[]) =>
-      [...this.markers].find(([id, marker]) => over.includes(marker) && canTravel(this.run, id))?.[0];
+      this.viewOnly ? undefined : [...this.markers].find(([id, marker]) => over.includes(marker) && canTravel(this.run, id))?.[0];
     this.input.on("pointerdown", (p: Input.Pointer, over: GameObjects.GameObject[]) => {
       drag = inChart(p) ? { x: p.worldX, y: p.worldY, offset: chart.y, moved: false, target: target(over) } : undefined;
     });
@@ -234,7 +240,7 @@ export class MapScene extends Scene {
     const marker = this.add.image(x, y, markerTexture(this, icon)).setScale(2);
     this.markers.set(node.id, marker);
     marker.setAlpha(isCurrent || isOpen ? 1 : 0.78);
-    if (isOpen) {
+    if (isOpen && !this.viewOnly) {
       marker.setInteractive({ useHandCursor: true });
       marker.on("pointerover", () => marker.setScale(2.3));
       marker.on("pointerout", () => marker.setScale(2));
@@ -350,9 +356,10 @@ export class MapScene extends Scene {
   }
 
   private drawStatus(): void {
-    drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
+    if (this.viewOnly) this.addText(20, 34, `Route   ·   ${this.run.fuel} fuel`, 20).setOrigin(0, 0.5);
+    else drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
     const footerY = viewport.height - 44;
-    const outcome = this.outcome();
+    const outcome = this.viewOnly ? undefined : this.outcome();
     if (!outcome) {
       const current = currentNode(this.run).lane;
       const act = this.actConfig();
@@ -378,7 +385,7 @@ export class MapScene extends Scene {
   }
 
   private outcome(): string | undefined {
-    if (isOutOfFuel(this.run)) return "Out of fuel. The run is over.";
+    if (isOutOfFuel(this.run)) return "Out of fuel. The run is over. The view is excellent.";
     return undefined;
   }
 

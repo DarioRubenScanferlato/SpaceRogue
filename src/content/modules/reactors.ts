@@ -62,3 +62,8 @@ export const overdriveCore: Reactor = {
   type: "reactor", id: "overdrive-core", name: "Overdrive core", price: 28, shape: ["###", "#.."],
   energyPerSecond: 5, energyCap: 14, startingEnergy: 8, secondsPerFuel: 10, hullDamageSeconds: 15,
 };
+
+export const weldingPlant: Reactor = {
+  type: "reactor", id: "welding-plant", name: "Welding plant", price: 30, shape: ["##", "#."],
+  energyPerSecond: 3, energyCap: 10, startingEnergy: 2, secondsPerFuel: 8, perWeapon: 1,
+};

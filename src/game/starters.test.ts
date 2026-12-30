@@ -1,12 +1,25 @@
 import { expect, it } from "vitest";
 import { betaRun, defaultRun } from "../content/run";
 import { maxAllocation, powerUp } from "./battle";
-import { insideHull, pressureHull } from "./hull";
+import { insideBay, insideFrame, playerFrame } from "./frame";
+import { genesFromSeed, GENE_COUNTS, MID, starterGenes, starterHullLabels } from "./hull";
+import { stationModules } from "../content/modules/station";
+import { attachReward, podFit, stationFit } from "./refit";
 import { Rng } from "./rng";
 import { applyAction, createRun } from "./run";
 import { purchaseDestination } from "./port";
 import { canPlace, canRearrange, firstPlacement, buildShip, cargoOverflow, cellsOf, maxHull, extendGrid, extensionSpots, type Ship } from "./ship";
 import { generateStarter } from "./starters";
+
+/** True when every cell is on the plating between engine and cockpit, or out in a wing bay. */
+function onHull(ship: Ship, cells: readonly { x: number; y: number }[]) {
+  const deck = ship.design.deck!;
+  const frame = playerFrame(deck.seed);
+  return cells.every(c => {
+    const left = deck.x + c.x * deck.pitch, top = deck.y + c.y * deck.pitch;
+    return insideFrame(frame, left, top, deck.pitch) || (deck.bays && insideBay(deck, left, top));
+  });
+}
 
 function positions(ship: Ship) {
   const { x, y, pitch } = ship.design.deck!;
@@ -17,11 +30,32 @@ it("fits and powers every starter combination on each deck size", () => {
   const rng = new Rng(1234);
   const { reactors, weapons, cargoBays } = defaultRun.startingModules;
   for (const reactor of reactors) for (const weapon of weapons) for (const bay of cargoBays) {
-    for (const target of [14, 18, 24]) {
+    for (const [target, low, high] of [[14, 14, 16], [18, 17, 20], [24, 21, 24]] as const) {
       const ship = generateStarter(rng, [reactor, weapon, bay], target, []);
-      expect(cellsOf(ship.design.grid)).toHaveLength(target);
+      // A deck that follows the hull may land a cell either side of the drawn size, inside its band.
+      const cells = cellsOf(ship.design.grid).length;
+      expect(Math.abs(cells - target)).toBeLessThanOrEqual(1);
+      expect(cells).toBeGreaterThanOrEqual(low);
+      expect(cells).toBeLessThanOrEqual(high);
       const gun = powerUp(ship).weapons[0]!;
       expect(gun.allocation).toBe(maxAllocation(gun));
+    }
+  }
+});
+
+it("centres the deck on the axis and keeps each column in one piece", () => {
+  for (let seed = 0; seed < 100; seed++) {
+    const { stage } = createRun(betaRun, seed);
+    if (stage.name !== "pickShip") throw Error();
+    for (const ship of stage.offers) {
+      const { deck, grid } = ship.design;
+      expect(deck!.y + grid.length * deck!.pitch / 2).toBe(MID);
+      expect(grid).toEqual([...grid].reverse());
+      for (let x = 0; x < grid[0]!.length; x++) {
+        const column = grid.map(row => row[x]).join("");
+        // A weapon bay sits apart from the main deck by two empty rows.
+        expect(column.replace(/^#\.\.|\.\.#$/g, "")).toMatch(/^\.*#+\.*$/);
+      }
     }
   }
 });
@@ -40,8 +74,8 @@ it("trades hull for room and keeps expansions inside the body without moving equ
       expect(cells.length).toBeLessThanOrEqual([16, 20, 24][i]!);
       layouts.add(grid.join("/"));
       const spots = extensionSpots(ship);
-      const widths = pressureHull(deck!.seed).hullHW;
-      expect([...cells, ...spots].every(p => insideHull(deck!, p.x, p.y, widths))).toBe(true);
+      expect(deck).toBeDefined();
+      expect(onHull(ship, [...cells, ...spots])).toBe(true);
       expect(spots.length).toBeGreaterThanOrEqual(2);
       for (const spot of spots) {
         const expanded = extendGrid(ship, spot.x, spot.y);
@@ -120,7 +154,7 @@ it("gives each beta offer its own item, applied once to the ship that is picked"
 it("fits cannons on isolated wings without opening the gap to other modules", () => {
   const part = (id: string) => betaRun.port.modules.find(m => m.id === id)!;
   const gun = { ...part("needle-laser"), shape: ["##"] };
-  for (const [seed, width] of [[79, 3], [141, 2]] as const) {
+  for (const [seed, width] of [[21, 3], [47, 2]] as const) {
     const { stage } = createRun(betaRun, seed);
     if (stage.name !== "pickShip") throw Error();
     const ship = stage.offers[0]!;
@@ -135,7 +169,8 @@ it("fits cannons on isolated wings without opening the gap to other modules", ()
       expect(canPlace(ship, -1, gun, x, y === 0 ? 0 : y - 1, 1)).toBe(false);
       expect(extensionSpots(ship).every(p => Math.abs(p.y - y) > 1)).toBe(true);
     }
-    expect(cellsOf(grid).every(c => insideHull(deck!, c.x, c.y))).toBe(true);
+    expect(deck!.bays).toBe(true);
+    expect(onHull(ship, cellsOf(grid))).toBe(true);
     expect(firstPlacement(ship, gun)?.y).toBe(0);
     const spot = extensionSpots(ship)[0]!;
     expect(positions(extendGrid(ship, spot.x, spot.y))).toEqual(positions(ship));
@@ -143,10 +178,42 @@ it("fits cannons on isolated wings without opening the gap to other modules", ()
 });
 
 it("prefers an intact second bay when the first wing has only a single slot left", () => {
-  const { stage } = createRun(betaRun, 79);
+  const { stage } = createRun(betaRun, 21);
   if (stage.name !== "pickShip") throw Error();
   const ship = stage.offers[0]!;
   const installed = ship.installed.map(m => m.module.type === "weapon" ? { ...m, x: 1, y: 0 } : m);
   const beam = installed.find(m => m.module.type === "weapon")!.module;
   expect(firstPlacement({ ...ship, installed }, beam)).toMatchObject({ y: 9 });
 });
+
+it("adds four silhouettes to the starting hulls and leaves the generator's own alone (T266)", () => {
+  const added = starterHullLabels.slice(GENE_COUNTS.hull);
+  expect(added).toEqual(["Hammerhead", "Dumbbell", "Ziggurat", "Teardrop"]);
+  const found = new Map<string, number>();
+  for (let seed = 1; seed <= 300; seed++) {
+    const run = createRun(betaRun, seed);
+    if (run.stage.name !== "pickShip") throw Error();
+    for (const ship of run.stage.offers) {
+      const name = added.find(label => ship.design.description.startsWith(label));
+      if (!name) continue;
+      found.set(name, (found.get(name) ?? 0) + 1);
+      const deck = ship.design.deck!;
+      expect(starterHullLabels[starterGenes(deck.seed).hull]).toBe(name);
+      expect(onHull(ship, cellsOf(ship.design.grid))).toBe(true);
+      expect(onHull(ship, extensionSpots(ship))).toBe(true);
+      expect(extensionSpots(ship).length).toBeGreaterThanOrEqual(4);
+      expect({ name, seed: deck.seed, pods: !!podFit(ship, 2) }).toMatchObject({ pods: true });
+      for (const first of stationModules) for (const second of stationModules) {
+        expect({ name, seed: deck.seed, fit: !!stationFit(attachReward(ship, first), second) }).toMatchObject({ fit: true });
+      }
+    }
+  }
+  expect([...found.keys()].sort()).toEqual([...added].sort());
+  for (const count of found.values()) expect(count).toBeGreaterThan(10);
+  for (let seed = 0; seed < 500; seed++) {
+    const own = genesFromSeed(seed), starting = starterGenes(seed);
+    expect(own.hull).toBeLessThan(GENE_COUNTS.hull);
+    if (starting.hull < GENE_COUNTS.hull) expect(starting).toEqual(own);
+    else expect(starting).toEqual({ ...own, hull: starting.hull });
+  }
+}, 60_000);

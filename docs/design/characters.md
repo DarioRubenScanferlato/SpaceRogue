@@ -2,6 +2,15 @@
 
 An investigation. Nothing here is built, and no character is drawn or approved. Prices and terms were read on 2026-12-30.
 
+## The look: a monochrome terminal
+
+The owner: "it should look like a monochromatic terminal" (T224). A dialogue is one terminal screen in a single colour on black: a header with the channel and speaker, the portrait, typed text with a block cursor, and choices as numbered lines. The selected choice is inverted. Scanlines are in the background only, and text has no glow (T206). The rest of the game keeps its colours.
+
+![The terminal in amber](pictures/t224-terminal-amber.png)
+![The same in green](pictures/t224-terminal-green.png)
+
+A portrait is drawn in the same colour, as three or four brightness steps with dithering. That changes the comparison below a little. The palette no longer has to match, so a generated or commissioned portrait (C and D) can be converted to one colour and fit better than before. Helmets still suit code best, because one colour leaves a face even less to work with.
+
 ## What exists
 
 Events name people (Nell, the lifeboat pilot) in one line of text over a picture of their ship. There is no portrait, speaker name, text animation or voice. All art is drawn by code (D24). [art.md](art.md) already warns that scenes with people are where that method gets hard.
@@ -21,13 +30,12 @@ Events name people (Nell, the lifeboat pilot) in one line of text over a picture
 | --- | --- | --- |
 | Expressions | Visor readout, head tilt, lamp colour: calm, pleased, wary, alarmed | A drawing per expression. Listings charge extra for each |
 | Talking and idle | A waveform on the radio moves as text types. A visor blink and a slow bob at idle | Mouth frames and blink frames per character. PixelLab offers mouth positions for a portrait |
+| Colour | One phosphor colour in dithered steps | The same, converted after drawing |
 | Text | Typed at about 45 characters a second. A click or Space shows it all. Choices work from the start | Same |
 | Sound | Short synthesized blips, a pitch and tone per character. No files or licence | Same |
 | Layout | Portrait left of the speech box, choices below | Same |
 
-![Layout sketch with an empty portrait box](pictures/t224-layout.png)
-
-The sketch holds three choices. The one event shape with four choices needs a smaller event picture.
+The portrait is large, 96 px art shown at 4×, and the choices are tall rows in large type (T224). The sketches hold three choices. A fourth fits under them without shrinking the portrait.
 
 ## Recommendation
 
@@ -38,5 +46,5 @@ Its limit: characters are told apart by silhouette, colour, kit and voice, not b
 ## Build tasks, if approved
 
 1. Text proposals for two characters (name, job, voice, look) for your approval. Nothing is drawn before that.
-2. The speech panel: speaker name, typed text, skip, voice blips, with an empty portrait box. Sound settings belong with T227's Options.
+2. The terminal screen: header, typed text, skip, voice blips, with an empty portrait box. Sound settings belong with T227's Options.
 3. The portrait kit and the approved characters, shown for review before any event uses them.

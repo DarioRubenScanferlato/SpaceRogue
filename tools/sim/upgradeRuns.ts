@@ -1,3 +1,4 @@
+import { fightOut } from "./release";
 import { betaRun } from "../../src/content/run";
 import { allocationLimit, enemyShotSeconds, maxAllocation, stepSeconds, type BattleState } from "../../src/game/battle";
 import { lanes } from "../../src/game/map";
@@ -31,7 +32,11 @@ export function manualFight(state: RunState, config: RunConfig): RunState {
       const most = Math.min(maxAllocation(part), allocationLimit(battle, reactor, part));
       if (most > 0) give(uid, Math.floor(most * 2) / 2);
     }
-    state = advanceBattle(state, every).state;
+    // A Plasma gun needs the pilot to release it.
+    const stage = state.stage;
+    state = stage.name === "battle" && stage.battle.weapons.some(gun => gun.release)
+      ? { ...state, stage: { ...stage, battle: fightOut(stage.battle, stage.battle.step + every) } }
+      : advanceBattle(state, every).state;
   }
   return state;
 }

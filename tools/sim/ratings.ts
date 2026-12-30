@@ -1,5 +1,6 @@
 import { betaRun } from "../../src/content/run";
-import { createBattle, stepBattle, stepSeconds } from "../../src/game/battle";
+import { createBattle, stepSeconds } from "../../src/game/battle";
+import { fightOut } from "./release";
 import { generateEnemy } from "../../src/game/variants";
 import { lanes } from "../../src/game/map";
 import { campaign } from "./campaign";
@@ -17,7 +18,7 @@ export function ratingReport(count = 30) {
         for (const row of pools[(run.act ?? 1) - 1]!) {
           const enemy = generateEnemy(row.base, run.rngState);
           let fight = createBattle(ship, enemy, run.rngState, run, betaRun.spreadWeaponPower);
-          while (!fight.outcome && fight.step < 600 / stepSeconds) fight = stepBattle(fight).state;
+          fight = fightOut(fight, 600 / stepSeconds);
           row.fights++;
           if (fight.outcome === "lost") row.losses++;
           if (!fight.outcome || fight.outcome === "draw") row.unfinished++;

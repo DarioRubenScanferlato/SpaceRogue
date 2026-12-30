@@ -86,6 +86,10 @@ export const GENE_LABELS: Record<GeneKey, string[]> = {
   ],
 };
 
+/** Every silhouette a starter can have. The first of them are the generator's own, which enemies
+ * and the studies share; the rest were added for starting ships (T266). */
+export const starterHullLabels = [...GENE_LABELS.hull, "Hammerhead", "Dumbbell", "Ziggurat", "Teardrop"];
+
 export const GENE_COUNTS: Record<GeneKey, number> = {
   hull: GENE_LABELS.hull.length,
   wing: GENE_LABELS.wing.length,
@@ -151,6 +155,15 @@ const HULL_PROFILES: [number, number][][] = [
     [0.94, 1],
     [1, 0.95],
   ],
+  // T266. Starting hulls only, in the order of starterHullLabels.
+  // Hammerhead: a slim body under a broad, square head.
+  [[0, 0.7], [0.6, 0.7], [0.66, 1.4], [0.9, 1.4], [1, 0.85]],
+  // Dumbbell: two heavy ends and a waist.
+  [[0, 1.3], [0.24, 1.3], [0.36, 0.55], [0.56, 0.55], [0.68, 1.25], [0.86, 1.25], [1, 0.4]],
+  // Ziggurat: three square steps down to the bow.
+  [[0, 1.4], [0.32, 1.4], [0.34, 1.05], [0.62, 1.05], [0.64, 0.7], [0.9, 0.7], [0.92, 0.3], [1, 0.3]],
+  // Teardrop: a thin tail and a round, heavy bow.
+  [[0, 0.2], [0.2, 0.35], [0.5, 0.8], [0.7, 1.35], [0.86, 1.3], [1, 0.55]],
 ];
 
 function profileAt(pts: [number, number][], t: number): number {
@@ -164,6 +177,14 @@ function profileAt(pts: [number, number][], t: number): number {
     }
   }
   return pts[pts.length - 1]![1];
+}
+
+/** A starter's genes: the seed's, except that some hulls take one of the added silhouettes. The
+ * choice has its own draw, so a seed that keeps a generator hull keeps the same ship. */
+export function starterGenes(seedNum: number): Genes {
+  const genes = genesFromSeed(seedNum);
+  const hull = new HullRng((seedNum ^ hashString("starter hull")) >>> 0).int(0, starterHullLabels.length - 1);
+  return hull < GENE_COUNTS.hull ? genes : { ...genes, hull };
 }
 
 export function genesFromSeed(seedNum: number): Genes {
@@ -250,24 +271,6 @@ export interface Deck {
   x: number;
   y: number;
   pitch: number;
-}
-
-export function insideKeel(deck: Deck, x: number, y: number, widths = pressureHull(deck.seed).hullHW): boolean {
-  const left = deck.x + x * deck.pitch;
-  const top = deck.y + y * deck.pitch;
-  const radius = Math.max(MID - top, top + deck.pitch - MID);
-  for (let i = left; i < left + deck.pitch; i++) {
-    if ((widths[i] ?? 0) < radius) return false;
-  }
-  return true;
-}
-
-
-export function insideHull(deck: Deck, x: number, y: number, widths?: number[]): boolean {
-  if (insideKeel(deck, x, y, widths)) return true;
-  const { bay } = pressureHull(deck.seed);
-  const top = deck.y + y * deck.pitch;
-  const left = deck.x + x * deck.pitch;
-  return !!bay && deck.pitch === 4 && (top === 4 || top === 40)
-    && left >= bay.centre - 2 * bay.cells && left + 4 <= bay.centre + 2 * bay.cells;
+  /** True when the first and last rows of the grid are weapon bays out on the wings. */
+  bays?: boolean;
 }
