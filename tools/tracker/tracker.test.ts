@@ -380,7 +380,7 @@ describe("safety from branches", () => {
     root = await mkdtemp(join(tmpdir(), "tracker-git-"));
     await mkdir(join(root, "docs"));
     await writeFile(join(root, "docs/a.md"), "committed\n");
-    git("init", "-q", "-b", "main");
+    git("init", "-q", "-b", "development");
     git("add", ".");
     git("commit", "-qm", "start");
   });
@@ -388,9 +388,9 @@ describe("safety from branches", () => {
 
   const version = async () => (await listFiles(root))[0]!.version;
 
-  it("saves on main only", async () => {
+  it("saves on development only, so nothing lands on the published branch", async () => {
     expect(await lockReason(root)).toBeUndefined();
-    git("switch", "-qc", "feature");
+    git("switch", "-qc", "main");
     expect(await saveFile(root, "docs/a.md", "mine\n", await version())).toMatchObject({ ok: false, status: 423 });
     expect(await readFile(join(root, "docs/a.md"), "utf8")).toBe("committed\n");
   });
@@ -401,7 +401,7 @@ describe("safety from branches", () => {
     git("checkout", "--", ".");
     expect(git("show", `${historyRef}:docs/a.md`)).toBe("saved on the page\n");
     expect(git("show", `${historyRef}~1:docs/a.md`)).toBe("typed by hand\n");
-    expect(git("log", "--oneline", "main").trim().split("\n")).toHaveLength(1);
+    expect(git("log", "--oneline", "development").trim().split("\n")).toHaveLength(1);
     expect(git("status", "--porcelain")).toBe("");
   });
 });

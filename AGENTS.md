@@ -18,7 +18,13 @@ Two named refits per upgradeable module preserve the footprint and change role-s
 
 `docs/tracker/` holds the versions, epics and tasks, one markdown file each. The task file is the current spec, and the owner edits it. [docs/tracker/README.md](docs/tracker/README.md) has the format.
 
-**Branches.** The owner edits the docs in this folder, on `main`, through the progress page. Never switch its branch, and never run `git checkout`, `restore`, `reset`, `stash` or `clean` in it. Do work that needs a branch in a separate worktree (`git worktree add`), and still read and update task files in the owner's folder, which `git worktree list` shows first. A cloud agent has only its own checkout: it puts its status and Progress log lines in its pull request and changes no spec.
+**Branches (T287).** All development happens on `development`. `main` is what gets published, and only the owner decides when it changes.
+
+- Commit and push to `development`. Never commit, merge or push to `main` unless the owner asks for that merge in the current conversation, typically after playtesting. A request to "commit and push" means `development`. One request covers one merge.
+- When asked to merge: run `npm test` and `npm run build`, merge `development` into `main` in a separate worktree, push `main`, and say that this publishes the game.
+- The owner edits the docs in this folder, on `development`, through the progress page. Never switch its branch, and never run `git checkout`, `restore`, `reset`, `stash` or `clean` in it. If it is not on `development`, say so before changing anything.
+- Do work that needs its own branch in a separate worktree (`git worktree add`), started from `development` and merged back into it. Still read and update task files in the owner's folder, which `git worktree list` shows first.
+- A cloud agent has only its own checkout: it starts from `origin/development`, opens its pull request against `development`, puts its status and Progress log lines there and changes no spec.
 
 If an edit of the owner's seems lost, every saved version is in `git log -p refs/tracker/history -- <path>`.
 
@@ -38,7 +44,7 @@ If an edit of the owner's seems lost, every saved version is in `git log -p refs
 
 1. Check every line of Done when, and run `npm test` and `npm run typecheck`.
 2. Set the status:
-   - `done`: every line of Done when holds and the code is on `main`.
+   - `done`: every line of Done when holds and the code is on `development`. It need not be on `main`.
    - `in_review`: the work is finished but the owner still has to play or accept it.
    - `blocked`: you can't go on. Say what you need under `## Needs from you`.
 3. Add to the Progress log: what changed, what you ran and its result, and what you didn't check.
@@ -129,6 +135,10 @@ Rules that keep the game testable:
 - Run state is plain serializable data, so it can be saved and used in tests.
 - Reject an action the player can't afford. Never clamp a negative resource back to zero.
 
+## Drawing art
+
+Before drawing or changing any graphics, read [docs/design/art-style.md](docs/design/art-style.md). It is a draft the owner has not yet accepted (T286): follow it, and prefer the owner's newer instructions.
+
 ## Docs
 
 - `docs/design/`: how parts of the game work and why, with open questions. Read the file for the part you are changing.
@@ -147,7 +157,7 @@ Needs Node 22.12 or later.
 - Type check: `npm run typecheck`. It checks `src/game/` and `src/content/` a second time without DOM types, so browser APIs fail there.
 - Build: `npm run build`. It runs the type check first and writes to `dist/`.
 - Serve the build: `npm run preview`
-- Publish: a push to `main` tests, builds and deploys the game to GitHub Pages (`.github/workflows/pages.yml`)
+- Publish: a push to `main` tests, builds and deploys the game to GitHub Pages (`.github/workflows/pages.yml`). Only on the owner's request ([Branches](#tracking-progress))
 - Progress page: `npm run tracker`. [Content approvals](http://localhost:5180/#/approvals) lists pending entries across catalogues (T261). [In game](http://localhost:5180/#/ingame) rates everything the game holds, to find what to replace (T271).
 - Get your session tag with `npm run --silent cost -- --session`. `npm run cost` fills in `docs/tracker/costs.md` from Claude Code and Codex logs on this machine
 - Simulate three beta acts and rank ship mods: `npm run --silent sim -- --campaign` ranks mods and `npm run --silent sim -- --recovery` compares the four recovery scenarios in [the campaign study](docs/design/recovery-study.md).

@@ -6,7 +6,7 @@ Run `npm run tracker` and open the address it prints. **My queue** shows each qu
 
 ## Your edits and branches
 
-The page saves only while the folder is on `main`, so an edit can't land on another branch. Every save is also kept in a private git ref that no branch, checkout or reset touches. It isn't pushed.
+The page saves only while the folder is on `development`, where all work happens, so an edit can't land on `main` or another branch (T287). Every save is also kept in a private git ref that no branch, checkout or reset touches. It isn't pushed.
 
 ```bash
 git log -p refs/tracker/history -- docs/tracker/tasks/T42-rest-stops.md   # what changed

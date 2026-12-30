@@ -1,6 +1,6 @@
 /**
  * Keeps the owner's edits safe from branches. The page only writes while the folder is on
- * main, and every version of the docs is also kept in a private ref that no branch touches.
+ * development (T287), and every version of the docs is also kept in a private ref that no branch touches.
  */
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-export const mainBranch = "main";
+export const workBranch = "development";
 export const historyRef = "refs/tracker/history";
 
 const run = promisify(execFile);
@@ -43,8 +43,8 @@ export async function lockReason(root: string): Promise<string | undefined> {
   } catch {
     branch = "no branch (detached HEAD)";
   }
-  if (branch === mainBranch) return undefined;
-  return `Editing is off: this folder is on ${branch}, not ${mainBranch}. Switch it back to ${mainBranch} so your changes don't end up on another branch.`;
+  if (branch === workBranch) return undefined;
+  return `Editing is off: this folder is on ${branch}, not ${workBranch}. Switch it back to ${workBranch} so your changes don't end up on another branch.`;
 }
 
 let queue: Promise<unknown> = Promise.resolve();
