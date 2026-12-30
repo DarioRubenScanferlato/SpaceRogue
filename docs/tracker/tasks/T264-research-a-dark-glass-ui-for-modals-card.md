@@ -3,7 +3,7 @@ id: T264
 title: Research a dark glass UI for modals, cards and bars
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---
