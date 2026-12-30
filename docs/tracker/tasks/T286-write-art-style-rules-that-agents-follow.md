@@ -10,48 +10,29 @@ version: beta
 
 ## Review brief
 
-Revised for your note. Two things to judge: the rules in [art-style.md](../../design/art-style.md), and these examples.
+**Should these rules guide future artwork?** I recommend accepting the [revised guide](../../design/art-style.md). It points artists to the generated ships, their alloys and the space port. I removed the list of scenery helpers and the examples you disliked from the guide.
 
-- **More roof.** Buildings, tanks and domes now show their roofs at the station's angle, with parapets and roof plant.
-- **A stocked station.** Below the station: fuel pumps, ammo boxes, trade containers, ship parts, drones and a ship filling up.
-- **Softer colour.** Less saturation and contrast, and darker shades for edges instead of black.
+- Keep ships top-down and give buildings the same roof and wall angle as the port.
+- Use one parked ship to size the berth, then check doors, freight, people and buildings against each other.
+- Follow the shape of the site. Angle a loading ramp or crane where it connects two areas. Give goods supports and contact shadows.
+- Build a short sign into the structure. The scene should still make sense with the letters covered.
+- Keep the current module pixel scale for now. Apply the same lighting to icons at their clearest angle.
 
-**1. Objects to build scenery from.** 1 control tower, 2 fuel tanks, 3 relay with dish, 4 habitat dome, 5 greenhouse, 6 tower block, 7 noodle bar, 8 freight stack, 9 gantry crane, 10 snack kiosk.
+![The reference port and its scale beside two ships](../../design/pictures/t179-glass-ring3.png)
 
-![Ten scenery objects](../../design/pictures/t286-objects.png)
+**Accepting sets the art direction.** No new game art ships with this guide. The city, banners and station mart are excluded. The two event studies below are references for T291. Each shows the earlier picture on the left and the study on the right. They still need a check in the event screen.
 
-**2. The station** (as now, then with a control tower, a dish and a mart quay in its own metal).
+### Toll gate
 
-![Station before and after](../../design/pictures/t286-station.png)
+Leave a clear way around it. T291 pairs the picture with “A toll gate floats in your path. Going around it seems impossible.”
 
-**3. A new city scenery.**
+![Toll gate with room to fly around](../../design/pictures/t286-toll-gate.png)
 
-![City scenery](../../design/pictures/t286-city.png)
+### Auction pod
 
-**4. Toll gate** (as now, then redrawn: gate posts, barrier and sign, and the captain still inflating the booth).
+Two lots under lamps, a platform and a crowd give the sale a place and a scale.
 
-![Toll gate before and after](../../design/pictures/t286-toll-gate.png)
-
-**5. Auction pod** (as now, then redrawn: a stage, two sealed lots under lamps, one rattling, an auctioneer and bidders).
-
-![Auction pod before and after](../../design/pictures/t286-auction.png)
-
-**In the game.** None of these examples. The Star Stop uses the same helpers, so its yard changed a little with them: clearer decks and pumps with hoses (see T282).
-
-**Trade-off.** The new pieces are built from a few shapes, so they are simpler than the generated station. The match is closest where they stand beside it, as in picture 2.
-
-**Not checked.** The examples have not been seen inside the game's screens, only over the game's sky in rendered sheets.
-
-**Questions.**
-
-1. Which examples should become tasks? Suggested: the two event pictures first, then the other event pictures to the same scene rule, then the station additions on the port screen. Hold the city until a screen needs it.
-2. Is the scene rule in art-style.md (a place, built things, one story detail, a figure for scale) what was wrong with the event pictures? Suggested: accept it.
-3. Modules have 8 by 8 art pixels per cell, which limits detail. May they use 16 by 16, finer than the hull? Suggested: yes, after one sample on a real ship.
-4. Do item and HUD icons follow these rules? Suggested: colours and surfaces yes, camera no.
-
-**T273 risk.** It asks for faction ship art that follows the T272 studies. As written, it would put the flat style into the game.
-
-Accepting this task means the rules stand as written and the helpers are the way to draw scenery. It does not approve any example for the game.
+![The auctioneer and two sealed lots](../../design/pictures/t286-auction.png)
 
 ## Goal
 
@@ -75,7 +56,11 @@ An agent asked to draw something already knows the game's art style, without bei
 
 ## Owner note
 
-the perspective is off in some elements. For example, the city buildings  should be angled so we see more of the roof. The view angle should match the one of the station. You should expand the station to show all the stuff the mart would sell - a fuel pump, ammo boxes, containers for trade goods, ship parts, and so on. The colors are a tad too contrasty and saturated.
+Ok so, in the .md, we should avoid giving references to bad code, because we will delete it.
+The buildings from the city all look bad except maybe the top row. I feel like everything being placed at right angles, parallel to the screen makes it look like a kid drawing.
+The text banners look awful.
+The mart looks completely the wrong size with respect to the station, and the drawings are child-like
+The events look ok, add a task to update them. Also, in the toll event, it should say something like "A toll gate floats in your path. Going around it seems impossible" - it will be funny since you clearly can go around it based on the picture.
 
 ## Progress log
 
@@ -85,3 +70,5 @@ the perspective is off in some elements. For example, the city buildings  should
 - 2026-12-30, `development`. Added scenery helpers (`structures.ts`, `lettering.ts` shared with the shop front), a study that draws ten objects, a fuller station, a city and two event pictures redrawn, and Scenes and Scenery helpers sections to art-style.md. Nothing changed in the game. Checks: `npm test`, `npm run typecheck`, review card pictures loaded in My queue. Not checked: the examples inside game screens.
 - 2026-12-30, `development`. Claimed for the owner note: more roof at the station's angle, a stocked station example, softer colours.
 - 2026-12-30, `development`. 2026-12-30, `development`. Owner note: roofs at the station's angle (deeper blocks, tanks, domes, parapets and roof plant), a mart quay under the station example, softer colours, `yard.ts` and `soften` shared with the Star Stop, art-style.md updated, five pictures redrawn and the card rewritten. Checks: `npm test` (902), `npm run typecheck`, the shop in muted headless Chrome, card pictures in My queue. Not checked: the examples inside game screens.
+- 2026-12-30, `development`. Refine the guide around positive references, site layout, scale and integrated signs. Keep the two event studies for T291.
+- 2026-12-30, `development`. Limited references to the ship and station generators and their alloys. Added layout, sign placement and practical scale checks. T291 already covers the two event studies and the toll line. AGENTS.md points to the draft. Typecheck and 909 tests passed. No new graphics. Awaiting acceptance.
