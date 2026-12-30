@@ -47,7 +47,7 @@ Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. 
 
 ![Ship mods, trade goods and events](pictures/sprites-pictures.png)
 
-**Event pictures (T194).** Each illustrated event is its own scene in `src/scenes/art/eventArt.ts`, with no sky or frame. Props are drawn like the station, by `sculpt.ts`: extruded plates with lit edges, glazed walls and an outline. Suns, rocks and gas are lit and dithered. Ships and stations come from their generators.
+**Event pictures (T194).** Each illustrated event is its own scene in `src/scenes/art/eventArt.ts`, with no sky or frame. Props are drawn like the station, by `sculpt.ts`: extruded plates with lit edges, glazed walls and an outline. Suns, rocks and gas are lit and dithered. Ships and stations come from their generators. T291 uses the station’s platforms, people and freight to stage each joke. The gate leaves open sky above and below it. The two numbered auction lots sit under lamps, with only the second one shaking. Both sets live in `eventStages.ts`.
 
 **Backgrounds.** The port and the shops each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
 

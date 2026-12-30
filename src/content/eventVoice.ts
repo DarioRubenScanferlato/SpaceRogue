@@ -7,7 +7,7 @@ const situations: Record<string, string> = {
   "ion-squall": "The forecast says clear skies. The forecast antenna is now liquid.",
   "fuel-peddler": "Nell sells fuel by the bucket. She needs the bucket back. It’s her helmet.",
   "ore-rich-asteroid": "Someone has painted a dotted line around the asteroid and written TEAR HERE.",
-  "toll-gate": "A cutter demands a toll. The captain is still inflating the little booth.",
+  "toll-gate": "A toll gate floats in your path. Going around it seems impossible.",
   "glass-forge": "The kiln can patch your hull. Its last customer is visible through the floor.",
   "funeral-orbit": "The memorial lights are falling into the sun. A family asks you to tow them back up.",
   "cold-storage": "The depot has power for one door. Someone has scratched BOTH off the switch.",
