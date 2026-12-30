@@ -12,6 +12,8 @@ export interface Shot {
   missed: boolean;
   shielded: boolean;
   hull: boolean;
+  /** Where the shot meets the shield, when it has one in the way. */
+  shieldAt?: number;
 }
 
 /** A burst of specks flying out from a point. */
@@ -34,9 +36,10 @@ function sparks(scene: Scene, x: number, y: number, colour: number, count: numbe
 
 /** The curve of a shield lighting up where it takes a hit. */
 function ripple(scene: Scene, x: number, y: number, facing: 1 | -1) {
-  const arc = scene.add.graphics({ x: x + facing * 26, y }).setDepth(5);
+  // The front of the curve sits on `x`, where the shield was struck.
+  const arc = scene.add.graphics({ x: x + facing * 34, y }).setDepth(5);
   const middle = facing === 1 ? Math.PI : 0;
-  for (const [radius, width, colour] of [[34, 4, 0x2ce8f5], [28, 2, 0xffffff]] as const) {
+  for (const [radius, width, colour] of [[34, 4, 0x8fd6e4], [28, 2, 0xd6f4f8]] as const) {
     arc.lineStyle(width, colour).beginPath().arc(0, 0, radius, middle - 1.1, middle + 1.1).strokePath();
   }
   scene.tweens.add({ targets: arc, alpha: 0, scale: 1.3, duration: 340, onComplete: () => arc.destroy() });
@@ -45,7 +48,7 @@ function ripple(scene: Scene, x: number, y: number, facing: 1 | -1) {
 function arrive(scene: Scene, shot: Shot, look: ShotLook) {
   // Which way the struck ship faces: towards the side the shot came from.
   const facing = shot.from < shot.to ? 1 : -1;
-  if (shot.shielded) ripple(scene, shot.to, shot.y, facing);
+  if (shot.shielded) ripple(scene, shot.shieldAt ?? shot.to - facing * 8, shot.y, facing);
   if (shot.hull) sparks(scene, shot.to, shot.y, look.colour, 10, 34);
 }
 
@@ -54,7 +57,9 @@ export function fire(scene: Scene, look: ShotLook, shot: Shot) {
   const { from, to, y, duration, missed } = shot;
   const way = from < to ? 1 : -1;
   // A shot that misses goes on past, and high.
-  const end = missed ? { x: to + way * 120, y: y - 46 } : { x: to, y };
+  // One the shield takes whole stops there.
+  const stop = shot.shielded && !shot.hull ? shot.shieldAt ?? to : to;
+  const end = missed ? { x: to + way * 120, y: y - 46 } : { x: stop, y };
 
   if (look.kind === "beam") {
     const beam = scene.add.graphics().setDepth(4).setBlendMode(BlendModes.ADD);

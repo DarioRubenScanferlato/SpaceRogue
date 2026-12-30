@@ -26,7 +26,7 @@ The rule that combat resolves automatically, with the player only allocating ene
 
 **Edges.** With no fuel a reactor stops producing, and stored energy can still be spent. If neither side can hurt the other, the battle ends with no rewards. When both sides fire at once, the player's shot resolves first. The port warns when you leave without a weapon.
 
-**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](shield-study.md) for costs and measured results.
+**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](shield-study.md) for costs and measured results. A ship holding points shows a shell round its hull: thicker and brighter for each point, faint while stunned, and gone at zero. Shots a shield stops land on it (T289).
 
 The listed time is for one point at full power. Divide energy per point by actual power to get the time at lower power. A Deflector needs 3 energy over at least 3 seconds. At 0.5 energy/s it takes 6 seconds. Charging pauses without power, during Stun or at capacity. Idle-charge needs a full store and Fuel-fed spends one fuel for two points. Extra capacity from a Field spacer starts empty.
 

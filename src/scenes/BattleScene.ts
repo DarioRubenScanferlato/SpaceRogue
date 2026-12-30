@@ -48,6 +48,7 @@ import { lookOfEnemy } from "./art/fleet";
 import { playerNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
 import { paintDamage } from "./damage";
+import { ShieldView } from "./shieldView";
 import { describeSupply } from "./supplies";
 import { allyTexture, chartTexture, rewardTexture, itemTexture, moduleTexture } from "./art/textures";
 import { lookOf } from "./art/shots";
@@ -183,6 +184,7 @@ export class BattleScene extends Scene {
     this.aiming = undefined;
     this.droneIcons.clear();
     this.fleetImages = [];
+    this.shields = { enemies: [] };
     this.choosing = false;
     this.paused = true;
     this.speed = 1;
@@ -539,6 +541,8 @@ export class BattleScene extends Scene {
     const drawn = this.children.list.length;
     const damage = drawGrid(this, ship, x, y, own);
     this.showDamage = (lost) => paintDamage(damage, ship, x, y, own, lost);
+    // Behind the hull, and flying with it. The hull is the first thing the grid drew.
+    if (battle.shields.length) this.shields.player = this.shieldRound(this.children.list[drawn] as GameObjects.Image);
     this.flight = undefined;
     const deck = ship.design.deck!;
     const charge = this.add.graphics();
@@ -578,6 +582,13 @@ export class BattleScene extends Scene {
     const zoom = own / deck.pitch;
     const art = { x: x - deck.x * zoom, y: y - deck.y * zoom, zoom };
     this.flight = fly(this, moving, this.centres.player, art, playerNozzles(ship));
+  }
+
+  /** A shell for one ship, kept inside the flight area and drawn behind it. */
+  private shieldRound(ship: GameObjects.Image, scale = 1): ShieldView {
+    const view = new ShieldView(this, ship, { from: 112, to: 266 + this.extra }, scale);
+    this.children.moveBelow(view.image, ship);
+    return view;
   }
 
   /** Where the escort flies: just off the player's nose, below the line of fire. */
@@ -688,6 +699,8 @@ export class BattleScene extends Scene {
   }
 
   private fleetImages: GameObjects.Image[] = [];
+  /** The shell round each ship that has a shield, by where the ship is in the fight. */
+  private shields: { player?: ShieldView; enemies: (ShieldView | undefined)[] } = { enemies: [] };
 
   private fleetX(index: number): number {
     return enemy.x + (index + 0.5) * enemy.width / this.fleetImages.length;
@@ -705,6 +718,8 @@ export class BattleScene extends Scene {
       const x = enemy.x + (i + 0.5) * width;
       const zoom = ship.frame?.support ? 1 : 2;
       const image = drawEnemyShip(this, ship, x - GRID_W * zoom / 2, this.lane - GRID_H * zoom / 2, zoom);
+      // Slimmer in a group, so that neighbours' shells stay apart.
+      if (ship.shields) this.shields.enemies[i] = this.shieldRound(image, 0.6);
       this.label(`tag${i}`, x, this.lane - 60, 15).setOrigin(0.5).setBackgroundColor("#071923");
       const y = 328 + i * 101;
       for (const [left, top, w, h] of [[x - 81, this.lane - 70, 162, 119], [enemy.x, y, enemy.width, 95]] as const) {
@@ -734,6 +749,7 @@ export class BattleScene extends Scene {
       const image = this.fleetImages[i]!;
       if (!alive && image.visible) explode(this, this.fleetX(i), this.lane);
       image.setVisible(alive);
+      this.shields.enemies[i]?.set(alive ? ship.shieldPoints : 0, !!ship.shieldStatus?.stunLeft);
       const letter = "ABC"[i];
       const targeted = alive && battle.weapons.some(w => (w.enemyIndex ?? 0) === i && !w.targetDrone);
       const tint = targeted ? "#ffd76a" : alive ? colors.text : colors.mutedText;
@@ -785,7 +801,8 @@ export class BattleScene extends Scene {
     const middle = 189 + this.extra / 2;
     const top = middle - height / 2;
     this.guns.enemy = enemy.x + enemy.width - width;
-    drawEnemyShip(this, battle.enemy, this.guns.enemy, top, zoom);
+    const image = drawEnemyShip(this, battle.enemy, this.guns.enemy, top, zoom);
+    if (battle.enemy.shields) this.shields.enemies[0] = this.shieldRound(image);
     this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: middle };
     if (weapons.some(w => w.launch)) {
       weapons.forEach((gun, index) => {
@@ -860,6 +877,9 @@ export class BattleScene extends Scene {
       bars.fillStyle(color).fillRect(x, y, width * Math.max(0, Math.min(1, part)), height);
     };
 
+    // Stunned only when nothing still holding points can stop a shot.
+    const holding = battle.shields.filter(shield => shield.points > 0);
+    this.shields.player?.set(shieldPoints(battle), holding.length > 0 && holding.every(shield => shield.stunLeft));
     bar(player.x, 88, player.width, 18, battle.hull / battle.maxHull, colors.hull);
     const shieldMax = maxShield(battle);
     const points = shieldPoints(battle);
@@ -877,6 +897,7 @@ export class BattleScene extends Scene {
     if (battle.escorts) {
       this.updateFleet(battle, effects);
     } else {
+      this.shields.enemies[0]?.set(battle.enemy.shieldPoints, !!battle.enemy.shieldStatus?.stunLeft);
       this.write("enemyHeat", effects(battle.enemy));
       bar(enemy.x, 88, enemy.width, 18, battle.enemy.hull / battle.enemy.maxHull, 0xff6a4e);
       // What it does changes below half hull, so it is written again as the fight goes.
@@ -1115,7 +1136,11 @@ export class BattleScene extends Scene {
     // Shots in quick succession don't hide each other.
     const y = (atAlly || byAlly ? this.allyAt.y : this.lane) + ((this.shots++ % 3) - 1) * 16;
     const sway = atAlly || byAlly ? { x: 0, y: 0 } : this.flight?.offset ?? { x: 0, y: 0 };
+    // What a shield stops lands on its shell, which stays as it was until the shot gets there.
+    const shield = absorbed > 0 && !byAlly && !atAlly ? (mine ? this.shields.enemies[index] : this.shields.player) : undefined;
+    shield?.hold(duration);
     fire(this, look, {
+      shieldAt: shield && shield.edge(y, mine ? "left" : "right") + (mine ? 0 : sway.x),
       from: from + (mine ? sway.x : 0),
       to: to + (mine ? 0 : sway.x),
       y: y + sway.y,
