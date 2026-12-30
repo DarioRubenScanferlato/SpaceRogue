@@ -9,9 +9,11 @@ These files hold the game's content: what is in the game and what is proposed.
 | [upgrades.md](upgrades.md) | Names and stats at both ranks of every upgradeable stock module | `npm run docs` |
 | [modules/](modules/README.md) | Proposed modules, one file per module type | Hand |
 | [Ship mods](items.md) | Proposed ship mods and consumables | Hand |
+| [Bonuses](bonuses.md) | Proposed post-fight choices (T246) | Hand |
 | [trade-goods.md](trade-goods.md) | Trade goods in the game and their reviews | Hand |
 | [events.md](events.md) | Proposed random events | Hand |
 | [events-in-game.md](events-in-game.md) | Events in the game | `npm run docs` |
+| [bosses.md](bosses.md) | Later station boss proposals (D55, T81) | Hand |
 | [enemies.md](enemies.md) | Live enemy templates and reviews | Hand |
 | [enemies-in-game.md](enemies-in-game.md) | Enemies in the game | `npm run docs` |
 
@@ -47,3 +49,5 @@ Each proposal is a level-3 heading with the entry's name, then its fields, then 
 - **Owner comment** is for the owner's review. Leave `_none yet_` until the owner writes there.
 
 A proposal can rely on a mechanic the game doesn't have yet, such as shields or burn damage. Each catalogue defines the mechanics its proposals assume, so the owner can accept or reject them.
+
+T209 terminology. Weapons have rarities. Use “non-starter” for a weapon outside the starting pool. “Later” is not a weapon tier.

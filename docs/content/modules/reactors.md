@@ -214,3 +214,49 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Produces 3 energy/s plus 1 per weapon it touches. Stores 10, starts with 2 and runs 8 s per fuel.
 
 > **Owner comment:** _none yet_
+
+## Review batch 09
+
+### Crank starter
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 22 credits
+- Trade-off: Buy a fast opening with fuel that could pay for another jump.
+- Type: Reactor
+- Tier: Later
+- Shape: `## / ##` (4 cells)
+- Stats: Generate 3 energy per second with capacity 12. Start full. Burn 1 fuel per 8 seconds of generation.
+
+> **Owner comment:** _none yet_
+
+### Heat sink core
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 32 credits
+- Trade-off: Survive the opening on limited power to run heavy equipment later.
+- Type: Reactor
+- Tier: Later
+- Shape: `## / ##` (4 cells)
+- Stats: Generate 3 energy per second, rising to 5 after 10 seconds of combat. Capacity 12, starting charge 0. Burn 1 fuel per 12 seconds of generation.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Coward’s core
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Rare
+- Cost: 34 credits
+- Trade-off: Lots of power when hurt and little when healthy.
+- Type: Reactor
+- Starter: No
+- Shape: `##` (2 cells)
+- Stats: 1 energy a second, or 3 while your hull is below half.
+
+> **Owner comment:** _none yet_

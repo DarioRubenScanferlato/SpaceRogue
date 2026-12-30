@@ -2,6 +2,7 @@ import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { RunState } from "./run";
 import {
+  attachReward, type Attachment,
   ammoSize,
   droneUnitSize,
   canPlace,
@@ -31,6 +32,7 @@ import {
 } from "./ship";
 
 export interface PortConfig {
+  stationModules: readonly Module[];
   consumables?: readonly Consumable[];
   modules: readonly Module[];
   items: readonly Item[];
@@ -84,7 +86,7 @@ export interface Shop {
 }
 
 export type Bonus =
-  | { kind: "module"; module: Module }
+  | { kind: "module"; module: Module; edge?: boolean }
   | { kind: "item"; item: Item }
   | { kind: "upgrade"; count?: number }
   | { kind: "credits"; amount: number }
@@ -128,10 +130,10 @@ export type PortStage =
     };
 
 export type PortAction =
-  | { type: "takeBonus"; index: number }
+  | { type: "takeBonus"; index: number; at?: Attachment; upgrade?: number }
   | { type: "skipActReward" }
   | { type: "buyRepair"; amount: number }
-  | { type: "buyModule"; index: number }
+  | { type: "buyModule"; index: number; upgrade?: number }
   | { type: "buyConsumable"; id: Consumable["id"] }
   | { type: "sellItem"; uid: number }
   | { type: "buyItem"; index: number }
@@ -154,7 +156,7 @@ export type PortAction =
   /** Adds a free cell from the grid extension bonus. */
   | { type: "extendGrid"; x: number; y: number }
   /** Turns Scrap into the blueprint's module. */
-  | { type: "build"; uid: number }
+  | { type: "build"; uid: number; upgrade?: number }
   | { type: "undock" };
 
 export function sellPrice(goods: Module | Item): number {
@@ -169,17 +171,11 @@ export function salePrice(ship: Ship, pays: number): number {
 /** An enemy a bounty can name. */
 type Target = { id: string; name: string };
 
-/** Draw three distinct rewards that remain usable without spare cargo space. */
+/** Every route into a new act offers the same three permanent extensions. */
 export function dockAfterBoss(config: PortConfig, ship: Ship, rng: Rng, repaired: number): PortStage {
-  const rewards: Bonus[] = [
-    { kind: "credits", amount: config.bonus.credits * 2 },
-    { kind: "maxHull", amount: config.bonus.maxHull * 2 },
-    { kind: "gridExtension", cells: config.bonus.cells * 2 },
-    { kind: "upgrade", count: 2 },
-  ];
   return {
     name: "bonus", ship: { ...ship, hull: ship.hull + repaired }, repaired, shop: stockShop(config, rng),
-    bonuses: draw(rewards, config.bonus.choices, rng),
+    bonuses: config.stationModules.map(module => ({ kind: "module", module, edge: true })),
   };
 }
 
@@ -278,7 +274,7 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     if (stage.name !== "bonus" || (state.act ?? 1) === 1) throw new Rejected("No act reward to skip");
     return deliverCrates({ ...state, stage: { name: "port", shop: stage.shop, ship: stage.ship, freeCells: 0, freeUpgrades: 0, bought: {} } });
   }
-  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index));
+  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index, config.maxUpgrades, action.at, action.upgrade));
   // Cargo and items can be thrown away on the way too (D48).
   const dropping = action.type === "dump" || action.type === "dumpItem" || action.type === "abandonModule";
   if (stage.name === "bonus" && !dropping) throw new Rejected("Take your free bonus first");
@@ -325,6 +321,10 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     case "buyModule": {
       const offer = openOffer(shop.modules, action.index);
       const paid = pay(state, offer.price);
+      if (action.upgrade !== undefined || upgradeTargets(ship, offer.goods, config.maxUpgrades).length) {
+        const after = claimModule(ship, offer.goods, config.maxUpgrades, action.upgrade).ship;
+        return withShip(paid, after, { shop: markBought(shop, "modules", action.index) });
+      }
       const destination = purchaseDestination(ship, state, offer.goods);
       if (destination.kind === "blocked") throw new Rejected(destination.reason);
       const bought = addModule(ship, offer.goods);
@@ -366,7 +366,7 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
       if (held < cost) throw new Rejected(`It takes ${cost} ${scrap.name}, and you have ${held}`);
       const used = { ...state, goods: changeGoods(state, scrap, -cost) };
       const blueprints = ship.blueprints.filter((candidate) => candidate !== blueprint);
-      return withShip(used, addModule({ ...ship, blueprints }, blueprint.module));
+      return withShip(used, claimModule({ ...ship, blueprints }, blueprint.module, config.maxUpgrades, action.upgrade).ship);
     }
     case "upgradeModule": {
       const refitted = upgradeShip(ship, action.uid, config.maxUpgrades);
@@ -521,7 +521,7 @@ function sold(state: RunState): RunState {
   return state;
 }
 
-function takeBonus(state: RunState, index: number): RunState {
+function takeBonus(state: RunState, index: number, limit: number, at?: Attachment, upgrade?: number): RunState {
   const { stage } = state;
   if (stage.name !== "bonus") throw new Rejected("There is no bonus to take");
   const bonus = stage.bonuses[index];
@@ -539,7 +539,11 @@ function takeBonus(state: RunState, index: number): RunState {
   };
   switch (bonus.kind) {
     case "module":
-      return withShip(docked, addModule(stage.ship, bonus.module));
+      if (bonus.edge) {
+        if (!at) throw new Rejected("Confirm the position first");
+        return withShip(docked, attachReward(stage.ship, bonus.module, at));
+      }
+      return withShip(docked, claimModule(stage.ship, bonus.module, limit, upgrade).ship);
     case "item":
       return sold(withShip(docked, claimItem(stage.ship, bonus.item, state)));
     case "upgrade":
@@ -613,6 +617,26 @@ function keepAReactor(ship: Ship, leaving: OwnedModule): void {
   if (leaving.module.type === "reactor" && !another) {
     throw new Rejected("Get another reactor before you give this one up");
   }
+}
+
+/** Owned copies that another copy of `module` would upgrade, instead of being added. */
+export function upgradeTargets(ship: Ship, module: Module, limit = Infinity): OwnedModule[] {
+  return [...ship.installed, ...ship.stowed]
+    .filter((owned) => owned.module.id === module.id && owned.upgrades < limit && canUpgrade(baseModule(owned)))
+    .sort((a, b) => a.uid - b.uid);
+}
+
+/**
+ * Takes a module aboard. A copy of one the ship owns upgrades it where it is, `pick` choosing
+ * between several. With nothing left to upgrade, the copy is added and waits off the grid.
+ */
+export function claimModule(ship: Ship, module: Module, limit = Infinity, pick?: number): { ship: Ship; upgraded?: number } {
+  const targets = upgradeTargets(ship, module, limit);
+  if (pick !== undefined && !targets.some((owned) => owned.uid === pick)) {
+    throw new Rejected(`That isn't a ${module.name} you can upgrade`);
+  }
+  const uid = pick ?? targets[0]?.uid;
+  return uid === undefined ? { ship: addModule(ship, module) } : { ship: upgradeShip(ship, uid, limit), upgraded: uid };
 }
 
 /** Paid refits and free grants use the same rules. The caller handles credits or event costs. */

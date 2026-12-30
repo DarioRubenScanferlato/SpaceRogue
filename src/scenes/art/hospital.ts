@@ -1,6 +1,5 @@
 import { generatedSprite } from "./generatedShip";
-import { box, disc, glow, paint, paste, set, type Pixels } from "./pixels";
-import { space } from "./scenery";
+import { box, canvas, disc, glow, paint, paste, set, type Pixels } from "./pixels";
 import { berth, station, stationPalette } from "./station";
 
 function cross(c: Pixels, x: number, y: number, r: number) {
@@ -11,7 +10,7 @@ function cross(c: Pixels, x: number, y: number, r: number) {
 
 export function hospital() {
   const seed = 59;
-  const c = space(400, 224, seed, ["060d20", "0e1b30", "1b3842", "29515a", "456078"]);
+  const c = canvas(400, 224);
   const palette = stationPalette(seed);
   paste(c, station(seed), 40, 22);
   const x = 40 + berth.x, y = 22 + berth.y;

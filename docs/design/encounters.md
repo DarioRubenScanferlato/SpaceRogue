@@ -1,6 +1,8 @@
 # Events beyond resource swaps
 
-The owner approved all three encounters in T131. Implementation is pending. Numbers are first drafts.
+The owner approved all three encounters in T131, and T210 built them. Numbers are first drafts.
+
+As built (T210): the passenger's stop is named at the top of the map and labelled on its node, and a jump that would miss it is marked. "Common or uncommon" means the rarity in `docs/content/modules/`. The wreck's module and ship mod stay hidden until chosen. The trader's stock and price are shown first. A guarded cabin fight uses the hardest ordinary rating of the act.
 
 Every offer shows its terms before the choice, and every one can be turned down at no cost.
 
@@ -40,5 +42,4 @@ The owner specified exclusive pre-upgraded modules and a two-mod bundle from app
 
 ## Open questions
 
-- Which of the three first?
 - Owner decision (T210): only shops and rest stops.

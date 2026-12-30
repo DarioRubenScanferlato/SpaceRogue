@@ -1,8 +1,8 @@
 import type { ActConfig, RunConfig } from "../game/run";
-import { dreadnought, enemies, scrapperTender } from "./enemies";
+import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, events } from "./events";
+import { courierEvents, escortEvent, events, lastingEvents } from "./events";
 import { betaWeapons } from "./modules/weapons";
 import { overdriveCore } from "./modules/reactors";
 import { betaShields, flywheelBarrier } from "./modules/shields";
@@ -34,18 +34,26 @@ export const defaultRun: RunConfig = {
 };
 
 const betaLayers = 15; // The sixteenth jump is the station.
-const betaEvents = betaVoice([...events, ...courierEvents]);
+const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent]);
 
-// T81 replaces these provisional rotations with dedicated enemies and bosses.
+/** Catalogued as rare. The content test checks this against docs/content/modules. */
+export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
+  "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
+  "slipstream-coil", "overdrive-core", "flywheel-barrier"];
+
+// T81: each later act has its own station boss. Ordinary enemies are the Act 1 templates, made harder.
 // Keep the full enemy lookup for event ambushes, but retire low ratings from the map.
 function laterAct(act: 2 | 3): ActConfig {
   const offset = (act - 1) * 3;
   const scale = act === 2 ? 1.25 : 1.5;
+  // Act 3 guns also reload faster: hull alone left them no deadlier than Act 1's (T81).
+  const tempo = act === 2 ? 1 : 0.85;
   const [first, ...others] = enemies;
   const strengthen = (enemy: typeof first) => ({
     ...enemy,
     challenge: enemy.challenge + offset,
     hull: Math.ceil(enemy.hull * scale),
+    weapons: enemy.weapons.map(gun => ({ ...gun, cooldownSeconds: Math.round(gun.cooldownSeconds * tempo * 10) / 10 })),
     rewards: { ...enemy.rewards, credits: Math.ceil(enemy.rewards.credits * scale) },
   });
   const roster = others.map(strengthen);
@@ -68,7 +76,7 @@ function laterAct(act: 2 | 3): ActConfig {
     events: [pool[0], ...pool.slice(1)],
     eliteRating: 3 + offset,
     fightRatings: Array.from({ length: betaLayers }, () => 2 + offset),
-    boss: { ...strengthen(dreadnought), challenge: 4 + offset },
+    boss: act === 2 ? bellBuoy : nightShift,
   };
 }
 
@@ -83,6 +91,7 @@ export const betaRun: RunConfig = {
     restWindows: [[3, 5], [7, 9], [12, 14]],
   },
   events: betaEvents,
+  scarceModules,
   fightChoices: true,
   transitionRepair: 0.5,
   spreadWeaponPower: true,

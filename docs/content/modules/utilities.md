@@ -329,3 +329,19 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Once per battle, when a non-piercing shot would deal at least 5 hull damage after plating, spend 1 fuel to reduce that damage by 4. Never spend the last fuel unit.
 
 > **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Jumper cables
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 24 credits
+- Trade-off: Cluster guns around one cell instead of spreading them for other bonuses.
+- Type: Utility
+- Starter: No
+- Shape: `#` (1 cell)
+- Stats: When an adjacent weapon fires, every other adjacent weapon gains 1 second of charge.
+
+> **Owner comment:** _none yet_

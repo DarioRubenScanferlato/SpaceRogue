@@ -2,10 +2,11 @@ import { GRID_H, GRID_W } from "../../game/hull";
 import { PALETTES } from "./shipPalettes";
 import { generateEnemy } from "../../game/variants";
 import { describe, expect, it } from "vitest";
-import { dreadnought, enemies } from "../../content/enemies";
+import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "../../content/enemies";
 import { events } from "../../content/events";
 import { betaRun } from "../../content/run";
 import { startingModules } from "../../content/modules";
+import { stationModules } from "../../content/modules/station";
 import { port } from "../../content/port";
 import { startingShips } from "../../content/ships";
 import { baseModule, rotate, type Module, type Rotation } from "../../game/ship";
@@ -18,7 +19,7 @@ import { planetShades } from "./scenery";
 import { enemySprite, hullMargin, hullSprite } from "./ships";
 import { lookOf } from "./shots";
 
-const modules: Module[] = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules];
+const modules: Module[] = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules, ...stationModules];
 const picture = ({ data }: Pixels) => data.join(",");
 const different = (pictures: Pixels[]) => expect(new Set(pictures.map(picture)).size).toBe(pictures.length);
 
@@ -75,7 +76,7 @@ describe("art", () => {
 
   it("gives every ship, item, trade good and event its own picture", () => {
     different(startingShips.map(hullSprite));
-    different([...enemies, dreadnought].map(enemySprite));
+    different([...enemies, dreadnought, bellBuoy, nightShift].map(enemySprite));
     different([...betaRun.port.items, ...(betaRun.port.consumables ?? [])].map(({ id }) => itemSprite(id)));
     different(port.tradeGoods.map(({ id }) => goodSprite(id)));
     different(events.map(({ id }) => eventPicture(id)));
@@ -94,12 +95,20 @@ describe("art", () => {
     expect(get(hull, left + 48, top + 16)).toBe(ramps.steel[1]);
   });
 
-  it("makes each enemy's picture the size of its drawing", () => {
-    for (const enemy of [...enemies, dreadnought]) {
-      const columns = Math.max(...enemy.drawing.map((row) => row.length));
-      expect(enemySprite(enemy), enemy.name).toMatchObject({ width: columns * 32, height: enemy.drawing.length * 32 });
+  it("draws every enemy with the ship generator, the same each time", () => {
+    for (const enemy of [...enemies, dreadnought, scrapperTender, bellBuoy, nightShift]) {
+      const sprite = enemySprite(enemy);
+      expect(sprite, enemy.name).toMatchObject({ width: GRID_W, height: GRID_H });
+      expect(enemySprite(enemy)).toEqual(sprite);
     }
   });
+});
+
+it.each(events)("leaves a clear edge round $name, so no frame shows", ({ id }) => {
+  const { width, height, data } = eventPicture(id);
+  const touching = data.filter((colour, at) =>
+    colour && (at < width || at >= width * (height - 1) || at % width === 0 || at % width === width - 1));
+  expect(touching).toEqual([]);
 });
 
 describe("backgrounds", () => {

@@ -1,11 +1,13 @@
+import { hint, tutorial } from "./tutorial";
 import { renderScale } from "./theme";
 import { drawRunSummary } from "./runSummary";
 import { baseModule } from "../game/ship";
-import { generateEnemy } from "../game/variants";
+import { encounterFleet } from "../game/variants";
 import { chartTexture, markerTexture } from "./art/textures";
 import { Scene, type GameObjects, type Input } from "phaser";
 import { laneStart, lanes, type MapNode } from "../game/map";
 import { runConfig } from "./runConfig";
+import { reaches } from "../game/encounters";
 import { manifests, gatePrice, stationGuard, stationRefusal, stationWeapons, currentNode, applyAction, canTravel, isOutOfFuel, scannedNodes, travelCost, type RunState } from "../game/run";
 import { describeTerm } from "./EventScene";
 import { verticalRoute, type Point } from "./mapLayout";
@@ -39,13 +41,19 @@ export class MapScene extends Scene {
 
   create(): void {
     this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
-    if (this.run.stage.name === "travel") this.draw();
+    if (this.run.stage.name === "travel") {
+      this.draw();
+      if (tutorial.step === "equip" || tutorial.step === "leave") tutorial.step = "travel";
+      if (tutorial.step === "travel") hint(this, 40, 464, "Choose the red Battle above Start ↗",
+        "Click a connected node to jump. The number on each line is its fuel cost. An event offers a different route.", true);
+    }
     else this.drawStation();
   }
 
   /** Restarting the scene destroys the old game objects, so nothing stale stays clickable. */
   private travelTo(nodeId: string): void {
     const run = applyAction(runConfig, this.run, { type: "travel", to: nodeId });
+    if (tutorial.step === "travel") tutorial.step = "power";
     this.showResult(run);
   }
 
@@ -119,9 +127,26 @@ export class MapScene extends Scene {
     for (const node of nodes) this.drawNode(node, positions);
     this.drawScans(positions);
     this.drawManifests(positions);
+    this.drawPassenger(positions);
     this.chart = this.add.container(0, route.home, this.children.getChildren().slice(start));
     this.enablePan(this.chart, route, sky);
     this.drawStatus();
+    this.drawPassengerNote();
+  }
+
+  /** Says where the passenger is going, since the stop may be off the screen. */
+  private drawPassengerNote(): void {
+    const passenger = this.run.stage.name === "travel" ? this.run.stage.ship.passenger : undefined;
+    const news = this.run.news;
+    const { escort } = this.run;
+    if (escort) this.addText(1100, 92, `Escort: ${escort.name}`, 15).setColor("#9be8b0").setPadding(10, 4).setDepth(10);
+    if (!passenger && !news) return;
+    const stop = passenger && this.run.map[passenger.to]!;
+    const ahead = stop && stop.layer - currentNode(this.run).layer;
+    const note = !passenger ? news! : reaches(this.run.map, this.run.currentNodeId, passenger.to)
+      ? `Passenger for the ${nodeStyles[stop!.kind].label.toLowerCase()} ${ahead} jump${ahead === 1 ? "" : "s"} ahead. Pan up to see it.`
+      : "Your passenger's stop is out of reach. They get off at the next shop.";
+    this.addText(640, 92, note, 15).setColor("#ffd76a").setPadding(10, 4).setDepth(10);
   }
 
   private enablePan(chart: GameObjects.Container, route: ReturnType<typeof verticalRoute>, sky: GameObjects.Image): void {
@@ -218,6 +243,20 @@ export class MapScene extends Scene {
       .setBackgroundColor("#04101a").setPadding(6, 0);
   }
 
+  /** Marks the passenger's stop, and every next jump that would leave it behind. */
+  private drawPassenger(positions: Map<string, Point>): void {
+    const passenger = this.run.stage.name === "travel" ? this.run.stage.ship.passenger : undefined;
+    if (!passenger) return;
+    const here = currentNode(this.run);
+    const mark = (id: string, text: string, color: string) => {
+      const at = positions.get(id);
+      if (at) this.addText(at.x, at.y - nodeRadius - 12, text, 14).setColor(color).setPadding(6, 1).setDepth(2);
+    };
+    mark(passenger.to, "Passenger stop", "#ffd76a");
+    if (!reaches(this.run.map, here.id, passenger.to)) return;
+    for (const { to } of here.connections) if (!reaches(this.run.map, to, passenger.to)) mark(to, "Misses passenger", "#ffb4b4");
+  }
+
   /** The stock badge pins the preview without committing fuel to the trip. */
   private drawManifests(positions: Map<string, Point>): void {
     let pinned: GameObjects.Text | undefined;
@@ -263,9 +302,10 @@ export class MapScene extends Scene {
       const { x, y } = positions.get(id)!;
       const { encounter, kind, enemySeed } = this.run.map[id]!;
       const foe = kind === "battle" ? this.actConfig().enemies.find(enemy => enemy.id === encounter) : undefined;
-      const frame = foe && enemySeed !== undefined ? generateEnemy(foe, enemySeed).frame : undefined;
+      const fleet = foe && enemySeed !== undefined ? encounterFleet(foe, { ...this.run.map[id]!, enemySeed }) : undefined;
       const found = kind === "battle"
-        ? [frame?.size, foe!.name].filter(Boolean).join(" ")
+        ? [fleet && fleet.length > 1 && !fleet[1]!.frame?.support ? `×${fleet.length}` : fleet?.[0].frame?.size, foe!.name,
+          fleet?.[1]?.frame?.support && `+ ${fleet[1].name}`].filter(Boolean).join(" ")
         : this.actConfig().events.find((event) => event.id === encounter)!.name;
       // Columns are close together, so a long name takes two lines.
       this.addText(x, y + nodeRadius + 24, found, 13)
@@ -345,6 +385,7 @@ export class MapScene extends Scene {
   private addText(x: number, y: number, text: string, size: number) {
     return this.add
       .text(x, y, text, { resolution: renderScale, fontFamily, fontSize: size, color: colors.text, backgroundColor: "#04101a" })
+      .setVertexRoundMode("full")
       .setOrigin(0.5);
   }
 }

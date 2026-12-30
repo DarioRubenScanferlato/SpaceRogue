@@ -1,6 +1,6 @@
 # Combat
 
-The first slice of combat is built: one enemy, weapons and reactors. This file records the rules the owner has stated, and what they leave open. Proposed mechanics that build on them are in [modules](../content/modules/README.md#assumed-mechanics).
+This file records the rules the owner has stated, and what they leave open. Proposed mechanics that build on them are in [modules](../content/modules/README.md#assumed-mechanics).
 
 ## Owner's rules
 
@@ -122,6 +122,32 @@ Read the burst icon as damage per hit and the arrows as shots per volley. The cl
 - D50 approves one Act 2 support frigate variant for testing in one faction. It carries a light gun, no shield and a Strike port with two units. Use two base hull per drone. Simulate against Act 2 fleets before expanding it.
 - T134 allows either side to use screens. An enemy that escapes awards no loot. See [screens and escapes](screens-and-escapes.md) for the proposed timing.
 
+## Formations (T199)
+
+After the first jump, ordinary Scrap skiffs, Ore crawlers, Lancer interceptors, Bastion pickets and Act 2 Corsair support frigates can split into a pair or trio. The map seed chooses once. A scan shows the count. The first jump, elites, stations, bosses and event battles keep their existing encounters.
+
+Select a gun on the deck or by name, then click a ship, its readout or a live drone. A, B and C keep their letters for the entire fight. When a drone dies, its attackers return to its carrier. When a ship dies, its attackers switch to the first surviving hull. Extra projectiles from the killing volley are spent. Automatic friendly drones and thermite use the first live ship. Each opponent runs its own reactor, shields, effects, firing clock and core exposure. Only the last kill earns the encounter payout and one victory. Escape keeps damage and supply costs without paying loot.
+
+For playtesting, divide the generated hull across the group. Scale battery output for the average number of ships alive under focused fire. Stagger shots to give the player separate windows for defence. Each support frigate in a group has one launch. The trio takes longer to deploy because three simultaneous drones made the encounter substantially harder.
+
+Run `npm run --silent sim -- --formations` to compare each eligible template and rating. Each row uses the same three unmodified starter offers on seeds 1–120, the same generated enemy, starting power and battle seed. Guns focus targets in letter order. The table shows player win percentage and mean hull lost per fight, including losses. All 9,720 fights finished inside the cap. Later acts here stress the same starters, so the results measure relative difficulty and cannot predict a campaign win rate.
+
+| Act | Rating | Enemy | One | Pair | Trio |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | Scrap skiff | 100.0% / 3.35 | 100.0% / 3.60 | 100.0% / 3.85 |
+| 1 | 1 | Ore crawler | 100.0% / 4.55 | 100.0% / 4.92 | 100.0% / 4.47 |
+| 1 | 2 | Lancer interceptor | 99.7% / 8.74 | 99.7% / 8.80 | 98.9% / 9.66 |
+| 1 | 2 | Bastion picket | 99.7% / 7.63 | 100.0% / 7.38 | 100.0% / 7.42 |
+| 2 | 5 | Lancer interceptor | 98.3% / 11.47 | 96.4% / 11.58 | 97.2% / 11.74 |
+| 2 | 5 | Bastion picket | 99.2% / 9.04 | 100.0% / 8.97 | 100.0% / 8.98 |
+| 2 | 5 | Corsair support frigate | 56.4% / 20.90 | 56.1% / 21.03 | 55.8% / 20.66 |
+| 3 | 8 | Lancer interceptor | 97.5% / 13.04 | 93.9% / 12.75 | 94.2% / 13.81 |
+| 3 | 8 | Bastion picket | 98.1% / 11.07 | 100.0% / 9.72 | 100.0% / 9.98 |
+
+### Support ships (T200)
+
+Two in ten ordinary map fights after the first jump that don't split have one support ship: a Repair tender or a Jammer picket. They take part of the leader's hull budget. The repair arm restores an ally's hull instead of firing and can't finish a stalled fight. Run `npm run --silent sim -- --support`. At default power, with three starters over 120 seeds, win rates stay within six points of the leader alone in every act and hull lost within 1.3. Targeting was fixed at the leader first or the support first, so a player who switches well may do better.
+
 ## Drone targeting (T82)
 
 The Act 2 Corsair support frigate uses a Strike port alongside its light gun. The port draws from the same reactor. Launching and firing have separate countdowns. The second launch is the last.
@@ -172,7 +198,7 @@ See the [paired comparison](shield-study.md#slow-volleys-and-reactor-wear-t217) 
 
 T218 owner revision pending. Remove the older reward and the text above “Choose one bonus or skip”. The following describes the current build.
 
-After a beta victory outside a station, keep the enemy’s listed payout, including its usual supplies, subject to cargo space. Exit Interview still replaces the base credits only when its marked module fits. Then take one of three different bonuses or skip. The seed fixes the choices at battle start. No reward for escape, a draw or defeat.
+After a beta victory outside a boss fight, take one of three different bonuses or skip. There is no listed payout on top, and the result screen shows only the choice (T218 owner note). Exit Interview packs its marked module in place of that choice when it fits. The seed fixes the choices at battle start. No reward for escape, a draw or defeat.
 
 Credits are always available. The other slots draw from patching missing hull, fuel and ammo. Higher challenge raises the amounts. An elite always replaces one slot with a module or ship mod. The Scrapper tender retains its existing chance of a drone module. Modules travel packed until the next stop, even if the grid is full. Crates must fit in full after guaranteed loot. Decline supplies or open Ship to free space, then try again.
 
@@ -181,3 +207,15 @@ A station clear leads straight to the stronger three-way act reward, now skippab
 ## Playback controls (T239, T242)
 
 Space starts, pauses or resumes. Click Speed to cycle 1×, 2× and 4× or press the corresponding number key. Changing speed leaves pause and the combat step size alone.
+
+## Later station bosses (D55, T81)
+
+Acts 2 and 3 need separate enemies with their own wiki entries. Keep ordinary opponents procedural. The owner selected Bell Buoy for Act 2 and Night Shift for Act 3 (D57). Until T81 implements them, both stations still use scaled Dreadnoughts. See the [boss proposals](../content/bosses.md) for their mechanics.
+
+## Escort (T201)
+
+A rescued ship fights on the player's side. It has 6 hull and one gun (1 damage every 5 seconds) that fires at the first enemy still flying, through screens, plating and evasion. While it lives, each enemy volley has a 20% chance to go for it. It has no screen and can't dodge. It repairs between fights, is gone once destroyed, and leaves when the next act starts. Numbers are first drafts.
+
+## Blackouts (T81)
+
+Night Shift dims its station on a clock tied to its floodlight cannon. Both ships lose half their output for four seconds, ending as the cannon fires. The cannon is already charged, so the dark doesn't delay it. Below half hull the dark starts as the cannon fires instead, and the station's shield is down while it lasts. A warning counts down three seconds before each one. Stored energy covers the gap, as with any brownout.

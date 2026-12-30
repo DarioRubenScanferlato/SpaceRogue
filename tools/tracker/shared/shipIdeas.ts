@@ -1,0 +1,31 @@
+import type { GeneKey } from "../../../src/game/hull";
+
+// T248. Independent design candidates. The game never applies these effects.
+export const shipIdeas: [GeneKey | "paint", string, string, string][] = [
+  ["hull", "Needle spine", "Leave two empty cells directly behind a gun. Its first shot pierces a shield point.", "Keep a firing lane clear or fill it with a booster."],
+  ["hull", "Planar wedge", "The frontmost shield reflects the first shot it stops for 2 damage.", "Give up the nose mount normally reserved for your best gun."],
+  ["hull", "Barge box", "Seal 8 free cargo units at departure to tow one extra shop module to the next shop at today’s price.", "Reserve a rare offer before you can afford it. Lose the space until arrival."],
+  ["hull", "Hunchback", "A reactor under the raised spine stores 1 energy for each occupied adjacent cell, up to 3, at battle start.", "Cluster equipment around the reactor or leave room for boosters."],
+  ["hull", "Twin boom", "Guns on opposite sides that fire within half a second strip 1 shield point before the second volley.", "Synchronise two cooldowns or stagger fire to save energy."],
+  ["hull", "Saucer", "Once per battle, the first shield to break transfers its remaining recharge progress to a second shield.", "Pair a cheap screen with a slow barrier. A single shield gains nothing."],
+  ["hull", "Catamaran", "Each half with its own reactor can keep one gun charging through a Brownout for 2 seconds.", "Split your power network and spend deck space on redundancy."],
+  ["hull", "Spear", "If the foremost weapon fires before the enemy, delay their first shot by 1 second.", "Fit a fast opener ahead of the heavy gun. Lose the race and gain nothing."],
+  ["hull", "Blockloader", "At a rest stop, swap a packed module into an identical footprint to repair 2 hull, once per act.", "Carry a spare through several fights or sell it for fuel."],
+  ["drive", "Single bell", "Stay at zero jet power for 3 seconds, then spend 1 fuel to dodge the next hull hit. Once per fight.", "Save the burst for artillery or keep steady evasion."],
+  ["drive", "Twin nacelle", "Two powered thrusters bank a free 1-fuel jump after a win if both ran for 6 seconds.", "Divert power from weapons now to reach a distant shop."],
+  ["drive", "Triad stack", "Every third volley returns 1 energy to storage if three different modules drew power since the last volley.", "Run several small systems or commit everything to one weapon."],
+  ["drive", "Quad rack", "After a dodge, the next drone launch within 2 seconds costs no drone unit. Once per fight.", "Hold a launch for the saving or send support immediately."],
+  ["drive", "Rail array", "Finish a battle with full storage to reduce the next jump by 1 fuel, minimum 1.", "Slow the final volley to bank energy only if a long edge is ahead."],
+  ["drive", "Twin stubs", "Escape returns one deployed drone to cargo.", "Commit an early drone even on a risky encounter. Retreat still costs a charge."],
+  ["drive", "Split manifold", "Cut power to a fully powered gun to give its adjacent jets 2 seconds of free thrust. Once per gun per fight.", "Interrupt a charge to evade an incoming salvo."],
+  ["wing", "Boom pylons", "A drone port on the outer edge launches its first drone with a spare hull point.", "Compete with edge-mounted equipment for a protected launch."],
+  ["wing", "Bare hull", "Decline the station expansion and fold the spare plating into 3 maximum hull.", "Keep the ship compact or expand for a larger loadout."],
+  ["wing", "Swept wing", "Win without taking hull damage to reveal the cargo of the next shop on your route.", "Protect a perfect run to scout ahead before a fork."],
+  ["bridge", "Sensor bulb", "Spend 1 fuel at a fork to reveal the next two enemy loadouts on each route.", "Buy information before risking a lane with no nearby rest."],
+  ["bridge", "Twin pods", "Destroy a drone with one gun while another targets the hull to advance the hull gun by 1 second.", "Split fire or focus both weapons on the biggest threat."],
+  ["livery", "Race stripes", "Beat the first battle of an act in 12 seconds to earn a free shop reroll.", "Burn ammunition for the sprint or save it for the station."],
+  ["livery", "Hazard chevrons", "At a shop, take a sealed crate for 6 cargo space. Deliver it at the next shop for a free repair of 4 hull.", "Commit to a trade route and carry less salvage."],
+  ["paint", "Harbor Yellow", "Offer a tow at a rest stop. Pay 2 fuel there for a free module upgrade at the next shop.", "Pick a reliable route or risk arriving short of fuel."],
+  ["paint", "Copper Junker", "Scrap your first fight reward each act to copy one installed booster into cargo.", "Specialise around a favourite booster or keep a rare drop."],
+  ["paint", "Glacial Liner", "Arrive at a shop with no ammo aboard to exchange 4 free cargo spaces for a shield until the next shop.", "Run energy weapons and plan for the rental to expire."],
+];

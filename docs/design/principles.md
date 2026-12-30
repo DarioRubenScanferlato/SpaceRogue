@@ -29,3 +29,5 @@ How this shapes module content: [archetypes](archetypes.md).
 ## Proposal feedback (T219, T220)
 
 Prefer bonuses the player can understand in one sentence and use in ordinary fights. The owner found the grid and ship mod batches too complicated and situational. Start with one visible condition and a clear payoff. For example, the owner suggested three cargo per empty cell anywhere on the deck. The original Rail freight cradle remains rejected.
+
+For events, the owner wants more than exchanges between two resources: explore unique items and changes to the ship's grid or equipped modules (T246). The proposed starting bonuses in that batch also need reworking.

@@ -209,6 +209,60 @@ export const dreadnought: Enemy = {
   rewards: { credits: 0, fuel: 0 },
 };
 
+/** Act 2's station (T81, D57). Its shield drops for a moment after each broadside. Beta only. */
+export const bellBuoy: Enemy = {
+  id: "bell-buoy",
+  name: "Bell Buoy",
+  challenge: 7,
+  hull: 52,
+  shields: { capacity: 5, restoreSeconds: 3 },
+  drawing: [
+    "....###....",
+    "...#####...",
+    ".WW#####...",
+    "###########",
+    ".WW#####...",
+    "...#####...",
+    "....###....",
+  ],
+  note: "Rotating beacon • Each broadside drops its shield for 4s. The beacon jams at half hull.",
+  weapons: [{ name: "Broadside", damage: 3, shots: 2, cooldownSeconds: 8, openingSeconds: 4 }],
+  overdrive: {
+    note: "Beacon jammed on the live side • No shields, and the broadsides come faster.",
+    name: "Broadside", damage: 3, shots: 2, cooldownSeconds: 6,
+  },
+  rewards: { credits: 0, fuel: 0 },
+};
+
+/** Act 3's station (T81, D57). Beta only. */
+export const nightShift: Enemy = {
+  id: "night-shift",
+  name: "Night Shift",
+  challenge: 10,
+  hull: 66,
+  shields: { capacity: 4, restoreSeconds: 3 },
+  drawing: [
+    "..########.",
+    "..###..####",
+    "WW#########",
+    "...########",
+    "WW#########",
+    "..###..####",
+    "..########.",
+  ],
+  note: "The station dims • Both ships lose half their power for 4s, and the floodlight fires as it ends.",
+  blackout: {
+    weapon: "Floodlight cannon",
+    seconds: 4,
+    note: "Saving on electricity • The dark now follows the floodlight, and the station's shield goes with it.",
+  },
+  weapons: [
+    { name: "Floodlight cannon", damage: 8, shots: 1, cooldownSeconds: 12, precharged: true },
+    { name: "Work lamps", damage: 2, shots: 1, cooldownSeconds: 5 },
+  ],
+  rewards: { credits: 0, fuel: 0 },
+};
+
 /** Beta only. The first pair is already airborne, with a third in reserve. */
 export const scrapperTender: Enemy = {
   id: "scrapper-tender", name: "Scrapper tender", challenge: 2, hull: 26,

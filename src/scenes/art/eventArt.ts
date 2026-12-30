@@ -1,0 +1,545 @@
+/**
+ * A picture for each random event (T194): its own situation, on a clear backdrop, built from the ship and station
+ * generators. Scenes are composed on a half-size sheet and doubled, so their pixels match the ships in battle.
+ */
+import { generatedSprite } from "./generatedShip";
+import { hospital } from "./hospital";
+import { canvas, paste, set, type Pixels } from "./pixels";
+import { noise } from "./scenery";
+import { beam, cloud, colours, halo, orb, sculptor, type Alloy } from "./sculpt";
+import { berth, station } from "./station";
+
+export const pictureSize = { width: 400, height: 224 };
+
+function double(c: Pixels): Pixels {
+  const big = canvas(c.width * 2, c.height * 2);
+  big.data = big.data.map((_, at) => c.data[Math.floor(at / big.width / 2) * c.width + Math.floor((at % big.width) / 2)]!);
+  return big;
+}
+
+const scene = (draw: (c: Pixels) => void) => (): Pixels => {
+  const c = canvas(pictureSize.width / 2, pictureSize.height / 2);
+  draw(c);
+  return double(c);
+};
+
+/** A generated ship centred on a point. `dark` kills its lights and paint; `left` turns it round. */
+function ship(c: Pixels, x: number, y: number, seed: number, { left = false, dark = false } = {}) {
+  const art = generatedSprite(seed);
+  const image = canvas(art.width, art.height);
+  image.data = image.data.map((_, at) => {
+    const column = at % art.width;
+    const colour = art.data[at - column + (left ? art.width - 1 - column : column)]!;
+    if (!colour || !dark) return colour;
+    const grey = Math.round((parseInt(colour.slice(0, 2), 16) + parseInt(colour.slice(2, 4), 16) + parseInt(colour.slice(4), 16)) / 7);
+    const hex = (n: number) => Math.min(255, n).toString(16).padStart(2, "0");
+    return hex(grey) + hex(grey + 6) + hex(grey + 14);
+  });
+  paste(c, image, x - Math.floor(art.width / 2), y - Math.floor(art.height / 2));
+}
+
+const ink = (alloy: Alloy) => colours(alloy);
+const hex = (colour: string) => colour.slice(1);
+const gasRamp = ["1b1838", "262a5c", "353573", "4d3f86", "7563b0", "a48fd4"];
+const rockRamp = ["1c1410", "3e2731", "5c3a32", "85553f", "b07a52", "d9a878"];
+const greyRamp = ["141526", "252138", "3a3650", "575070", "7d7492", "a89fb8"];
+const iceRamp = ["0d2b4a", "124e89", "1f7fb5", "55bde0", "a8ecf8", "ffffff"];
+const sunRamp = ["a22633", "be4a2f", "f77622", "feae34", "fee761", "fffbe0"];
+const seaRamp = ["0d1b22", "143230", "1f4a3a", "2f6b45", "4f9455", "8cc765"];
+
+/** A half-size scene with a sheet of plates to build props on. `build` runs before anything painted over them. */
+function stage(draw: (c: Pixels, s: ReturnType<typeof sculptor>) => void) {
+  return scene(c => draw(c, sculptor(c.width, c.height)));
+}
+
+function sun(c: Pixels, x: number, y: number, r: number) {
+  halo(c, x, y, Math.round(r * 1.5), hex("#feae34"), hex("#f77622"), hex("#feae34"));
+  orb(c, x, y, r, sunRamp.slice(1), 5, 0.04);
+  halo(c, x - r / 4, y - r / 4, Math.round(r / 2), "fee761", "feae34", "fffbe0");
+}
+
+/** A crate with strapped faces. */
+function crate(s: ReturnType<typeof sculptor>, x: number, y: number, size: number, alloy: Alloy) {
+  s.plate(x, y, size, size, 6, "shadow", alloy, 1);
+  s.plate(x + 1, y + 1, size - 2, size - 2, 7, "mid", alloy, 1);
+  s.plate(x + 2, y + size / 2 - 1, size - 4, 2, 8, "deep", alloy);
+  s.plate(x + size / 2 - 1, y + 2, 2, size - 4, 8, "metal", alloy);
+  s.plate(x + size / 2 - 1, y + size / 2 - 1, 2, 2, 9, "glow", alloy);
+}
+
+/** A shuttle pointing right: tapered nose, canopy, swept fins and twin engines. */
+function pod(c: Pixels, s: ReturnType<typeof sculptor>, x: number, y: number, alloy: Alloy) {
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) s.plate(x - 11 + i * 2, y + side * (8 - i) - 1, 8 - i, 3, 3, "shadow", alloy);
+    s.plate(x - 15, y + side * 3 - 2, 6, 4, 5, "mech", alloy, 1);
+  }
+  s.plate(x - 11, y - 5, 16, 11, 5, "shadow", alloy, 2);
+  for (let i = 0; i < 11; i++) s.plate(x + 4 + i, y - 5 + Math.ceil(i / 2.5), 1, 11 - Math.ceil(i / 2.5) * 2, 5, "shadow", alloy);
+  s.plate(x - 9, y - 3, 17, 7, 7, "mid", alloy, 2);
+  s.plate(x - 8, y - 1, 12, 2, 8, "trim", alloy);
+  s.plate(x + 4, y - 2, 6, 4, 9, "glass", alloy, 1);
+  s.plate(x + 5, y - 2, 3, 1, 10, "glassHi", alloy);
+  s.bake(c);
+  for (const side of [-1, 1]) halo(c, x - 18, y + side * 3 - 4, 3, "6ec7ff", "3a5f9a", "eafaff");
+}
+
+/** A space mine: a finned sphere with a live eye. */
+function mine(c: Pixels, s: ReturnType<typeof sculptor>, x: number, y: number) {
+  for (const [dx, dy] of [[0, -9], [0, 9], [-9, 0], [9, 0], [-6, -6], [6, 6], [-6, 6], [6, -6]] as const) {
+    s.girder(x, y, x + dx, y + dy, 0, 3, "ferric");
+    s.plate(x + dx - 1, y + dy - 1, 2, 2, 5, "metal", "ferric");
+  }
+  s.bake(c);
+  orb(c, x, y - 3, 6, ["101c24", "2a3742", "38474f", "5b6d7a", "8a9ba8", "cfd9e0"], x * 7 + y);
+  halo(c, x, y - 3, 4, "e5623f", "a22633", "ffd0b0");
+}
+
+function wave(c: Pixels, x: number, y: number, radii: readonly number[], colour: string) {
+  for (const r of radii) for (let a = Math.PI * 1.15; a < Math.PI * 1.85; a += 1 / r) {
+    set(c, Math.round(x + r * Math.cos(a)), Math.round(y + r * Math.sin(a)), colour);
+  }
+}
+
+/** A dashed orbit, fainter at the back. */
+function orbit(c: Pixels, x: number, y: number, rx: number, ry: number, near: string, far: string, dash = 4) {
+  for (let a = 0, i = 0; a < Math.PI * 2; a += 1 / rx, i++) {
+    if (i % (dash * 2) >= dash) continue;
+    set(c, Math.round(x + rx * Math.cos(a)), Math.round(y + ry * Math.sin(a)), Math.sin(a) > 0 ? near : far);
+  }
+}
+
+function bolt(c: Pixels, points: readonly (readonly [number, number])[], seed: number) {
+  const random = noise(seed);
+  points.slice(1).forEach(([x, y], i) => {
+    const [px, py] = points[i]!;
+    const mx = Math.round((px + x) / 2 + random() * 8 - 4), my = Math.round((py + y) / 2 + random() * 6 - 3);
+    beam(c, px, py, mx, my, "eafaff", "6ec7ff");
+    beam(c, mx, my, x, y, "eafaff", "6ec7ff");
+    if (i % 2) beam(c, mx, my, mx + Math.round(random() * 24 - 6), my + Math.round(random() * 14), "6ec7ff", "3a5f9a");
+  });
+}
+
+function fire(c: Pixels, x: number, y: number, r: number) {
+  halo(c, x, y, r, "feae34", "be4a2f", "fee761");
+  halo(c, x - r / 2, y + 1, Math.round(r / 2), "f77622", "a22633", "feae34");
+}
+
+function research(): Pixels {
+  const c = canvas(pictureSize.width, pictureSize.height);
+  paste(c, station(91), 40, 22);
+  const x = 40 + berth.x, y = 22 + berth.y;
+  paste(c, generatedSprite(511), x - 38, y - 24);
+  // Opposed scanning heads and their beams across the berth.
+  const s = sculptor(c.width, c.height);
+  for (const offset of [-22, 16]) {
+    for (const side of [-1, 1]) {
+      const row = y + side * 34;
+      s.block(x + offset - 10, row - 7, 20, 14, 5, "glacial");
+    }
+  }
+  s.bake(c);
+  for (const offset of [-22, 16]) for (const dx of [-4, 0, 4]) beam(c, x + offset + dx, y - 26, x + offset + dx, y + 26, "d6f6ff", "63c7e8");
+  return c;
+}
+
+/** A station seen through frost or half faded, with a ship drawn up to it. */
+function depot(seed: number, shipSeed: number, finish: (c: Pixels, s: ReturnType<typeof sculptor>) => void): Pixels {
+  const c = canvas(pictureSize.width, pictureSize.height);
+  paste(c, station(seed), 56, 14);
+  paste(c, generatedSprite(shipSeed), 14, 160);
+  finish(c, sculptor(c.width, c.height));
+  return c;
+}
+
+const events: Record<string, () => Pixels> = {
+  "surgical-drones": hospital,
+  "research-outpost": research,
+  "silent-freighter": stage((c, s) => {
+    // A long hauler with its lights out, holed amidships.
+    s.girder(62, 50, 176, 50, 3, 3, "obsidian");
+    for (let i = 0; i < 5; i++) if (i !== 2) s.block(70 + i * 21, 36, 18, 28, 4, "obsidian");
+    s.block(172, 40, 20, 20, 6, "obsidian");
+    s.drum(62, 50, 11, 6, "obsidian", "mech");
+    for (const [x, y] of [[112, 30], [118, 74], [128, 24], [108, 66]] as const) s.plate(x, y, 6, 4, 2, "shadow", "obsidian", 1);
+    s.bake(c);
+    c.data = c.data.map(colour => colour === hex(ink("obsidian").glow) || colour === hex(ink("obsidian").trim) ? hex(ink("obsidian").mech) : colour);
+    halo(c, 119, 47, 6, "e5623f", "5a2a2a", "feae34");
+    pod(c, s, 40, 90, "molten");
+    beam(c, 50, 84, 80, 58, "eafaff", "6ec7ff");
+  }),
+  "ion-squall": stage(c => {
+    for (const [x, y, rx, ry, seed] of [[150, 26, 46, 22, 3], [164, 70, 34, 24, 4], [128, 92, 40, 18, 5], [118, 20, 28, 15, 6]] as const) {
+      cloud(c, x, y, rx, ry, gasRamp, seed);
+    }
+    ship(c, 46, 60, 193);
+    bolt(c, [[118, 6], [106, 30], [122, 42], [104, 68], [116, 82], [100, 104]], 11);
+    bolt(c, [[160, 14], [146, 38], [160, 56], [140, 78], [150, 100]], 12);
+    bolt(c, [[190, 30], [172, 52], [184, 70], [168, 96]], 13);
+    for (const [x, y] of [[88, 40], [92, 72]] as const) halo(c, x, y, 4, "a0d8ff", "433974");
+  }),
+  "fuel-peddler": stage((c, s) => {
+    ship(c, 46, 34, 29);
+    s.girder(98, 74, 184, 74, 2, 2, "copper");
+    for (const x of [104, 134, 164]) s.drum(x, 74, 14, 5, "molten", "trim");
+    s.block(78, 66, 16, 20, 4, "copper");
+    s.bake(c);
+    beam(c, 82, 66, 58, 40, "fee761", "be4a2f");
+    for (let i = 0; i < 6; i++) halo(c, 70 - i * 2, 54 - i * 3, 2, "feae34", "be4a2f", "fee761");
+  }),
+  "ore-rich-asteroid": stage(c => {
+    orb(c, 132, 58, 40, greyRamp, 8, 0.32);
+    for (const [x, y, h] of [[112, 48, 18], [122, 60, 12], [146, 66, 15], [156, 52, 9], [134, 34, 8], [104, 66, 8]] as const) {
+      halo(c, x, y - h / 2, Math.round(h * 0.7), "785da4", "3a2a55", "c29be4");
+      for (let j = 0; j < h; j++) {
+        const w = Math.max(1, Math.round((h / 4) * (j < h / 3 ? (j + 1) / (h / 3) : 1)));
+        for (let i = -w; i <= w; i++) set(c, x + i + Math.round(j / 5), y - h + j, i === -w || i === w ? "392d58" : i < 0 ? "eee0ff" : i === 0 ? "c29be4" : "785da4");
+      }
+    }
+    orb(c, 182, 100, 8, greyRamp, 3, 0.4);
+    orb(c, 80, 96, 5, greyRamp, 4, 0.4);
+    ship(c, 40, 50, 61);
+    beam(c, 70, 50, 104, 52, "d6f6ff", "63c7e8");
+    fire(c, 104, 52, 5);
+  }),
+  "toll-gate": stage((c, s) => {
+    for (const y of [21, 95]) {
+      s.block(92, y - 11, 30, 22, 5, "ferric");
+      s.drum(107, y, 7, 8, "molten", "accent");
+    }
+    s.bake(c);
+    for (let x = 103; x <= 111; x += 4) beam(c, x, 34, x, 84, "ffd0b0", "a22633");
+    ship(c, 46, 56, 193);
+    ship(c, 158, 56, 401, { left: true });
+  }),
+  "glass-forge": stage((c, s) => {
+    sun(c, 166, 38, 24);
+    s.block(96, 58, 58, 40, 5, "copper");
+    s.drum(140, 78, 13, 8, "copper", "trim");
+    s.block(102, 66, 24, 24, 9, "ferric");
+    s.girder(124, 58, 150, 40, 1, 4, "ferric");
+    s.bake(c);
+    fire(c, 113, 70, 9);
+    beam(c, 154, 44, 120, 68, "fffbe0", "feae34");
+    ship(c, 46, 62, 12);
+    for (let i = 0; i < 5; i++) halo(c, 80 + i * 5, 66 + (i % 2) * 6, 2, "d6f6ff", "63c7e8");
+  }),
+  "funeral-orbit": stage((c, s) => {
+    sun(c, 176, 56, 18);
+    orbit(c, 112, 58, 68, 40, "8a9ba8", "38474f");
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.6;
+      const x = Math.round(112 + 68 * Math.cos(a)), y = Math.round(58 + 40 * Math.sin(a));
+      s.plate(x - 12, y - 2, 7, 5, 2, "glass", "ferric");
+      s.plate(x + 6, y - 2, 7, 5, 2, "glass", "ferric");
+      s.girder(x - 6, y, x + 6, y, 0, 3, "ferric");
+      s.drum(x, y, 5, 4, "polar", "trim");
+    }
+    s.bake(c);
+    ship(c, 70, 58, 88);
+  }),
+  "cold-storage": () => depot(17, 33, (c, s) => {
+    const n = noise(77);
+    // Frost settles on the upper faces.
+    c.data = c.data.map((colour, at) => {
+      if (!colour) return colour;
+      const above = c.data[at - c.width * 2];
+      return !above && n() < 0.75 ? "d6f6ff" : n() < 0.06 ? "9fd8ff" : colour;
+    });
+    s.block(268, 118, 70, 56, 7, "glacial");
+    s.plate(282, 130, 42, 34, 12, "glass", "glacial", 3);
+    s.plate(301, 130, 3, 34, 13, "mech", "glacial");
+    s.bake(c);
+    halo(c, 303, 134, 18, "d6f6ff", "63c7e8");
+  }),
+  "mine-choir": stage((c, s) => {
+    for (const [x, y] of [[98, 26], [128, 56], [112, 92], [156, 24], [168, 74], [150, 98]] as const) mine(c, s, x, y);
+    for (const [x, y] of [[98, 23], [128, 53], [112, 89]] as const) wave(c, x, y, [12, 16], "e5623f");
+    ship(c, 40, 56, 144);
+  }),
+  "sun-sail": stage((c, s) => {
+    sun(c, 178, 24, 15);
+    // Gilded foil stretched in four panels between spars.
+    const [cx, cy] = [126, 58];
+    for (let j = -48; j <= 48; j++) for (let i = -44; i <= 44; i++) {
+      const d = Math.abs(i) / 44 + Math.abs(j) / 48;
+      if (d > 1) continue;
+      const fold = Math.sin((i + j) / 5) * 0.4 + Math.sin((i - j * 2) / 9) * 0.3;
+      const light = 2.2 - (i * 0.02 - j * 0.035) + fold + (i > 0 !== j > 0 ? -0.5 : 0.3);
+      const ramp = ["6b3a1f", "a35b36", "d9903a", "feae34", "fee761", "fffbe0"];
+      const level = Math.max(0, Math.min(5, Math.floor(light + ((cx + i + cy + j) % 2 ? 0.3 : 0))));
+      set(c, cx + i, cy + j, d > 0.96 || i === 0 || j === 0 ? "3e2731" : ramp[level]!);
+    }
+    for (const [dx, dy] of [[0, -48], [44, 0], [0, 48], [-44, 0]] as const) s.drum(cx + dx, cy + dy, 3, 2, "ferric");
+    s.drum(cx, cy, 8, 4, "ferric");
+    s.bake(c);
+    ship(c, 38, 82, 57);
+    beam(c, 66, 78, 116, 60, "d6f6ff", "63c7e8");
+  }),
+  "ghost-market": () => depot(57, 96, (c, s) => {
+    // The place is half there: its lower half thins away.
+    c.data = c.data.map((colour, at) => {
+      const x = at % c.width, y = Math.floor(at / c.width);
+      return colour && x > 56 && y < 196 && ((x + y) % 2) && y > 90 ? null : colour;
+    });
+    pod(c, s, 196, 176, "abyssal");
+    for (const [x, y] of [[154, 182], [236, 190], [262, 170]] as const) crate(s, x, y, 14, "abyssal");
+    s.bake(c);
+    for (const [x, y] of [[196, 150], [161, 166], [243, 174], [269, 154]] as const) halo(c, x, y, 9, "c29be4", "785da4");
+  }),
+  "racing-beacon": stage((c, s) => {
+    orbit(c, 104, 58, 84, 34, "63c74d", "265c42", 7);
+    orbit(c, 104, 58, 62, 22, "63c74d", "265c42", 7);
+    for (const [x, y] of [[22, 58], [186, 58], [104, 26], [104, 92]] as const) {
+      s.plate(x - 2, y - 8, 4, 14, 3, "metal", "verdant");
+      s.drum(x, y + 6, 6, 3, "verdant");
+    }
+    for (let i = 0; i < 16; i++) s.plate(92 + (i % 8) * 3, 6 + Math.floor(i / 8) * 3, 3, 3, 2, (i + Math.floor(i / 8)) % 2 ? "light" : "outline", "ferric");
+    s.bake(c);
+    for (const [x, y] of [[22, 50], [186, 50], [104, 18]] as const) halo(c, x, y, 7, "8cc765", "265c42");
+    for (let i = 0; i < 40; i++) halo(c, 92 - i * 2, 85 - Math.round((i * i) / 90), Math.max(1, 4 - Math.floor(i / 10)), "6ec7ff", "3a5f9a", i < 8 ? "eafaff" : "6ec7ff");
+    ship(c, 122, 85, 205);
+  }),
+  "black-box": stage((c, s) => {
+    s.block(106, 44, 40, 32, 6, "molten");
+    for (const x of [112, 122, 132]) s.plate(x, 46, 5, 26, 10, "mech", "obsidian");
+    s.plate(124, 26, 3, 20, 9, "metal", "ferric");
+    s.drum(126, 26, 4, 10, "molten", "accent");
+    for (const [x, y] of [[152, 88], [94, 92], [170, 44], [164, 66]] as const) s.plate(x, y, 9, 6, 2, "shadow", "obsidian", 3);
+    s.bake(c);
+    halo(c, 126, 16, 6, "e5623f", "a22633", "ffd0b0");
+    wave(c, 126, 18, [9, 15], "e5623f");
+    ship(c, 46, 58, 19);
+  }),
+  "ice-comet": stage(c => {
+    const random = noise(9);
+    for (let i = 0; i < 260; i++) {
+      const t = random();
+      const x = Math.round(134 - t * 112), y = Math.round(38 + t * 42 + (random() - 0.5) * (6 + t * 30));
+      const colour = t < 0.3 ? "eafaff" : t < 0.65 ? "6ec7ff" : "1f7fb5";
+      for (let k = 0; k < (1 - t) * 6 + 1; k++) set(c, x - k, y + Math.round(k / 3), k < 2 ? colour : "1f7fb5");
+    }
+    halo(c, 146, 34, 30, "55bde0", "124e89", "55bde0");
+    orb(c, 146, 34, 18, iceRamp, 6, 0.35);
+    ship(c, 56, 82, 71);
+    for (const [x, y] of [[76, 68], [92, 76]] as const) halo(c, x, y, 3, "a8ecf8", "1f7fb5");
+  }),
+  "mirror-array": stage((c, s) => {
+    orb(c, 164, 80, 30, seaRamp, 2, 0.12, 3);
+    s.girder(70, 16, 144, 46, 1, 2, "ferric");
+    for (let i = 0; i < 4; i++) {
+      const x = 68 + i * 22, y = 10 + i * 9;
+      s.plate(x, y, 17, 26, 4, "shadow", "ferric", 2);
+      s.plate(x + 1, y + 1, 15, 24, 5, "glass", "glacial", 1);
+      for (let k = 2; k < 15; k += 2) s.plate(x + k, y + 1 + k, 2, 3, 5, "glassHi", "glacial");
+      s.plate(x + 8, y + 1, 1, 24, 5, "mech", "glacial");
+    }
+    s.bake(c);
+    for (const x of [98, 120, 142]) beam(c, x, Math.round(x / 3), 160, 70, "fffbe0", "feae34");
+    halo(c, 160, 70, 6, "fee761", "be4a2f");
+    ship(c, 38, 86, 120);
+  }),
+  "auction-pod": stage((c, s) => {
+    s.girder(86, 14, 188, 14, 3, 5, "ferric");
+    for (const [x, alloy] of [[96, "abyssal"], [148, "glacial"]] as const) {
+      s.girder(x + 16, 16, x + 16, 46, 1, 3, "ferric");
+      s.block(x, 46, 34, 42, 6, alloy);
+      s.drum(x + 17, 68, 10, 9, alloy, "trim");
+    }
+    s.bake(c);
+    
+    ship(c, 42, 72, 250);
+  }),
+  "gravity-well": stage((c, s) => {
+    for (const [rx, near, far] of [[58, "392d58", "251e40"], [46, "785da4", "392d58"], [34, "c29be4", "785da4"], [23, "eee0ff", "c29be4"]] as const) {
+      orbit(c, 136, 60, rx, Math.round(rx * 0.55), near, far, 9);
+      orbit(c, 136, 61, rx - 2, Math.round(rx * 0.55) - 1, far, far, 3);
+    }
+    halo(c, 136, 60, 20, "785da4", "392d58", "0d0a18");
+    orb(c, 136, 60, 9, ["05040a", "0d0a18", "181425"], 4);
+    s.plate(114, 28, 14, 7, 2, "glass", "glacial");
+    s.plate(146, 28, 14, 7, 2, "glass", "glacial");
+    s.girder(126, 32, 148, 32, 0, 3, "ferric");
+    s.drum(137, 32, 8, 5, "ferric");
+    s.bake(c);
+    ship(c, 40, 60, 310);
+    beam(c, 70, 56, 124, 36, "d6f6ff", "3a5f9a");
+  }),
+  "red-crossing": stage((c, s) => {
+    ship(c, 64, 28, 501);
+    ship(c, 48, 86, 502);
+    pod(c, s, 94, 60, "polar");
+    // The hospital flag: a red cross on a white board above the courier.
+    for (let y = 36; y <= 50; y++) for (let x = 87; x <= 101; x++) {
+      const red = (Math.abs(x - 94) < 2 && Math.abs(y - 43) < 6) || (Math.abs(y - 43) < 2 && Math.abs(x - 94) < 6);
+      set(c, x, y, x === 87 || x === 101 || y === 36 || y === 50 ? "101c24" : red ? "e5433f" : "eafaff");
+    }
+    ship(c, 160, 36, 77, { left: true });
+    ship(c, 164, 88, 90, { left: true });
+    for (const [y, x] of [[30, 106], [52, 118], [84, 110]] as const) beam(c, x, y, x + 16, y, "ffd0b0", "a22633");
+    fire(c, 112, 70, 6);
+  }),
+  "static-garden": stage((c, s) => {
+    const random = noise(31);
+    const heads: [number, number][] = [];
+    for (let i = 0; i < 6; i++) {
+      const x = 86 + i * 19, y = 26 + Math.floor(random() * 40);
+      s.girder(x, 106, x + 6, 78, 1, 2, "verdant");
+      s.girder(x + 6, 78, x, y, 1, 2, "verdant");
+      for (const side of [-1, 1]) {
+        const leaf = 84 + side * 5 + (i % 3) * 3;
+        for (let k = 0; k < 3; k++) s.plate(x + 4 + side * (k * 3 + 1), leaf - k * 2, 4, 3, 3, "mid", "verdant", 1);
+      }
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        s.plate(Math.round(x + Math.cos(a) * 8) - 2, Math.round(y + Math.sin(a) * 8) - 2, 5, 5, 4, "metal", "verdant", 2);
+      }
+      s.drum(x, y, 6, 5, "verdant", "trim");
+      heads.push([x, y]);
+    }
+    s.bake(c);
+    for (const [x, y] of heads) halo(c, x, y - 5, 4, "fee761", "8cc765");
+    bolt(c, [heads[1]!, heads[2]!, heads[3]!], 8);
+    ship(c, 40, 52, 410);
+  }),
+  "lifeboat": stage((c, s) => {
+    pod(c, s, 92, 68, "molten");
+    s.block(164, 14, 28, 86, 6, "ferric");
+    for (const y of [30, 57, 84]) s.drum(172, y, 7, 10, "verdant");
+    s.bake(c);
+    halo(c, 92, 52, 5, "e5623f", "a22633", "ffd0b0");
+    wave(c, 92, 54, [9, 14], "e5623f");
+    ship(c, 40, 68, 133);
+    for (let x = 114; x < 162; x += 11) for (const y of [59, 77]) halo(c, x, y, 3, "8cc765", "265c42", "eaffd0");
+  }),
+  "scrap-press": stage((c, s) => {
+    for (const x of [88, 172]) s.block(x, 8, 16, 98, 4, "copper");
+    s.block(100, 14, 76, 28, 7, "harbor");
+    for (let x = 108; x < 170; x += 14) s.plate(x, 40, 7, 8, 9, "metal", "ferric", 3);
+    s.block(100, 84, 76, 20, 5, "obsidian");
+    for (const [x, y, alloy] of [[108, 72, "ferric"], [128, 68, "copper"], [150, 74, "glacial"]] as const) {
+      s.plate(x, y, 16, 9, 4, "mid", alloy, 4);
+      s.plate(x + 3, y - 3, 7, 6, 6, "metal", alloy, 2);
+    }
+    s.bake(c);
+    fire(c, 137, 62, 10);
+    for (let i = 0; i < 14; i++) set(c, 118 + (i * 17) % 42, 50 + (i * 11) % 20, "fee761");
+    ship(c, 42, 56, 222);
+  }),
+  "distress-decoy": stage((c, s) => {
+    orb(c, 165, 52, 28, rockRamp, 12, 0.3);
+    ship(c, 156, 62, 305, { left: true, dark: true });
+    s.plate(114, 44, 4, 30, 6, "metal", "ferric");
+    s.drum(116, 74, 10, 4, "ferric");
+    s.drum(116, 42, 4, 8, "molten", "accent");
+    crate(s, 96, 86, 16, "harbor");
+    crate(s, 118, 90, 13, "glacial");
+    s.bake(c);
+    halo(c, 116, 34, 7, "e5623f", "a22633", "ffd0b0");
+    wave(c, 116, 34, [13, 20], "e5623f");
+    halo(c, 138, 60, 3, "e5623f", "a22633");
+    ship(c, 40, 56, 66);
+  }),
+  "storm-chaser": stage((c, s) => {
+    for (const [x, y, rx, ry, seed] of [[38, 18, 36, 16, 8], [162, 22, 36, 20, 9], [164, 94, 34, 16, 10]] as const) {
+      cloud(c, x, y, rx, ry, gasRamp, seed);
+    }
+    ship(c, 92, 68, 193);
+    s.girder(92, 54, 92, 24, 1, 3, "ferric");
+    s.drum(92, 22, 6, 5, "glacial");
+    s.bake(c);
+    halo(c, 92, 17, 10, "6ec7ff", "3a5f9a");
+    bolt(c, [[140, 6], [118, 14], [126, 20], [96, 17]], 21);
+    bolt(c, [[40, 6], [62, 12], [58, 16], [88, 17]], 22);
+    bolt(c, [[182, 34], [156, 48], [170, 60], [150, 94]], 23);
+    pod(c, s, 34, 96, "abyssal");
+  }),
+  "sealed-crates": stage((c, s) => {
+    ship(c, 42, 56, 511);
+    s.girder(94, 32, 184, 32, 2, 2, "ferric");
+    s.girder(94, 80, 184, 80, 2, 2, "ferric");
+    for (let i = 0; i < 8; i++) crate(s, 98 + (i % 4) * 22, 36 + Math.floor(i / 4) * 22, 19, i === 3 ? "ferric" : "copper");
+    // One crate has a porthole, and someone looking out of it.
+    s.drum(174, 45, 9, 10, "ferric", "glass");
+    s.bake(c);
+    halo(c, 174, 38, 7, "fee761", "be4a2f", "fffbe0");
+    for (const [y, w] of [[35, 1], [36, 2], [37, 2], [38, 1], [39, 1], [40, 3], [41, 4]] as const) {
+      for (let x = -w; x <= w; x++) set(c, 174 + x, y, "181425");
+    }
+  }),
+  "passenger": stage((c, s) => {
+    // The courier's cutter has set them down on a landing stage with their chair and trunk.
+    s.block(92, 70, 88, 26, 4, "harbor");
+    s.drum(104, 82, 6, 8, "verdant");
+    crate(s, 150, 52, 18, "copper");
+    // A high-backed chair, and the courier standing beside it in a pressure suit.
+    s.plate(132, 46, 12, 18, 5, "shadow", "copper", 3);
+    s.plate(134, 48, 8, 12, 6, "trim", "molten", 2);
+    s.plate(130, 62, 16, 4, 7, "mid", "copper", 1);
+    for (const x of [131, 143]) s.plate(x, 66, 2, 5, 3, "mech", "copper");
+    s.drum(114, 41, 7, 9, "polar", "glass");
+    s.plate(109, 48, 11, 14, 8, "metal", "polar", 2);
+    s.plate(112, 51, 5, 4, 9, "trim", "molten");
+    for (const x of [105, 120]) s.plate(x, 50, 4, 10, 7, "mid", "polar", 1);
+    for (const x of [109, 115]) s.plate(x, 62, 5, 9, 6, "shadow", "polar", 1);
+    pod(c, s, 178, 32, "polar");
+    ship(c, 42, 56, 640);
+    for (let x = 72; x < 92; x += 8) halo(c, x, 70, 3, "8cc765", "265c42", "eaffd0");
+  }),
+  "drift-trader": stage((c, s) => {
+    ship(c, 40, 56, 705);
+    s.girder(86, 58, 190, 58, 1, 2, "abyssal");
+    for (const [x, alloy] of [[104, "solar"], [132, "glacial"], [160, "candy"]] as const) {
+      s.girder(x, 58, x, 76, 0, 2, "abyssal");
+      crate(s, x - 9, 74, 18, alloy);
+    }
+    pod(c, s, 166, 32, "abyssal");
+    for (const x of [104, 132, 160]) halo(c, x, 46, 5, "fee761", "be4a2f", "fffbe0");
+  }),
+  "derelict-tender": stage((c, s) => {
+    // A broken-backed tender: two halves, open holds and one lamp still lit.
+    for (const x of [96, 120]) s.block(x, 30, 22, 46, 5, "obsidian");
+    for (const x of [156, 176]) s.block(x, 46, 18, 40, 4, "obsidian");
+    s.girder(142, 52, 156, 60, 2, 3, "ferric");
+    s.plate(100, 46, 16, 18, 7, "shadow", "copper", 2);
+    s.drum(131, 36, 8, 9, "glacial", "trim");
+    crate(s, 146, 88, 11, "copper");
+    crate(s, 140, 26, 9, "harbor");
+    s.bake(c);
+    halo(c, 108, 54, 7, "fee761", "be4a2f", "fffbe0");
+    for (const [x, y] of [[148, 44], [152, 72]] as const) halo(c, x, y, 3, "e5623f", "a22633");
+    ship(c, 42, 66, 818);
+  }),
+  "stranded-pilot": stage((c, s) => {
+    pod(c, s, 114, 60, "harbor");
+    for (const side of [-1, 1]) {
+      s.girder(110, 60, 92, 60 + side * 28, 0, 3, "copper");
+      s.plate(84, 60 + side * 30 - 5, 14, 10, 4, "mid", "copper", 4);
+    }
+    s.block(172, 34, 22, 48, 5, "ferric");
+    s.drum(180, 58, 6, 9, "verdant");
+    s.bake(c);
+    for (const [x, y] of [[74, 30], [68, 86], [78, 94]] as const) halo(c, x, y, 4, "d6f6ff", "3a5f9a");
+    halo(c, 116, 42, 3, "fee761", "be4a2f");
+    ship(c, 40, 24, 88);
+  }),
+  "wired-weapon-rack": stage((c, s) => {
+    ship(c, 38, 52, 42, { dark: true });
+    for (const y of [20, 92]) s.block(86, y - 6, 102, 13, 3, "obsidian");
+    for (const x of [94, 118, 142, 166]) {
+      s.block(x, 34, 16, 50, 6, "ferric");
+      s.plate(x + 5, 16, 6, 22, 7, "metal", "ferric");
+      s.plate(x + 4, 16, 8, 3, 8, "trim", "molten");
+    }
+    s.plate(68, 66, 18, 16, 7, "mid", "molten", 3);
+    s.plate(72, 70, 6, 4, 9, "glow", "molten");
+    s.bake(c);
+    beam(c, 84, 74, 186, 58, "ffd0b0", "a22633");
+    halo(c, 77, 72, 7, "e5623f", "a22633", "ffd0b0");
+  }),
+};
+
+export function eventPicture(id: string): Pixels {
+  const draw = events[id];
+  if (!draw) throw new Error(`No drawing for ${id}`);
+  return draw();
+}

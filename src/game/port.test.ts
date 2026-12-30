@@ -165,8 +165,11 @@ describe("where a purchase goes", () => {
     return state;
   }
 
+  /** A pod the ship has no copy of, so buying it adds a module. */
+  const spare = { ...pod, id: "spare-pod" };
+
   it("uses a rotated opening even with full cargo and keeps existing positions", () => {
-    const state = offer(["####", "##.."], [pod, pod], pod, 90);
+    const state = offer(["####", "##.."], [pod, pod], spare, 90);
     const after = shipOf(act(state, buy));
     expect(after.installed.slice(0, 2)).toEqual(shipOf(state).installed);
     expect(after.installed[2]).toMatchObject({ uid: 3, x: 2, y: 0, rotation: 1 });
@@ -175,10 +178,10 @@ describe("where a purchase goes", () => {
   });
 
   it("stows a disassembled module at exact capacity but rejects one unit over", () => {
-    const stowed = act(offer(["#", "#"], [pod], pod, 39), buy);
+    const stowed = act(offer(["#", "#"], [pod], spare, 39), buy);
     expect(cargoUsed(shipOf(stowed), stowed)).toBe(45);
-    expect(shipOf(stowed).stowed[0]?.module).toEqual(pod);
-    const full = offer(["#", "#"], [pod], pod, 40);
+    expect(shipOf(stowed).stowed[0]?.module).toEqual(spare);
+    const full = offer(["#", "#"], [pod], spare, 40);
     const before = structuredClone(full);
     expect(() => act(full, buy)).toThrow("No space on the grid or in cargo");
     expect(full).toEqual(before);
@@ -536,7 +539,9 @@ describe("the newer bonuses", () => {
     expect(() => act(scrapOf(7), { type: "build", uid })).toThrow("takes 8 Scrap, and you have 7");
     const built = act(scrapOf(8), { type: "build", uid });
     expect(built.goods).toEqual([]);
-    expect(shipOf(built).stowed.map(({ module }) => module.id)).toEqual(["pulse-laser"]);
+    // The ship has a Pulse laser, so the build upgrades it.
+    expect(shipOf(built).stowed).toEqual([]);
+    expect(shipOf(built).installed.find(({ uid }) => uid === 2)).toMatchObject({ upgrades: 1 });
     expect(shipOf(built).blueprints).toEqual([]);
     expect(() => act(built, { type: "build", uid })).toThrow("don't have that blueprint");
   });

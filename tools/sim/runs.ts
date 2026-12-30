@@ -95,7 +95,8 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
       case "bonus": {
         const preference = ["upgrade", "maxHull", "credits", "fuel", "bounty", "blueprint", "gridExtension", "goods"];
         const kind = preference.find(k => stage.bonuses.some(b => b.kind === k));
-        state = act({ type: "takeBonus", index: stage.bonuses.findIndex(b => b.kind === kind) });
+        state = stage.bonuses.some(b => b.kind === "module" && b.edge) ? act({ type: "skipActReward" })
+          : act({ type: "takeBonus", index: stage.bonuses.findIndex(b => b.kind === kind) });
         break;
       }
       case "port":
@@ -128,7 +129,7 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
       case "event": {
         if (stage.ship.hull <= 0) return finish("hull");
         const choices = eventById(config, stage.eventId).choices;
-        const index = choices.findIndex(choice => !whyNot(state, stage.ship, choice));
+        const index = choices.findIndex(choice => !whyNot(state, stage.ship, choice, stage.terms));
         state = act(stage.result ? { type: "leaveEvent" } : { type: "choose", index });
         break;
       }

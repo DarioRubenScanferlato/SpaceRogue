@@ -2,9 +2,9 @@
 
 Proposed modules of every type: thrusters, reactor, weapons, shields, cargo bay, utilities, drone ports and upgrade modules. The starting modules in the game are listed in [starting-modules.md](../starting-modules.md). Entries follow the [proposal format](../README.md#proposal-format).
 
-Besides the common fields, each module lists its type, its tier (starting or later), its shape and its stats. A module written for a build also names its [archetype](../../design/archetypes.md).
+Besides the common fields, each module lists its type, whether it is in the starting pool, its shape and its stats. A module written for a build also names its [archetype](../../design/archetypes.md).
 
-Later-tier modules aim to be 1.3 to 2 times as effective as starting ones, and to cost more ship space, energy, fuel, ammo or credits. Every number is a first guess for playtesting. Shapes use the notation of [starting-modules.md](../starting-modules.md): `#` is a cell, `.` is empty, rows are separated by `/`.
+Non-starter modules aim to be 1.3 to 2 times as effective as starting ones, and to cost more ship space, energy, fuel, ammo or credits. Every number is a first guess for playtesting. Shapes use the notation of [starting-modules.md](../starting-modules.md): `#` is a cell, `.` is empty, rows are separated by `/`.
 
 | Module type |
 | --- |

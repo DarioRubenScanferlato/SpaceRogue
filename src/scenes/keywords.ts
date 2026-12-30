@@ -36,6 +36,7 @@ function createTip(scene: Scene) {
   const heading = scene.add.text(14, 10, "", { resolution: renderScale, fontFamily, fontSize: 18, fontStyle: "bold", color: "#85ecfa" });
   const hint = scene.add.text(318, 14, "", { resolution: renderScale, fontFamily, fontSize: 12, color: "#c5e0e7" }).setOrigin(1, 0);
   const body = scene.add.text(14, 40, "", { resolution: renderScale, fontFamily, fontSize: 15, wordWrap: { width: 304 } }).setLineSpacing(3);
+  for (const label of [heading, hint, body]) label.setVertexRoundMode("full");
   box.add([back, heading, hint, body]);
   let pinned = false;
   let source: GameObjects.Text | undefined;

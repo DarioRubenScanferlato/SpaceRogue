@@ -1,3 +1,4 @@
+import { stationModules } from "./modules/station";
 import type { PortConfig } from "../game/port";
 import { portModules } from "./modules";
 import { ore, scrap, tradeGoods } from "./tradeGoods";
@@ -7,6 +8,7 @@ import { ore, scrap, tradeGoods } from "./tradeGoods";
  * in docs/content that work without overheat or drones. Numbers are first guesses.
  */
 export const port: PortConfig = {
+  stationModules,
   tradeGoods,
   maxUpgrades: 2,
   modulesOnOffer: 3,

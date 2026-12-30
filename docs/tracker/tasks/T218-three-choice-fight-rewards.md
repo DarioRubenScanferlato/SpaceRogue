@@ -3,22 +3,22 @@ id: T218
 title: Offer a choice of three rewards after a fight
 epic: E5
 kind: build
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-**Keep these reward amounts for beta?** I recommend testing the repair options separately before raising the payouts. On the same 3,000 starts, wins rose from 178 to 603 and mean Act 2 entry hull rose from 46.3% to 52.5%. Almost two thirds of runs still ended in Act 1. Of the ships that made Act 3, 87.6% won. [Full study and item rankings](../../design/fight-reward-study.md).
+Following your note, the old payout is gone and the win screen now shows only the title and the three choices. A fight pays exactly what you pick.
 
-The original payout stays. Extra credits are always available. Two other choices draw from repairs, fuel and ammo with amounts based on challenge. Elite gear and the tender’s drone roll replace one slot. Packed modules and crates require cargo room. Decline supplies or open Ship to clear space, then take one bonus or skip. A station clear keeps the stronger act choices instead of adding a second payout. The final station ends the run.
+This makes the game much harder. In the simulator, runs that clear Act 1 fall from 51% to 29%, and runs that win all three acts from 37% to 5%. Running out of fuel stays rare; the pilot mostly dies because it can afford less repair and fewer upgrades. Raising only the credit choice to about double did little (Act 1 33%). Should I raise the amounts in all the choices to make up for it, or do you want it this tight? I suggest playing an act first, then raising hull, fuel and credits together if it feels starved.
 
-Chrome checks covered collecting credits, packing the module and declining a reward. Use the local reward shortcut to try the act skip. The automated pilot prefers repairs, low supplies and then credits. It never picks optional equipment. No human playtest, shop repair service or transition healing is included in this comparison.
+One related change: Exit Interview used to cost the fight's credits. It now costs the bonus choice, so it isn't free.
 
-![Normal win with the guaranteed payout and three choices. Staged Scrap skiff fight using the local boss shortcut ship.](../../design/pictures/t218-normal.png)
-![Wooden frigate victory with a packed module option. Staged at five enemy hull to reach the reward quickly.](../../design/pictures/t218-elite.png)
-![Local Blockade playtest after winning. Choose one stronger act reward or skip it.](../../design/pictures/t218-boss.png)
+![A normal win](../../design/pictures/t218-normal.png)
+![An elite win](../../design/pictures/t218-elite.png)
+![Act reward after a boss](../../design/pictures/t218-boss.png)
 
 ## Goal
 
@@ -48,3 +48,5 @@ ok remove the older reward and all that bullshit text above "Choose one bonus or
 
 - 2026-12-28, `main`. Started implementation.
 - 2026-12-28, `main`. Implemented scaled beta choices and act reward skip. Typecheck, strict sim check, production build and 635 tests passed. Existing bundle warning remains. Played normal, elite and boss rewards in Chrome with staged encounters and confirmed taking and skipping. Ran npm run sim and the full 78,000-attempt campaign in parallel batches. The 3,000 normal starts matched a separate rerun exactly. Review the payout values before tuning recovery.
+- 2026-12-30, `main`. Reopened by the owner note: remove the old payout and the text above the choice.
+- 2026-12-30, `main`. Non-boss fights now pay only the chosen bonus, including no listed goods. Removed the text above the choice. Boss fights and bounties, salvage mods and the boss act reward are unchanged. Also fixed a T210 bug the simulator found: a ship mod that shrinks cargo could be handed over into a hold with no room. `npm test` 741 passed, typecheck clean, `npm run sim -- --runs` compared before and after. Normal and elite wins played in headless Chrome (the elite in a copy with a 4-hull Wooden frigate). The boss picture is from the first pass. `docs/design/fight-reward-study.md` still describes the old numbers.

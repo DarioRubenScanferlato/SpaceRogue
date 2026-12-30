@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { baseModule, canUpgrade, cellsOf, type Shape } from "../game/ship";
 import type { EventChoice } from "../game/event";
 import { betaRun } from "./run";
-import { courierEvents, events } from "./events";
+import { courierEvents, escortEvent, events, lastingEvents } from "./events";
 import { startingModules } from "./modules";
 import { describeEffect, moduleNotes, moduleStats } from "../scenes/stats";
 import { enemyExamples } from "./wikiFleet";
@@ -28,6 +28,13 @@ function terms(choice: EventChoice): string {
         case "damage": return `lose ${effect.hull} hull`;
         case "charged": return "full energy next battle";
         case "battle": return `fight ${effect.enemyId}`;
+        case "passenger": return effect.mod ? `${effect.payout} credits and a ship mod on reaching the marked stop (${effect.space} cargo)`
+          : `${effect.advance} credits now, ${effect.payout} on arrival (${effect.space} cargo)`;
+        case "trade": return effect.stock === "module" ? "one refitted module at list price" : "two ship mods at list price";
+        case "cutModule": return "a common or uncommon module";
+        case "refit": return `upgrade one module for ${effect.units} ${effect.good.name.toLowerCase()}`;
+        case "cabins": return effect.guarded ? "win a fight for a ship mod" : "a ship mod";
+        case "rescue": return "fight beside them; if they survive the win they escort you until the next act";
         default: throw Error("Missing event description");
       }
     });
@@ -158,7 +165,7 @@ it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", 
 });
 
 it("keeps docs/content/events-in-game.md in step with src/content/events.ts", async () => {
-  const entries = [...events, ...courierEvents].map((event) =>
+  const entries = [...events, ...courierEvents, ...lastingEvents, escortEvent].map((event) =>
     [
       `## ${event.name}`,
       event.situation,

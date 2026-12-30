@@ -154,3 +154,52 @@ These are likely explanations from the rules and test loadouts. A single additio
 | Damper screen | Recovery has to beat the next enemy shot. Extra points help only when the old cap filled, and piercing bypasses ordinary screens. |
 | Surge lattice | Recovery has to beat the next enemy shot. Extra points help only when the old cap filled, and piercing bypasses ordinary screens. |
 | Opportunist targeter | Tar and Needle already win 270 of 290 starts. Only a few fights can still flip. |
+
+## Later additions (T217)
+
+| Module | Old I | New I | Old II | New II |
+| --- | ---: | ---: | ---: | ---: |
+| Overdrive core | — | 4.83 | — | 1.03 ∗ |
+| Flywheel barrier | — | 2.41 ∗ | — | 12.76 ∗ |
+
+The two T217 additions have no pre-refit baseline. Overdrive wins 247 of 290 fights by rank I, leaving little room for extra generation to help. Flywheel needs a slow volley. With Rail driver it wins 191, 198 and 235 fights. The first upgrade extends shield life by one second. The second also adds a point per volley, crossing damage thresholds. The Pulse laser control never activates it. Test other slow guns before changing the price.
+
+## Upgrades over whole runs (T228)
+
+Run `npm run sim -- --upgrade-runs`. Seeds 9000–9199, all three offered ships, 600 runs per row, three acts. Each pair shares the seed, ship, lane and starting supplies, and is identical until the purchase. The pilot takes cautious routes and moves power by hand twice a second. **First call** buys the upgrade ahead of repairs and new modules. **Spare** buys it with what they leave. Both levels cost 50.
+
+| Purchase | When | Paid runs | Left for Act 2 / 3 / won | Wins, points | Jumps | Credits at Act 2 | Fuel | Ammo | Free cargo | Trade credits | No room per run |
+| --- | --- | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Save the credits | - | - | 40% / 16% / 8% | | | | | | | | 0.5 |
+| Save, fitting thrusters | - | - | 37% / 15% / 8% | | | | | | | | 0.5 |
+| weapon to level 1 | First call | 153 | 38% / 14% / 7% | -3.9 ± 5.1 | -3.8 ± 1.8 | -13.1 | -3.1 | -2.6 | +6.1 | -1.2 | 0.3 |
+| weapon to level 1 | Spare | 89 | 40% / 16% / 9% | +2.2 ± 7.0 | -0.2 ± 1.8 | -15.9 | -1.6 | -1.0 | +3.2 | +0.3 | 0.4 |
+| weapon to level 2 | First call | 185 | 37% / 13% / 7% | -5.4 ± 4.7 | -3.7 ± 1.5 | -19.3 | -2.5 | -2.0 | +4.7 | -1.3 | 0.3 |
+| weapon to level 2 | Spare | 115 | 40% / 16% / 9% | +0.9 ± 5.7 | -0.3 ± 1.4 | -20.8 | -1.1 | -0.6 | +2.0 | +0.0 | 0.4 |
+| reactor to level 1 | First call | 185 | 35% / 12% / 6% | -7.0 ± 4.3 | -5.5 ± 1.5 | -20.7 | -1.4 | -2.5 | +3.9 | -2.0 | 0.3 |
+| reactor to level 1 | Spare | 114 | 39% / 15% / 8% | -2.6 ± 4.5 | -2.1 ± 1.2 | -22.4 | -0.5 | -0.7 | +1.2 | -0.6 | 0.4 |
+| reactor to level 2 | First call | 185 | 35% / 12% / 6% | -6.5 ± 4.1 | -5.5 ± 1.5 | -21.1 | -1.4 | -2.3 | +3.7 | -2.0 | 0.3 |
+| reactor to level 2 | Spare | 115 | 39% / 15% / 8% | -1.7 ± 4.2 | -2.0 ± 1.2 | -23.2 | -0.5 | -0.7 | +1.2 | -0.5 | 0.4 |
+| shield to level 1 | First call | 52 | 41% / 18% / 10% | +21.2 ± 13.5 | +4.2 ± 3.2 | -20.1 | -1.3 | -1.4 | +3.1 | +1.5 | 0.4 |
+| shield to level 1 | Spare | 39 | 41% / 17% / 10% | +23.1 ± 13.4 | +4.7 ± 3.4 | -20.1 | +0.1 | 0.0 | -0.1 | +3.4 | 0.4 |
+| shield to level 2 | First call | 53 | 41% / 18% / 10% | +20.8 ± 13.3 | +4.1 ± 3.1 | -19.5 | -1.2 | -1.4 | +3.0 | +1.8 | 0.4 |
+| shield to level 2 | Spare | 40 | 41% / 17% / 10% | +22.5 ± 13.1 | +4.6 ± 3.3 | -19.3 | +0.1 | 0.0 | -0.1 | +3.8 | 0.4 |
+| thrusters to level 1 | First call | 25 | 37% / 15% / 8% | 0.0 ± 16.0 | -1.6 ± 4.0 | -15.8 | 0.0 | 0.0 | 0.0 | +0.1 | 0.5 |
+| thrusters to level 1 | Spare | 19 | 37% / 15% / 8% | +10.5 ± 14.2 | +1.1 ± 3.6 | -20.0 | 0.0 | 0.0 | 0.0 | +0.9 | 0.5 |
+| thrusters to level 2 | First call | 25 | 37% / 14% / 8% | -4.0 ± 13.8 | -3.4 ± 4.1 | -16.7 | 0.0 | 0.0 | 0.0 | -3.0 | 0.5 |
+| thrusters to level 2 | Spare | 19 | 37% / 15% / 8% | +10.5 ± 14.2 | +1.1 ± 3.6 | -20.0 | 0.0 | 0.0 | 0.0 | +0.9 | 0.5 |
+| cargoBay to level 1 | First call | 185 | 35% / 12% / 6% | -7.0 ± 3.7 | -5.8 ± 1.4 | -20.5 | -1.8 | -2.8 | +24.2 | -1.9 | 0.3 |
+| cargoBay to level 1 | Spare | 115 | 39% / 15% / 8% | -1.7 ± 3.4 | -2.1 ± 1.1 | -23.1 | -0.6 | -1.0 | +18.0 | -0.5 | 0.4 |
+| cargoBay to level 2 | First call | 185 | 34% / 11% / 6% | -8.1 ± 3.9 | -6.0 ± 1.5 | -21.4 | -1.8 | -2.3 | +23.6 | -2.0 | 0.3 |
+| cargoBay to level 2 | Spare | 115 | 39% / 15% / 8% | -2.6 ± 3.8 | -2.2 ± 1.1 | -23.1 | -0.6 | -1.0 | +18.0 | -0.6 | 0.4 |
+
+- **Shield upgrades pay.** About 22 more wins in 100 among runs that fitted a shield and could afford it (±13, 39 to 53 runs).
+- **Weapon upgrades break even with spare credits** (+2 ±7) and lose slightly ahead of repairs.
+- **Reactor and cargo bay upgrades do not pay.** Ahead of repairs they cost 6 to 8 wins in 100 (±4) and about 6 jumps. With spare credits they still cost about 2 jumps.
+- **Thrusters are unclear.** 19 to 25 runs, and every interval includes zero.
+- Level II rarely differs from level I, since few runs can afford the second step.
+
+Suggested change for the owner to judge: price reactor and cargo bay upgrades at 30, keep the others at 50, and run this again. No numbers were changed.
+
+Limits: the pilot wins only 8 in 100, so read differences and not totals. It buys no trade goods, so the trading value of a bigger bay is untested and that row is a floor. It upgrades one named module, keeps free grants, and never rearranges cargo to make room. Restricted bays appear as the generated decks have them.
+

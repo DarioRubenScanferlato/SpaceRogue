@@ -20,6 +20,7 @@ function partners(m: Module): string[] {
   }
   switch (m.id) {
     case "ammo-magazine": case "ammo-fabricator": return [...core, "slug-cannon"];
+    case "flywheel-barrier": return [...core, "rail-driver"];
     case "kindling-injector": return [...core, "ember-needle"];
     case "opportunist-targeter": return [...core, "tar-launcher", "needle-laser"];
     case "micro-jets": return [...core, "needle-laser", "pip-screen"];

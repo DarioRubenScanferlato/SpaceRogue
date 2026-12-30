@@ -306,3 +306,31 @@ function describeTrait(trait: WeaponTrait): string {
       return `+${trait.step} damage per shot, up to ${trait.max}`;
   }
 }
+
+export function statChange(current: number, next = current) {
+  return {
+    base: Math.min(current, next),
+    difference: Math.abs(next - current),
+    arrow: next < current ? "↓" : next > current ? "↑" : "",
+  };
+}
+
+/** Use fitted values, including the effects of adjacent modules. */
+export function upgradePreview(current: Module, next: Module): string {
+  const before = rawStats(current);
+  const changes: string[] = [];
+  for (const stat of rawStats(next)) {
+    const old = before.find(s => s.label === stat.label)?.text;
+    if (stat.text !== old) changes.push(`${stat.label}  ${old ?? "—"} → ${stat.text}`);
+  }
+  if (current.type === "weapon" && next.type === "weapon") {
+    if (current.energyPerShot !== next.energyPerShot) changes.push(`Energy/volley  ${current.energyPerShot} → ${next.energyPerShot}`);
+    if (current.ammoPerShot !== next.ammoPerShot) changes.push(`Ammo/volley  ${current.ammoPerShot} → ${next.ammoPerShot}`);
+  }
+  const now = moduleNotes(current), then = moduleNotes(next);
+  if (now !== then) {
+    if (now) changes.push("Now   " + now);
+    if (then) changes.push("Next   " + then);
+  }
+  return changes.join("\n");
+}

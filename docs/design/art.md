@@ -6,7 +6,7 @@ How to get pixel art for the game. This is the spike's comparison and recommenda
 
 The supplied ship generator draws the exterior from a seed. A shared cross-section describes the solid body before wings, engines or decorative details are added. Fit complete cells in this region and check the equipment and expansion options before accepting a ship. Growing up or left shifts the deck origin so installed equipment stays on the same hull pixels.
 
-At selection the exterior is visible until hover. The port and battle reuse the same hull. Installed modules use the host palette, with eight pixels per cell and fixed lighting as parts rotate (T143). Loose stock retains neutral plates. Hover the top-bar ship to see the exterior, an enlarged deck and current equipment (T144).
+At selection the exterior is visible until hover. The port and battle reuse the same hull. Installed modules use the host palette, with eight pixels per cell and fixed lighting as parts rotate (T143). Loose stock and the wiki use the same machinery on a neutral grey palette. Each part has a frame in its type's colour and its own mark, in `src/scenes/art/moduleMarks.ts` (T192). Hover the top-bar ship to see the exterior, an enlarged deck and current equipment (T144).
 
 ![Surge core, Rail driver and turned Cargo rack on Onyx Grist’s Hymn](pictures/t143-port.png)
 ![The same equipment on Fathom Lantern-7A](pictures/t143-battle.png)
@@ -61,11 +61,15 @@ Every picture in the game is drawn by code in `src/scenes/art/`. A module's spri
 
 ![Every module](pictures/sprites-modules.png)
 
+Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. Event fights and station guards keep one look per kind. The Dreadnought has its own dark, broad hull and the Wooden frigate is planked.
+
 ![The player's three hulls and the nine enemies plus the Dreadnought](pictures/sprites-ships.png)
 
 ![Ship mods, trade goods and events](pictures/sprites-pictures.png)
 
-**Backgrounds.** The port, the shops and the events each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
+**Event pictures (T194).** Each event is its own scene in `src/scenes/art/eventArt.ts`, with no sky or frame. Props are drawn like the station, by `sculpt.ts`: extruded plates with lit edges, glazed walls and an outline. Suns, rocks and gas are lit and dithered. Ships and stations come from their generators. The owner rejected flat shapes as looking drawn in a paint program.
+
+**Backgrounds.** The port and the shops each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
 
 **Source and licence.**
 
@@ -172,6 +176,12 @@ Show owned ship mods as icons in the pinned ship panel. Hover reveals the name a
 
 T179 owner review requires a single continuous flight deck with a visible route into a station entrance. Enlarge the individual structures, including the terminal, habitat rings and industrial buildings. Give parked ships distinct spaces on the deck. Use the procedural ship palette, directional shading, panel seams, glass and illuminated details throughout, including the maintenance equipment. Keep a slight overhead tilt to show the walls. Follow the departing ship across the station with the sky fixed behind it. Preserve the compact event station separately for T226.
 
+T179 requires an east-facing entrance where the apron joins the station, with the deck flowing into an opening in the station itself. Avoid placing a freestanding gate between two intact structures. During departure the two welding heads travel along the seams with staggered bursts of light and sparks. The pad buildings share the station’s stepped towers, curved glass, slanted window frames and directional shadows. The port seed varies the glass tunnel, floodlights, side barriers and control booth. Keep the approach markings visible through the glass. Match the tunnel perspective to the apron and extend the glazing to the station entrance.
+
 ## Shop module previews (T186)
 
 Use the fitted module sprite and current ship palette on sale and blueprint cards. Every offered cell occupies 32 pixels at the reference resolution. Preserve gaps, show the occupied count and draw a subtle cell grid. Enlarge the preview area if future modules exceed it. The ship view retains its own deck scale.
+
+## Owner revisions awaiting implementation
+
+T206 removes glow from text, including ship selection.

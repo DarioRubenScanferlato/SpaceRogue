@@ -142,3 +142,14 @@ it("uses the remaining battle fuel when discarding a capacity mod after victory"
   const after = applyAction(config, dump(full, "fuel", 1), drop);
   expect(after.stage).toMatchObject({ ship: { items: [] }, battle: { fuel: 45 } });
 });
+
+it("upgrades the owned module when the prize is a copy of it, whatever the hold carries", () => {
+  const { state, config } = won(5);
+  if (state.stage.name !== "battle") throw new Error("expected a battle");
+  const owned = state.stage.ship.installed.find(({ module }) => module.type === "weapon")!;
+  const offered = { ...state, stage: { ...state.stage, offer: [{ kind: "module" as const, module: owned.module }] } };
+  const after = applyAction(config, offered, { type: "leaveBattle", take: 0 });
+  if (after.stage.name !== "travel") throw new Error("expected the map");
+  expect(after.stage.ship.installed.find(({ uid }) => uid === owned.uid)?.upgrades).toBe(1);
+  expect(after.stage.ship.stowed).toEqual([]);
+});

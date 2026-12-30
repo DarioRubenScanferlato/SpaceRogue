@@ -3,17 +3,18 @@ id: T237
 title: Display the original run seed
 epic: E9
 kind: build
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-The top left now shows the original numeric seed throughout the run. Include it with your ship and route when reporting issues. It stays fixed even as the random generator advances. Verified in Chrome and across two act transitions in the 48-jump test. This does not add a seed entry field. I recommend keeping it visible for playtests.
+The seed appears when hovering over the Act / Jump text and hides when the pointer leaves. The flight log no longer repeats it. Accepting this means the hover presentation is ready for playtesting. The change is on main (commit `d6a552d`). Port and map were checked with seed 215 in Chrome; terminal screens and act transitions were not replayed for this change.
 
-![Seed 1700000000123 on the starting offers.](../../design/pictures/t237-pick.png)
-![Same seed after leaving port.](../../design/pictures/t237-map.png)
+![Port without hover](../../design/pictures/t237-hover-hidden.png)
+![Port with hover](../../design/pictures/t237-hover-port.png)
+![Map with hover](../../design/pictures/t237-hover-map.png)
 
 ## Goal
 
@@ -35,3 +36,6 @@ make it only visible if you hover on the Act/jump text in the gui
 
 - 2026-12-29, `main`. Started implementation.
 - 2026-12-29, `main`. Original seed verified in Chrome through travel and in the full replay. Typecheck and 640 tests passed.
+
+- 2026-12-29, `codex/t237-seed-hover`. Started the owner-requested hover change.
+- 2026-12-29, `codex/t237-seed-hover` (d6a552d). Seed appears on Act / Jump hover and is removed from the flight log. Chrome checked the port and map on seed 215; 667 tests and typecheck passed in the branch. Terminal screens and act transitions were not replayed; Merged into the owner checkout; terminal screens and transitions remain unverified for this change.

@@ -2,7 +2,9 @@
 
 [Three-act survival and starting mod comparisons](recovery-study.md)
 
-The home screen (T184) shows New Game, Tutorial and Options in that order. Only New Game is interactive. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
+The home screen (T184) shows New Game, Tutorial and Options in that order. Options is disabled. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
+
+Tutorial (T185) uses the regular beta rules with seed 215. The suggested route is Dove of Ashes, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a power slider ends guidance and the run continues. New Game and restarts have no guidance.
 
 A run starts with three steps, in this order:
 
@@ -14,7 +16,7 @@ All three steps are built. Every number here is a first guess for playtesting, a
 
 ## Pick a ship
 
-The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [three seeded examples](../content/ships.md). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. The outer wings can be thin because the deck and ordinary expansions must fit inside the central body. Reinforced weapon bays are the exception (T168). One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [how the offers are generated](../content/ships.md) (T191). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
@@ -98,11 +100,9 @@ Each module and ship mod on offer has a 10% chance of a 25% discount, rounded do
 
 Each upgrade develops the module’s role (T197, replacing T103). A flat damage point per hit favours fast guns and multishot. Compare sustained output, draw and volleys to kill. The [catalogue](../content/upgrades.md) shows the names, stats and effects at both levels. The [study](upgrade-study.md) compares their measured value.
 
-T197 owner revision pending. Hovering over Upgrade should show the current and upgraded values of every changed stat, including shorter cooldowns.
-
 Select a fitted or packed module to see the next form. The footprint, identity and resale value stay fixed. A first upgrade adds one trim rail and a second adds two bright rails. Resolve the permanent form before neighbouring boosters and ship mods. Evasion caps at 60%. Drone ports, Sensor mast and adjacent boosters have no paid forms. Recovered guns and shields shorten their generated cycles while preserving their effects.
 
-Use free grants before paid upgrades. Both ranks have the same price, above the starting budget. No shop sale discount applies. The shared upgrade rule also accepts a module selected by an event after the event checks its cost. T210 owns the Derelict tender interaction.
+Blue arrows and segments show increases, violet ones show decreases. Hover over Upgrade to compare current and next values, including cooldown reductions (T197). Use free grants before paid upgrades. Both ranks have the same price, above the starting budget. No shop sale discount applies. The shared upgrade rule also accepts a module selected by an event after the event checks its cost. T210 owns the Derelict tender interaction.
 
 ## Buying a module
 
@@ -116,6 +116,10 @@ At the space port and map shops, check every legal position and rotation before 
 | Neither cargo nor any legal arrangement can hold it | Show “No space on the grid or in cargo.” |
 
 Count the actual shapes and legal rotations. Free cell count alone cannot prove a fit. Never move existing modules automatically.
+
+### A second copy upgrades (T221)
+
+Taking a module the ship already has, installed or packed, upgrades that one by a level and adds nothing. It costs what the offer costs and needs no room. This covers shops, blueprints, port bonuses, fight rewards, salvage and events. The offer says what changes before it is taken, and with several matching copies the player picks. A copy is added as a normal module once no owned one can be upgraded. Station rewards that add edge cells are not affected, and duplicates already aboard stay.
 
 ## Changing the ship
 
@@ -133,9 +137,9 @@ The player can repair 30% of maximum hull, or explore, but not both. Exploring i
 
 ## Later ports in beta
 
-The beta has three acts of sixteen jumps each (T229), including the exit station. The starting port is jump zero. After the first and second bosses, carry the ship, cargo and credits into a new port. The player keeps the same hull and can upgrade it, claim a random boss reward stronger than the initial port bonuses and shop before travelling. Each new act has its own enemy and event pools, a harder boss and better rewards. The third boss ends the run. Nothing transfers into the next run.
+The beta has three acts of sixteen jumps each (T229), including the exit station. The starting port is jump zero. After the first and second bosses, carry the ship, cargo and credits into a new port. The player keeps the same hull and can upgrade it, attach a station module and shop before travelling. Each new act has its own enemy and event pools, a harder boss and better rewards. The third boss ends the run. Nothing transfers into the next run.
 
-The playable beta (T80) draws three distinct rewards from credits, maximum hull, extra grid cells and module upgrades. Each is worth twice its starting counterpart. Before the Act 2 and 3 rewards, any successful station exit restores half the missing hull for free, rounded up (T231). The port shows the amount. Supplies carry over. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
+The beta offers the [three edge modules](edge-rewards.md) or a skip (T181). Before the Act 2 and 3 rewards, any successful station exit restores half the missing hull for free, rounded up (T231). The port shows the amount. Supplies carry over. Until T81, later maps rotate subsets of the existing events and use tougher versions of the current opponents and Dreadnought with higher ordinary credit payouts.
 
 The owner ruled out ship changes in T80 (D42). T81 covers the later encounters.
 
@@ -145,7 +149,7 @@ Keep rest stops off step one. Each act begins at a port, so put the first shop n
 
 Use five module rarities, common through uncommon, rare, legendary and unique. Broaden ship mod variety and offer more chances to expand the grid after departure. Explore passenger deliveries, exotic merchants and equipment or upgrade rewards.
 
-The next boss reward design replaces doubled bonuses with a choice of three special modules. Placing one on the ship edge adds the cells it occupies. Plan exactly three reachable hyperjump stations per act (T135, T157) with distinct access challenges, including alternatives to boss fights. The [station proposal](hyperjump.md) awaits D46. Keep the single exit until approval.
+T181 replaces doubled bonuses with a choice of three special modules. Placing one on the ship edge adds the cells it occupies. Plan exactly three reachable hyperjump stations per act (T135, T157) with distinct access challenges, including alternatives to boss fights. The [station proposal](hyperjump.md) awaits D46. Keep the single exit until approval.
 
 ## Navigating beta routes (T152)
 

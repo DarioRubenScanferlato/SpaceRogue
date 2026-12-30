@@ -328,3 +328,77 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Holds 5 points. Starts empty. Restores 1 every 2 s for 2 energy. Each point restored repairs 1 hull if the shield touches two weapons.
 
 > **Owner comment:** _none yet_
+
+## Review batch 09
+
+### Breakwater
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 18 credits
+- Trade-off: Save energy for an opening burst at the cost of protection in long fights.
+- Type: Shield
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Start with 4 points. Lose any remaining points after 8 seconds. No recharge.
+
+> **Owner comment:** _none yet_
+
+### Return spring
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 26 credits
+- Trade-off: Risk exposing hull to refill the reactor or invest power to keep cover.
+- Type: Shield
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Hold 3 points. Restore 1 every 4 seconds for 4 energy. Breaking the last point adds 3 stored energy, up to capacity.
+
+> **Owner comment:** _none yet_
+
+### Iron curtain
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Rare
+- Cost: 38 credits
+- Trade-off: Carry ammunition in place of fuel for protection without reactor draw.
+- Type: Shield
+- Tier: Later
+- Shape: `###` (3 cells)
+- Stats: Start with 8 points. Every shot stopped consumes 1 ammo. At zero ammo the shield drops. No recharge.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Bounce screen
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 26 credits
+- Trade-off: A smaller shield that bites back.
+- Type: Shield
+- Starter: No
+- Shape: `##` (2 cells)
+- Stats: 3 shield points. Each shot it stops deals 1 damage to the shooter.
+
+> **Owner comment:** _none yet_
+
+### Panic bulkhead
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Common
+- Cost: 18 credits
+- Trade-off: No early cover for a large late shield.
+- Type: Shield
+- Starter: No
+- Shape: `##` (2 cells)
+- Stats: Offline until your hull falls below half, then raises 8 shield points at once, once a fight.
+
+> **Owner comment:** _none yet_

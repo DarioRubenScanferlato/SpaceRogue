@@ -1,3 +1,4 @@
+import { hint, tutorial, tutorialSeed } from "./tutorial";
 import { renderScale } from "./theme";
 import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
@@ -31,7 +32,8 @@ export class ShipSelectScene extends Scene {
     for (const key of this.textures.getTextureKeys()) {
       if (key.startsWith("hull:ship-") || key.startsWith("fitted:") || key.startsWith("enemy:")) this.textures.remove(key);
     }
-    this.run = createRun(runConfig, Date.now());
+    if (tutorial.step !== "pick") tutorial.step = undefined;
+    this.run = createRun(runConfig, tutorial.step ? tutorialSeed : Date.now());
     const { stage } = this.run;
     if (stage.name !== "pickShip") throw new Error("A new run starts by picking a ship");
 
@@ -39,6 +41,9 @@ export class ShipSelectScene extends Scene {
     addText(this, viewport.width / 2, 86, "Choose your ship", 34).setOrigin(0.5);
     addDescription(this, viewport.width / 2, 118, `Act 1   •   ${runConfig.boss.name}   /   Shielded artillery, then Overheat at half hull`, 16, colors.mutedText)
       .setOrigin(0.5);
+
+    if (tutorial.step) hint(this, 26, 82, "↓ Pick a ship. Try Dove of Ashes",
+      "Hover a ship to see its deck. Hull absorbs damage. Free cells give you space for new equipment.");
 
     const left = (viewport.width - 3 * card.width - 2 * card.gap) / 2;
     const offers = stage.offers.map(shipComparison);
@@ -80,6 +85,7 @@ export class ShipSelectScene extends Scene {
   }
 
   private pick(ship: Ship): void {
+    if (tutorial.step) tutorial.step = "equip";
     this.scene.start("port", { run: this.picked(ship) });
   }
 

@@ -1,6 +1,7 @@
 /** Seeded builds of one enemy, so meeting it again is not the same fight (T162, D43). */
 import type { Enemy } from "./battle";
 import { Rng } from "./rng";
+import { supportFleet } from "./support";
 
 export interface EnemyBuild {
   id: string;
@@ -62,6 +63,8 @@ export interface FleetFrame {
   seed: number;
   output: number;
   barrels: number;
+  /** A small escort, drawn at half the size (T200). */
+  support?: true;
 }
 
 /** Roll the chassis and battery separately. A bigger frame buys armour at the cost of sustained power. */
@@ -99,4 +102,47 @@ export function generateEnemy(base: Enemy, seed: number): Enemy {
     ...(base.shields && { shields: { ...base.shields, restoreSeconds: base.shields.restoreSeconds - mass } }),
     ...(base.evasion && { evasion: (Math.round(base.evasion * 100) - mass * 5) / 100 }),
   };
+}
+
+/** T199. Use the existing node seed so changing the formation never consumes a run draw. */
+export function encounterFleet(base: Enemy, node: { enemySeed: number; layer: number; elite?: boolean }) {
+  const lead = generateEnemy(base, node.enemySeed);
+  const roll = new Rng(node.enemySeed ^ 0x199).int(0, 9);
+  if (node.layer <= 1 || node.elite || !lead.frame) return [lead] as const;
+  if (roll < 4 && canSplit(lead)) return splitFleet(lead, roll === 0 ? 3 : 2);
+  if (roll === 4 || roll === 5) return supportFleet(lead, roll === 4 ? "repair" : "jammer");
+  return [lead] as const;
+}
+
+export function canSplit(lead: Enemy): boolean {
+  return !!lead.frame && ["scrap-skiff", "ore-crawler", "lancer-interceptor", "bastion-picket", "corsair-support"].includes(lead.id);
+}
+
+/** Spread one encounter's hull budget across smaller ships. Focus fire removes guns
+ * during the fight, so size each battery for the average number still afloat. */
+export function splitFleet(lead: Enemy, count: 2 | 3): [Enemy, ...Enemy[]] {
+  const frame = lead.frame!;
+  const ship = (index: number): Enemy => {
+    const weapons = lead.weapons.map(gun => {
+      const volley = gun.damage * gun.shots;
+      const damage = Math.max(1, Math.round(volley * 2 / (count + 1)));
+      const scale = damage / volley * (count + 1) / 2;
+      const stagger = 1 + (index - (count - 1) / 2) * 0.12;
+      return {
+        ...gun, damage, shots: 1,
+        cooldownSeconds: Math.round(gun.cooldownSeconds * scale * stagger * 10) / 10,
+        ...(gun.launch && { launch: { ...gun.launch, units: 1, seconds: gun.launch.seconds + (count === 3 ? 1.5 : 0) } }),
+      };
+    });
+    return {
+      ...lead, weapons, build: `${lead.build}-wing-${index}`,
+      frame: { ...frame, seed: (frame.seed + index) >>> 0, barrels: 1 },
+      hull: Math.floor(lead.hull / count) + Number(index < lead.hull % count),
+      ...(lead.shields && { shields: {
+        capacity: Math.ceil(lead.shields.capacity / count),
+        restoreSeconds: lead.shields.restoreSeconds * count,
+      } }),
+    };
+  };
+  return [ship(0), ship(1), ...(count === 3 ? [ship(2)] : [])];
 }

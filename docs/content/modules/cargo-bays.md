@@ -239,3 +239,49 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Holds 40 cargo. At battle start gain 2 ammo per weapon it touches, up to free cargo space.
 
 > **Owner comment:** Legendary items are not about slight economic bonuses. The item's good, but it should be uncommon
+
+## Review batch 09
+
+### Drop tank
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 14 credits
+- Trade-off: Give up a flexible cell for extra range, then recover the space for a refit.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `#` (1 cell)
+- Stats: Hold 25 fuel only. At a stop, scrap this empty tank for 4 scrap instead of selling it.
+
+> **Owner comment:** _none yet_
+
+### Cold locker
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 22 credits
+- Trade-off: Keep goods aboard for cooling or sell them to fund upgrades.
+- Type: Cargo bay
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Hold 36 cargo. While carrying any trade goods, remove 1 Overheat every 4 seconds in combat.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Pack rat hold
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 22 credits
+- Trade-off: A small hold now that becomes a large one if you keep fighting.
+- Type: Cargo bay
+- Starter: No
+- Shape: `##` (2 cells)
+- Stats: Hold 6 cargo, plus 1 for every battle won with it fitted, up to 18.
+
+> **Owner comment:** _none yet_

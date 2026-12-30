@@ -20,7 +20,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 **Battles from events.** Some outcomes start a battle with an enemy from [enemies](enemies.md). It plays like a battle node and gives that enemy's normal rewards.
 
-**Module rewards.** An outcome that gives a module offers one random later-tier module of the stated type. The player can leave it, install it in a free spot or pack it if the deck is full and the hold has space (T209). The player can remove or sell modules at a port.
+**Module rewards.** An outcome that gives a module offers one random non-starter module of the stated type. The player can leave it, install it in a free spot or pack it if the deck is full and the hold has space (T209). The player can remove or sell modules at a port.
 
 **Sealed crates (T209).** The ship reserves the required cargo until entering a shop, including the port between acts. Delivery pays automatically. Opening the crates instead gives credits and as much ammunition as fits. There is no trap or contraband.
 
@@ -327,7 +327,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 ### Passenger
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: Reserve six cargo units and follow a marked route for payment, or take an advance and give up the ship mod.
@@ -337,7 +337,7 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 ### Drift trader
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: Spend credits on exclusive stock without selling or rerolling.
@@ -347,10 +347,363 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 ### Derelict tender
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Cost: Not sold
 - Trade-off: Risk damage for a module, spend scrap on an upgrade or risk combat for a ship mod.
 - Situation and choices: [Approved in T131](../design/encounters.md#derelict-tender).
+
+> **Owner comment:** _none yet_
+
+### Under fire
+
+- Status: In game
+- Cost: Not sold
+- Trade-off: Take a fight you could skip for a ship that flies with you until the next act.
+- Situation and choices: A courier is under attack (T201). Fight beside it. If it survives the win it escorts you, fires on its own, draws some enemy volleys and repairs between fights. No picture until approved.
+
+> **Owner comment:** _none yet_
+
+## Review batch 09
+
+### The last bus
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Sell range or buy repairs.
+- Situation and choices: A shuttle has one jump left. Give it 2 fuel for 12 credits, pay 8 credits to ride its repair tender for 4 hull, or wave it on.
+
+> **Owner comment:** _none yet_
+
+### Drill practice
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Sell ammunition or hull to fund a refit.
+- Situation and choices: A cadet range needs targets. Spend 3 ammo for 4 scrap, take 2 hull damage for 16 credits, or leave.
+
+> **Owner comment:** _none yet_
+
+### Half a bridge
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Choose jump range or crafting materials.
+- Situation and choices: A broken gantry blocks a salvage cache. Spend 2 scrap for 6 fuel, or spend 1 fuel to tow away 3 scrap. Leave both behind for free.
+
+> **Owner comment:** _none yet_
+
+### Return postage
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Carry freight or resupply immediately.
+- Situation and choices: A drifting parcel has a prepaid label. Deliver it in 4 cargo space for 15 credits at the next shop, open it for 3 ammo now, or decline.
+
+> **Owner comment:** _none yet_
+
+### A clean cut
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Give up equipment or cash for parts.
+- Situation and choices: A salvage crew offers to cut out one installed module of your choice for 6 scrap. Buy 2 scrap for 8 credits instead or decline.
+
+> **Owner comment:** _none yet_
+
+### The quiet auction
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Choose range or firepower under a cargo limit.
+- Situation and choices: Pick one lot before the shutters close. Pay 10 credits for 6 fuel or 12 credits for 8 ammo, or keep your cash.
+
+> **Owner comment:** _none yet_
+
+### Wrong number
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Preserve crafting stock or cash.
+- Situation and choices: A mechanic mistakes you for a customer. Trade 3 scrap for 6 hull repairs, buy 2 repairs for 5 credits, or correct the call and leave.
+
+> **Owner comment:** _none yet_
+
+### The scenic route
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Carry equipment through danger or sell range immediately.
+- Situation and choices: A survey crew needs a camera carried through the next fight. Reserve 3 cargo until victory for 5 scrap, sell them 1 fuel for 5 credits, or pass.
+
+> **Owner comment:** _none yet_
+
+### Under the table
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Cash in cargo early or keep it and extend your route.
+- Situation and choices: An inspector offers to buy one trade good at its normal sale price plus 8 credits. Alternatively pay 6 credits for 3 fuel or leave.
+
+> **Owner comment:** _none yet_
+
+### The open mic
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Spend shots to widen future stock or take cash now.
+- Situation and choices: A station wants a weapons demonstration. Spend 2 ammo for a free reroll at the next shop, take 5 credits for a recorded interview, or decline.
+
+> **Owner comment:** _none yet_
+
+### Cut the queue
+
+- Status: Proposed
+- Review: Rejected
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Choose which reserve to draw down before the next fight.
+- Situation and choices: A tug offers priority service. Pay 15 credits to repair 7 hull or give 2 fuel for 3 repairs. Waiting costs nothing and gives nothing.
+
+> **Owner comment:** _none yet_
+
+### Box of bolts
+
+- Status: Proposed
+- Batch: 09
+- Cost: Not sold
+- Trade-off: Rebalance supplies without needing extra cargo space.
+- Situation and choices: A parts dealer offers a swap. Exchange 4 ammo for 4 fuel or 4 fuel for 4 ammo. Decline to keep your load.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+Events that change your build (T246). Every outcome is fixed and shown before you choose. Unique rewards described here exist only through their event.
+
+These entries assume new deck rules. A **new edge cell** must join the deck. A **sealed cell** can never hold a module again. A **reserved cell** accepts only the named module or type. A **charged cell** changes the module covering it. All four last for the run.
+
+### Recut hull
+
+- Status: Proposed
+- Review: Approved
+- Rating: 4
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Gain the shape you want for credits you would spend on gear.
+- Situation and choices: A hull tailor offers to reshape your deck. Pay 20 credits to move up to three empty cells anywhere along the edge, or leave.
+
+> **Owner comment:** _none yet_
+
+### Live bulkhead
+
+- Status: Proposed
+- Review: Approved
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Faster charging against a higher power bill.
+- Situation and choices: A split power main runs under the deck. Choose an empty cell to wire in: the module covering it charges 25% faster and uses 1 more energy. Or cap the main and leave.
+
+> **Owner comment:** _none yet_
+
+### Foundry twins
+
+- Status: Proposed
+- Review: Approved
+- Rating: 4
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Get two guns into one footprint and give up independent aiming and timing.
+- Situation and choices: Two welders offer to fuse two fitted weapons. The fused gun keeps the larger shape, deals both guns’ damage and costs both guns’ energy and ammo on the slower cooldown. Or leave.
+
+> **Owner comment:** Ok but don't be very verbose in the event
+
+### The grafting table
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A permanent weapon trait for maximum hull.
+- Situation and choices: A ship surgeon grafts one trait to a weapon for 4 maximum hull. Splinter: each volley also hits the oldest drone. Leech: a kill repairs 3 hull. Spark: the gun starts each fight charged. Or leave.
+
+> **Owner comment:** _none yet_
+
+### Hull barnacle
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A growing deck in exchange for one cell you can never clear.
+- Situation and choices: Something alive clings to the hull. Let it stay on an empty cell: every third victory it grows one new edge cell beside it. It cannot be removed. Or burn it off and leave.
+
+> **Owner comment:** _none yet_
+
+### The stowaway tinker
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Free upgrades for two cells of deck space.
+- Situation and choices: A mechanic is living in your vents. Give up two adjacent empty cells as a workshop: after every third victory the tinker upgrades one module of your choice free. Or drop them at the next dock.
+
+> **Owner comment:** _none yet_
+
+### Flagship spine
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A huge unique gun for a long strip of reserved deck.
+- Situation and choices: A dead flagship still carries its main gun. Bolt on four cells in a line that only the Spine cannon can use: 12 damage every 12 seconds using 24 energy. Or leave it.
+
+> **Owner comment:** _none yet_
+
+### Chop shop
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Swap a module you know for a rarer one and lose what it did for your build.
+- Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type for one of them, or walk away.
+
+> **Owner comment:** _none yet_
+
+### The heart in the jar
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A reactor that grows over the run but cannot be swapped out.
+- Situation and choices: A smuggler sells a living core for 30 credits. Unique reactor, 2 cells: starts at 1 energy a second and gains 0.25 after every third victory. Once installed it cannot be removed. Or refuse.
+
+> **Owner comment:** _none yet_
+
+### Sealed gallery
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Permanent deck space for a rare module.
+- Situation and choices: A vault door is wedged into a station wreck. Weld two of your empty cells shut to brace it open and take a shown Rare module, or leave the door.
+
+> **Owner comment:** _none yet_
+
+### Meteor wound
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Choose a tougher hull with less room, or a gun port.
+- Situation and choices: A rock punches through an empty cell. Plate it over for 5 maximum hull and lose the cell, or frame it as a gun port: only a weapon fits there and it deals 1 more damage per hit.
+
+> **Owner comment:** _none yet_
+
+### The orphan drone
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A free helper for one cell and a share of your power.
+- Situation and choices: A lost gun drone follows you home. Dock it on an empty cell as a unique drone port: it launches once each fight without spending a drone unit and needs 1 power. Or send it off.
+
+> **Owner comment:** _none yet_
+
+### Vow of one gun
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Far more damage from one weapon and no second weapon for the run.
+- Situation and choices: A gunnery monk will tune one weapon to deal 60% more damage. Your other weapons come off the deck and no other weapon can be fitted this run. Or decline the vow.
+
+> **Owner comment:** _none yet_
+
+### Magnetar pass
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Stronger adjacency this act for hull now.
+- Situation and choices: A dead star’s field can magnetise your deck. Fly close for 6 hull damage: until the act ends, adjacency bonuses also reach diagonal neighbours. Or keep your distance.
+
+> **Owner comment:** _none yet_
+
+### Hollow floor
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Permanent cargo space for deck room.
+- Situation and choices: A dockhand offers to cut a hold under your floor. Choose up to three empty edge cells: each becomes 5 permanent cargo space and can never hold a module. Or leave.
+
+> **Owner comment:** _none yet_
+
+### Shipwright’s crate
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Carry dead weight until the boss to earn a bigger deck.
+- Situation and choices: A shipwright asks you to haul a crate occupying three deck cells to the act’s station. Deliver it and it unfolds into three new edge cells of your choosing. Refuse, or dump it later for nothing.
+
+> **Owner comment:** _none yet_
+
+### Melt it down
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Lose a ship mod to push one module further than shops can.
+- Situation and choices: A roadside forge melts one of your ship mods into a module. That module gains one upgrade, even beyond its second rank, using its second-rank step again. Or keep the mod.
+
+> **Owner comment:** _none yet_
+
+### Pink slips
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: Stake a module for a chance at a better one.
+- Situation and choices: A rival captain shows one Rare module and asks you to stake one of yours. Fight them: win and you keep both, escape and yours is gone. Or decline.
+
+> **Owner comment:** _none yet_
+
+### The bolted turret
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A strong free gun that you can never move or unplug.
+- Situation and choices: An abandoned turret still tracks you. Accept a unique weapon on two empty cells: 4 damage every 4 seconds, using no ammo. It always draws 2 energy a second and cannot be moved or removed. Or leave it.
+
+> **Owner comment:** _none yet_
+
+### Mirror dock
+
+- Status: Proposed
+- Batch: 10
+- Cost: Not sold
+- Trade-off: A second copy of a module that shares one power control.
+- Situation and choices: An old replicator has one charge left. Copy a fitted one-cell or two-cell module into free space for 8 scrap. The pair always receive the same power setting. Or leave.
 
 > **Owner comment:** _none yet_

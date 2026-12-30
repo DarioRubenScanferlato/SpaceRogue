@@ -104,7 +104,7 @@ describe("what an elite leaves behind", () => {
     return state.stage.ship;
   };
 
-  it("rolls three distinct beta choices and preserves the guaranteed payout on skip", () => {
+  it("rolls three distinct beta choices and pays nothing else", () => {
     const config = { ...defaultRun, fightChoices: true };
     for (const enemy of [byId("scrap-skiff"), frigate(), carrier()]) {
       const fight = won(enemy, config, 14);
@@ -113,7 +113,8 @@ describe("what an elite leaves behind", () => {
       expect(new Set(prizes.map(p => p.kind)).size).toBe(3);
       expect(prizes).toHaveLength(3);
       const skipped = leave(fight);
-      expect(skipped.credits).toBe(fight.state.credits + enemy.rewards.credits);
+      expect(skipped.credits).toBe(fight.state.credits);
+      expect([skipped.fuel, skipped.ammo]).toEqual([fight.stage.battle.fuel, fight.stage.battle.ammo]);
       expect(prizes[2]).toEqual({ kind: "credits", amount: 3 + enemy.challenge * 2 });
       expect(leave(fight, 2).credits).toBe(skipped.credits + 3 + enemy.challenge * 2);
       expect(() => leave(fight, 3)).toThrow();
@@ -123,7 +124,7 @@ describe("what an elite leaves behind", () => {
     }
   });
 
-  it("caps repairs and checks space after the guaranteed supplies before loading a full crate", () => {
+  it("caps repairs and loads a supply crate only when all of it fits", () => {
     const fight = won(byId("scrap-skiff"), { ...defaultRun, fightChoices: true }, 19);
     const choose = (kind: "ammo" | "fuel" | "repair", fuel: number) => ({
       ...fight, state: { ...fight.state, stage: { ...fight.stage, battle: { ...fight.stage.battle, fuel },
@@ -137,7 +138,6 @@ describe("what an elite leaves behind", () => {
       const full = choose(kind, exact + 1);
       expect(battleReport(full.state).offer?.[0]?.reason).toContain("cargo room");
       expect(() => leave(full, 0)).toThrow();
-      expect(() => applyAction(full.config, full.state, { type: "leaveBattle", take: 0, leave: ["fuel"] })).not.toThrow();
     }
   });
 

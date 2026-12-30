@@ -92,6 +92,18 @@ export function seedMargin(control: Attempt[], runs: Attempt[], lift: number) {
   return 1.96 * Math.sqrt(squares / (count - 1) / count);
 }
 
+/** Entry to the next act proves a clear. Only a victory clears the last one. */
+export function actReport(rows: Attempt[]) {
+  const lines = ["Beta with fight choices · all station routes", "Act | Entered | Cleared | Clear rate | Mean entry hull"];
+  for (let i = 0; i < 3; i++) {
+    const entries = rows.flatMap(r => r.entries[i] ?? []);
+    const cleared = i === 2 ? wins(rows) : rows.filter(r => r.entries[i + 1]).length;
+    const hull = entries.length ? mean(entries, e => e.hull).toFixed(1) : "—";
+    lines.push([i + 1, entries.length, cleared, pct(cleared, entries.length), hull].join(" | "));
+  }
+  return lines.join("\n");
+}
+
 export function rewardComparison(count = 50) {
   const lines = [`Beta fight rewards · seeds 1–${count}, all ships and both route preferences`,
     "Policy | Wins | Act 2 arrivals | Mean entry hull | Fuel | Credits"];
@@ -100,6 +112,7 @@ export function rewardComparison(count = 50) {
     const arrivals = rows.flatMap(r => r.entries[1] ?? []);
     const avg = (key: "hull" | "fuel" | "credits") => arrivals.length ? mean(arrivals, e => e[key]).toFixed(1) : "—";
     lines.push([fightChoices ? "Choose" : "Skip", pct(wins(rows), rows.length), arrivals.length, avg("hull"), avg("fuel"), avg("credits")].join(" | "));
+    if (fightChoices) lines.push("", actReport(rows));
   }
   return lines.join("\n");
 }

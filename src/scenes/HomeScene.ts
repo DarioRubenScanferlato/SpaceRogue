@@ -1,3 +1,4 @@
+import { tutorial } from "./tutorial";
 import { renderScale } from "./theme";
 import { Scene } from "phaser";
 import { generatedNozzles } from "./art/generatedShip";
@@ -57,18 +58,19 @@ export class HomeScene extends Scene {
     }
 
     for (const [i, label] of ["New Game", "Tutorial", "Options"].entries()) {
-      const active = i === 0;
       const y = 410 + i * 78;
-      const button = this.add.rectangle(100, y, 420, 62, active ? colors.cost : 0x131e2a)
-        .setOrigin(0).setStrokeStyle(2, active ? colors.ammo : 0x364554);
-      addText(this, 129, y + 31, label, 25, active ? "#171408" : "#8994a1").setOrigin(0, 0.5);
-      if (active) {
-        addText(this, 474, y + 31, "▶", 20, "#171408").setOrigin(0.5);
-        button.setInteractive({ useHandCursor: true })
-          .on("pointerover", () => button.setFillStyle(colors.ammo))
-          .on("pointerout", () => button.setFillStyle(colors.cost))
-          .on("pointerdown", () => this.scene.start("shipSelect"));
-      }
+      const button = this.add.rectangle(100, y, 420, 62, colors.cost)
+        .setOrigin(0).setStrokeStyle(2, colors.ammo);
+      addText(this, 129, y + 31, label, 25, "#171408").setOrigin(0, 0.5);
+      addText(this, 474, y + 31, "▶", 20, "#171408").setOrigin(0.5);
+      button.setInteractive({ useHandCursor: true })
+        .on("pointerover", () => button.setFillStyle(colors.ammo))
+        .on("pointerout", () => button.setFillStyle(colors.cost))
+        .on("pointerdown", () => {
+          if (i === 2) return this.scene.start("options");
+          tutorial.step = i === 1 ? "pick" : undefined;
+          this.scene.start("shipSelect");
+        });
     }
   }
 

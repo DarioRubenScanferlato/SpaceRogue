@@ -554,6 +554,7 @@ export function wiki(path: string): string {
       ${entries.length ? `<details><summary>About this page and its rules</summary><article class="markdown">${markdown(intro, current)}</article></details>` : `<article class="markdown">${markdown(intro, current)}</article>`}`;
   return `<div class="browser"><nav class="side">${nav}</nav><div data-catalogue="${batch ? "batch-" + batch : escape(current)}">
       ${header}
+      ${current === "docs/content/ships.md" && !batch ? '<section id="ship-lab"></section>' : ""}
       ${toolbar}${cards || (entries.length ? `<p class="muted">No entry matches.</p>` : "")}
     </div></div>`;
 }

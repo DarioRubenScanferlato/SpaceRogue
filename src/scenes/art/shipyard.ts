@@ -1,12 +1,12 @@
 import { generatedSprite } from "./generatedShip";
-import { disc, get, paint, paste, poly, set, type Shape } from "./pixels";
+import { disc, get, paint, paste, set, type Shape } from "./pixels";
 import { noise } from "./scenery";
-import { station, stationPalette } from "./station";
+import { apronDetails, runwayHalfWidth, station, stationPalette } from "./station";
 
 export const launch = { x: 235, y: 180, scale: 3 };
 export const welds = [{ x: 87, y: 243 }, { x: 297, y: 244 }];
 
-/** The deck is a single hull. Its far wall contains the passenger concourse. */
+/** The deck is a single hull. The east end meets the station concourse. */
 export function shipyard(seed: number) {
   const c = station(seed, "city");
   const random = noise(seed + 317);
@@ -16,6 +16,18 @@ export function shipyard(seed: number) {
   type Ink = keyof typeof palette;
   const ink = (key: Ink) => palette[key].slice(1);
   const fill = (key: Ink, shape: Shape) => paint(c, ink(key), shape);
+  const details = apronDetails(seed);
+  // Blend only over solid pixels so light and cast shadows stay on the deck.
+  function shade(x: number, y: number, key: Ink, strength: number) {
+    const pixel = get(c, x, y);
+    if (!pixel) return;
+    const a = parseInt(pixel, 16), b = parseInt(ink(key), 16);
+    let rgb = 0;
+    for (const shift of [0, 8, 16]) {
+      rgb |= Math.round(((a >> shift) & 255) * (1 - strength) + ((b >> shift) & 255) * strength) << shift;
+    }
+    set(c, x, y, rgb.toString(16).padStart(6, "0"));
+  }
   const rect = (key: Ink, x: number, y: number, w: number, h: number, cut = 0) => {
     for (let j = 0; j < h; j++) {
       const dx = Math.max(0, cut - Math.min(j, h - j - 1));
@@ -92,98 +104,96 @@ export function shipyard(seed: number) {
   for (let x = 291; x < 350; x += 15) {
     for (let j = -8; j <= 8; j++) rect("trim", x - Math.abs(j), 180 + j, 4, 1);
   }
-  // A lit path from the launch stand to the open airlock, with an inset ramp.
-  rect("outline", 157, 111, 34, 79, 6);
-  rect("shadow", 160, 111, 28, 76, 4);
-  for (let y = 119; y < 184; y += 4) rect("deep", 163, y, 22, 2);
-  for (const x of [159, 187]) {
-    rect("glass", x, 120, 2, 61);
-    for (let y = 125; y < 183; y += 8) rect("glowHi", x, y, 2, 3);
+  // The sun is above left. Project the terminal silhouette onto the apron.
+  const buildings = station(seed, "apron");
+  for (let y = 0; y < buildings.height; y++) for (let x = 0; x < buildings.width; x++) {
+    if (get(buildings, x, y)) shade(x + 7, y + 9, "outline", 0.75);
   }
-  for (let y = 139; y < 178; y += 11) {
-    for (let j = -5; j <= 5; j++) rect("glowHi", 174 + j, y + Math.floor(Math.abs(j) / 2), 1, 2);
-  }
-  for (const y of [177, 185]) rect("glassHi", 185, y, 14, 1);
-
-  // The terminal wall faces the camera. Its door recedes behind two illuminated jambs.
-  const span = 116 + Math.floor(random() * 22);
-  rect("outline", 174 - span, 55, 2 * span, 70, 13);
-  rect("shadow", 176 - span, 58, 2 * span - 4, 64, 12);
-  for (const side of [-1, 1]) {
-    const x = side < 0 ? 182 - span : 206;
-    const w = span - 40;
-    armour(x, 69, w, 48, 7, "deep");
-    windows(x + 5, 96, w - 10);
-    windows(x + 5, 106, w - 10);
-    armour(x - 3, 38, w + 6, 51, 10, "metal");
-    for (let i = 4; i < w - 8; i += 12) {
-      rect("shadow", x + i, 50, 10, 31, 2);
-      rect("mid", x + i, 51, 9, 27, 1);
-      for (let k = 0; k < 4; k++) rect("mech", x + i + 1, 64 + k * 3, 7, 1);
-      rect("trim", x + i, 77, 9, 3);
-      rect("light", x + i + 1, 61, 6, 1);
-      rect("metal", x + i + 2, 80, 4, 3);
-    }
-    const post = side < 0 ? 139 : 196;
-    armour(post, 78, 13, 51, 3);
-    rect("outline", post + 3, 91, 7, 29, 2);
-    rect("glow", post + 5, 93, 3, 24);
-    rect("glowHi", post + 5, 93, 1, 23);
-  }
-  rect("outline", 152, 86, 44, 37);
-  rect("mech", 156, 92, 36, 27, 5);
-  rect("outline", 159, 96, 30, 24, 3);
-  rect("glass", 162, 100, 24, 18, 2);
-  rect("deep", 164, 101, 20, 17);
-  rect("outline", 166, 103, 16, 15);
-  rect("mech", 169, 106, 10, 10);
-  rect("glass", 171, 108, 6, 7);
-  for (const x of [166, 180]) rect("glassHi", x, 107, 2, 6);
-  rect("glowHi", 172, 108, 4, 1);
-  rect("glowHi", 166, 102, 16, 1);
-  fill("mid", poly([166, 116], [182, 116], [190, 128], [158, 128]));
-  for (let i = 0; i < 5; i++) rect("light", 165 - i, 118 + 2 * i, 18 + 2 * i, 1);
-  armour(132, 37, 84, 55, 11);
-  rect("deep", 138, 64, 72, 21, 6);
-  rect("glass", 141, 66, 66, 14, 4);
-  for (let x = 146; x <= 202; x += 8) {
-    rect("glassHi", x, 67, 6, 2);
-    rect("deep", x - 2, 66, 2, 14);
-  }
-  rect("trim", 157, 85, 34, 4);
-  rect("glowHi", 165, 90, 18, 2);
+  paste(c, buildings, 0, 0);
 
   // The freight lift sits between the repair rails. Its loads vary by port.
+  rect("outline", 159, 226, 81, 45, 8);
   armour(155, 221, 80, 46, 8, "shadow");
   rect("outline", 159, 225, 72, 38, 6);
   for (let i = 0; i < 8; i++) rect("deep", 163, 228 + i * 4, 64, 3);
   for (const x of [166, 186, 206]) {
     const y = 230 + Math.floor(random() * 9);
+    rect("outline", x + 3, y + 4, 18, 20, 2);
     armour(x, y, 18, 20, 2, random() < 0.5 ? "trim" : "mid");
     for (const dx of [3, 12]) rect("mech", x + dx, y + 1, 2, 18);
+    for (let j = 0; j < 3; j++) rect("shadow", x + 6, y + 9 + j * 3, 6, 1);
     rect("light", x + 7, y + 3, 4, 3);
+    rect("glow", x + 3, y + 17, 3, 1);
   }
-  // Vary the equipment at the head of the lane without closing the exit.
-  if (random() < 0.5) {
-    for (const x of [316, 338]) {
-      rect("outline", x - 10, 106, 21, 40, 6);
-      rect("shadow", x - 9, 106, 19, 36, 6);
-      rect("metal", x - 7, 106, 14, 33, 5);
-      rect("light", x - 5, 109, 3, 26);
-      for (const y of [114, 132]) {
-        rect("deep", x - 9, y, 19, 5);
-        rect("trim", x - 8, y, 14, 3);
+  for (const x of [156, 229]) {
+    for (let y = 231; y <= 255; y += 6) {
+      rect("deep", x, y, 5, 5);
+      rect("metal", x, y, 4, 2);
+    }
+    rect("glowHi", x, 259, 4, 2);
+  }
+
+  // Cut away the end of the apron rim where the station's open deck starts.
+  for (let x = 340; x < 370; x++) {
+    const half = 24 + Math.max(0, x - 350);
+    rect("mech", x, launch.y - half, 1, 2 * half + 1);
+    for (const sign of [-1, 1]) {
+      const rail = launch.y + sign * 24;
+      rect("outline", x, rail - 2, 1, 5);
+      rect((x - 151) % 12 < 5 ? "glow" : "shadow", x, rail, 1, 1);
+    }
+  }
+
+  if (details.lights) {
+    for (const x of [148, 296]) for (const sign of [-1, 1]) {
+      const y = launch.y + sign * 29;
+      // A concentrated lamp core and a widening pool of reflected light.
+      for (let d = 0; d < 35; d++) for (let dx = -27; dx <= 27; dx++) {
+        const falloff = 1 - (dx / (8 + d * 0.72)) ** 2 - (d / 35) ** 2;
+        if (falloff > 0) shade(x + dx, y - sign * d, "glassHi", Math.round(falloff * 10) / 22);
+      }
+      armour(x - 9, y - 4, 19, 8, 3, "shadow");
+      rect("deep", x - 7, y - 2, 15, 5, 1);
+      for (const dx of [-5, -1, 3]) {
+        rect("glass", x + dx, y - 1, 3, 4);
+        rect("glowHi", x + dx, y, 3, 2);
       }
     }
-  } else {
-    armour(304, 102, 47, 44, 9);
-    rect("deep", 308, 106, 39, 27, 6);
-    for (const x of [318, 336]) {
-      fill("outline", disc(x, 119, 9));
-      fill("metal", disc(x, 119, 8));
-      for (let j = -5; j <= 5; j += 2) rect("mech", x - 5, 119 + j, 11, 1);
+  }
+
+  if (details.barriers) {
+    for (const side of [-1, 1]) for (let x = 309; x < 368; x += 15) {
+      const y = launch.y + side * 27;
+      rect("outline", x + 1, y - 1, 15, 6, 2);
+      rect("metal", x, y - 3, 14, 5, 1);
+      rect("light", x + 1, y - 3, 12, 1);
+      for (let d = 0; d < 4; d++) rect("trim", x + 4 + d, y + 1 - d, 4, 1);
+      rect("glow", x + 1, y, 2, 1);
     }
-    windows(310, 135, 35);
+  }
+
+  if (details.tunnel) {
+    // Height projects straight up the screen. The far roof edge sits above
+    // the rail and the near side exposes a strip of tinted vertical glass.
+    for (let x = 324; x <= Math.max(...c.entrance.filter(Boolean)); x++) {
+      const half = runwayHalfWidth(x) - 2;
+      const bay = (x - 324) % 24;
+      for (let dy = -half - 5; dy <= half; dy++) {
+        const y = launch.y + dy;
+        if (x > c.entrance[y]!) continue;
+        const wall = dy > half - 6;
+        const reflection = (bay + Math.floor(dy / 2) + 24) % 24;
+        if (dy === -half - 5 || dy === half - 6 || dy === half) {
+          rect(dy < 0 ? "light" : dy === half ? "outline" : "metal", x, y, 1, 1);
+        } else if (bay <= 1 || bay === 23) {
+          rect(bay === 0 ? wall ? "shadow" : "metal" : "outline", x, y, 1, 1);
+        } else {
+          const shine = !wall && (reflection < 2 || dy === -half + 1);
+          shade(x, y, shine ? "glassHi" : wall ? "deep" : "glass", shine ? 0.47 : wall ? 0.58 : 0.25);
+          if (wall && dy === half - 4 && bay < 7) rect("glow", x, y, 1, 1);
+        }
+      }
+    }
   }
 
   // Safety barriers, a baggage tug and suited crew give the doorway scale.

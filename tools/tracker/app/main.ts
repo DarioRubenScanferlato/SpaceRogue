@@ -1,3 +1,4 @@
+import { shipLab } from "./shipLab";
 import "./style.css";
 import { illustrateWiki } from "./art";
 import { formatList, newDoc, respond, section, setMeta, type Ask, type Status } from "../shared/task";
@@ -43,6 +44,8 @@ function render(): void {
   };
   const banner = locked ? `<div class="warning"><b>${locked.replace(/</g, "&lt;")}</b></div>` : "";
   container.innerHTML = banner + (views[name] ?? overview)();
+  const lab = container.querySelector<HTMLElement>("#ship-lab");
+  if (lab) shipLab(lab);
   if (name === "wiki") illustrateWiki(container);
   document.querySelector("#waiting")!.textContent = String(queued().length);
   for (const link of document.querySelectorAll("header nav a")) {

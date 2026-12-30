@@ -33,9 +33,12 @@ export const homeSky = (scene: Scene) => texture(scene, "home:sky", titleSky);
 export const homeShip = (scene: Scene, seed: number) => texture(scene, `home:ship:${seed}`, () => generatedSprite(seed));
 
 export const moduleTexture = (scene: Scene, module: Module, rotation: Rotation = 0) =>
-  texture(scene, `module:${module.id}:${rotation}`, () => moduleSprite(module, rotation));
+  texture(scene, `module:${module.id}:${module.rank ?? 0}:${rotation}`, () => moduleSprite(module, rotation));
 export const fittedTexture = (scene: Scene, module: Module, rotation: Rotation, seed: number) =>
   texture(scene, `fitted:${seed}:${module.id}:${module.rank ?? 0}:${rotation}`, () => installedSprite(module, rotation, seed));
+/** The rescued ship flying with the player. */
+export const allyTexture = (scene: Scene, seed: number) => texture(scene, `ally:${seed}`, () => generatedSprite(seed));
+
 export const hullTexture = (scene: Scene, design: ShipDesign) =>
   design.deck ? texture(scene, `hull:${design.id}`, () => generatedSprite(design.deck!.seed)) :
   texture(scene, `hull:${design.id}:${design.grid.join("/")}`, () => hullSprite(design));
@@ -55,7 +58,8 @@ export function drawBackground(scene: Scene, place: Place, run: Pick<RunState, "
   const sky = scene.add.image(0, 0, key).setOrigin(0).setAlpha(opacity).setDepth(-10);
   if (place !== "port") return sky;
   const yard = texture(scene, `yard:${seed}`, () => shipyard(seed));
-  return scene.add.image(0, 360 - launch.y * launch.scale, yard)
+  // Frame the terminal roof above the apron and both service rails below it.
+  return scene.add.image(0, 414 - launch.y * launch.scale, yard)
     .setScale(launch.scale).setOrigin(0).setAlpha(opacity).setDepth(-9);
 }
 

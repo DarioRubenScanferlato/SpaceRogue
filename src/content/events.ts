@@ -28,6 +28,39 @@ function encounter(id: string, name: string, situation: string, a: EventChoice, 
   return { id, name, situation, choices: [a, b, third] };
 }
 
+const passenger = (advance: number, payout: number, mod: boolean): EventEffect => ({ kind: "passenger", space: 6, advance, payout, mod });
+
+/** Approved in T131: encounters that last past the choice. Numbers are first drafts. */
+export const lastingEvents: GameEvent[] = [
+  encounter("passenger", "Passenger",
+    "A courier asks for passage to a stop on your chart. They have brought their own chair.",
+    deal("Take them", "They settle in among the crates.", { cargoRequired: 6 }, passenger(0, 30, true)),
+    deal("Ask up front", "They count it out twice.", { cargoRequired: 6 }, passenger(10, 10, false)),
+    deal("Refuse", "The courier waves at the next ship.", {})),
+  encounter("drift-trader", "Drift trader",
+    "A trader sells refitted parts off a tow line. No haggling, no returns, no second visit.",
+    deal("Buy the module", "Sold, warm from the last owner.", {}, { kind: "trade", stock: "module" }),
+    deal("Buy the bundle", "Two for the price of two.", {}, { kind: "trade", stock: "bundle" })),
+  encounter("derelict-tender", "Derelict tender",
+    "A fleet tender tumbles with its holds open. The workshop light is still on.",
+    risk("Cut out a module", {}, 75, "It comes free in one piece.", [{ kind: "cutModule" }],
+      "It comes free, and so does the bulkhead.", [{ kind: "cutModule" }, damage(4)]),
+    deal("Use the workshop", "The bench still works.", {}, { kind: "refit", good: scrap, units: 4 }),
+    risk("Strip the cabins", { cargoRequired: 1 }, 70, "Under a bunk, something useful.", [{ kind: "cabins", guarded: false }],
+      "Somebody still lives here.", [{ kind: "cabins", guarded: true }])),
+];
+
+/** T201, awaiting the owner's review. It has no picture of its own until the entry is approved. */
+export const escortEvent: GameEvent = {
+  id: "under-fire",
+  name: "Under fire",
+  situation: "A small courier is losing a fight with a raider. It asks, politely, for help.",
+  choices: [
+    deal("Help them", "You swing in beside them.", {}, { kind: "rescue" }),
+    deal("Leave them", "Their channel goes quiet behind you.", {}),
+  ],
+};
+
 export const events: NonEmpty<GameEvent> = [
   {
     id: "silent-freighter",

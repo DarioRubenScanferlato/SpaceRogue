@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { betaRun } from "../../src/content/run";
 import { campaign, sample, type Attempt } from "./campaign";
-import { compare, seedMargin } from "./campaignReport";
+import { actReport, compare, seedMargin } from "./campaignReport";
 
 it.each([
-  [5, 2, "dealer"],
-  [3, 0, "blockade"],
-  [1, 0, "smugglers"],
+  [20, 0, "dealer"],
+  [45, 0, "blockade"],
+  [33, 1, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);
   expect(result).toMatchObject({ end: "win", jumps: 48 });
@@ -15,8 +15,8 @@ it.each([
 });
 
 it("distinguishes a fatal station fight from a clear and from running out of fuel", () => {
-  expect(campaign(4, 1, "Cautious", "blockade")).toMatchObject({ end: "hull", jumps: 16 });
-  expect(campaign(18, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 11 });
+  expect(campaign(4, 0, "Cautious", "blockade")).toMatchObject({ end: "hull", jumps: 16 });
+  expect(campaign(1, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 25 });
 });
 
 it("replays both routes for each ship and applies the same mod to every offer", () => {
@@ -60,4 +60,24 @@ it("records each rest choice once and can force exploration without changing the
   sample(1, 2, undefined, betaRun, { healBelow: 0, record: r => finds.push(r.kind) });
   expect(finds.length).toBeGreaterThan(0);
   expect(new Set(finds)).toEqual(new Set(["explore"]));
+});
+
+it("reports each act separately and distinguishes arrival from victory", () => {
+  const win = campaign(20, 0, "Cautious", "dealer");
+  const loss = campaign(4, 0, "Cautious", "blockade");
+  const report = actReport([win, loss]);
+  expect(report).toContain("1 | 2 | 1 | 50.0%");
+  expect(report).toContain("2 | 1 | 1 | 100.0%");
+  expect(report).toContain("3 | 1 | 1 | 100.0%");
+  expect(actReport([loss])).toContain("3 | 0 | 0 | — | —");
+});
+
+it("replays ordinary enemies against matched act departures", async () => {
+  const { ratingReport } = await import("./ratings");
+  const report = ratingReport(1);
+  expect(report).toEqual(ratingReport(1));
+  expect(report).toContain("1 | Scrap skiff | 6 |");
+  expect(report).toContain("2 | Corsair support frigate");
+  expect(report).not.toContain("3 | Corsair support frigate");
+  expect(report).not.toContain("Dreadnought");
 });

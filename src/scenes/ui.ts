@@ -2,7 +2,7 @@ import { renderScale } from "./theme";
 import { explain } from "./keywords";
 import type { Scene } from "phaser";
 import { rotate, type Module, type Rotation } from "../game/ship";
-import type { Stat } from "./stats";
+import { statChange, type Stat } from "./stats";
 import { cellPixels } from "./art/modules";
 import { moduleTexture } from "./art/textures";
 import { colors, fontFamily, mono } from "./theme";
@@ -23,8 +23,10 @@ export function scope(scene: Scene, x: number, y: number, width: number, height:
 }
 
 export function addText(scene: Scene, x: number, y: number, text: string, size: number, color: string = colors.text) {
-  return scene.add.text(x, y, text, { resolution: renderScale, fontFamily, fontSize: size, color,
-    shadow: { offsetX: 0, offsetY: 0, blur: 4, color: "#04101a", fill: true } });
+  // Rounded to whole canvas pixels: a glyph drawn across two of them looks blurred.
+  const label = scene.add.text(x, y, text, { resolution: renderScale, fontFamily, fontSize: size, color });
+  label.vertexRoundMode = "full";
+  return label;
 }
 
 /** Only descriptive copy opts in. A name like Flicker screen conveys no rule. */
@@ -53,7 +55,7 @@ export function addButton(
   const caption = scene.add.text(area.x + area.width / 2, area.y + area.height / 2,
     label.length <= 24 ? label.toUpperCase() : label,
     { resolution: renderScale, fontFamily: mono, fontSize: 13, color: !available ? colors.mutedText : primary ? "#21120a" : colors.text },
-  ).setOrigin(0.5);
+  ).setOrigin(0.5).setVertexRoundMode("full");
   if (caption.width > area.width - 8) caption.setScale((area.width - 8) / caption.width);
   return background;
 }
@@ -78,8 +80,7 @@ export function addBar(
 }
 
 /**
- * One labelled bar per stat. With `upgraded`, the part an upgrade would add is shown after
- * the current value.
+ * Highlight the interval between current and next values in either direction.
  */
 export function addStatBars(
   scene: Scene,
@@ -89,7 +90,7 @@ export function addStatBars(
   stats: Stat[],
   upgraded?: Stat[],
 ): number {
-  const labelWidth = 104;
+  const labelWidth = upgraded ? 118 : 104;
   const valueWidth = upgraded ? 120 : 74;
   const barWidth = width - labelWidth - valueWidth;
   stats.forEach((stat, index) => {
@@ -98,11 +99,13 @@ export function addStatBars(
     const changed = next !== undefined && next.value !== stat.value;
     addText(scene, x, top, stat.label, 13, colors.mutedText);
     const color = stat.isCost ? colors.cost : colors.good;
-    const gain = changed ? [{ value: Math.max(0, next.value - stat.value), color: colors.upgrade }] : [];
+    const change = statChange(stat.value, next?.value);
+    const accent = change.arrow === "↓" ? colors.goods : colors.upgrade;
     addBar(scene, { x: x + labelWidth, y: top + 4, width: barWidth, height: 9 }, stat.max, [
-      { value: stat.value, color },
-      ...gain,
+      { value: change.base, color },
+      { value: change.difference, color: accent },
     ]);
+    if (changed) addText(scene, x + labelWidth - 16, top - 2, change.arrow, 16, "#" + accent.toString(16));
     const label = addText(scene, x + labelWidth + barWidth + 8, top, changed ? `${stat.text} → ${next.text}` : stat.text, 13);
     if (label.width > valueWidth - 8) label.setScale((valueWidth - 8) / label.width);
   });

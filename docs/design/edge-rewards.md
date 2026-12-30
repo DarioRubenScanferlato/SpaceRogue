@@ -1,6 +1,8 @@
 # Boss modules that extend the grid
 
-The owner confirmed in T133 that three special grid-expanding modules must replace the current inter-act rewards. The module designs below are proposals. The current inter-act reward draws from credits, maximum hull, cells and upgrades. A special module cannot appear until T181 is implemented. Act 3 ends the run.
+T181 implements the T133 choice after clearing either of the first two stations. The third ends the run. Preview any module, cycle through valid positions, rotate and confirm, or cancel to compare another. The campaign simulator takes the Keel bunker when it fits. The simple run pilot skips the choice.
+
+The structural collar can widen the body between the tail and nose within the central 24 pixel rows. It leaves at least one full cell between the deck and the detached weapon bays. The ordinary expansion limit still applies to bought cells. The support and new slots remain after moving, packing or selling the reward. Values are provisional.
 
 At the reward port after Act 1 or 2, offer all three modules together. Choose at most one. This replaces the entire doubled bonus offer. Keep the starting port bonus unchanged. The [three exits](hyperjump.md) already lead to the same reward port, whether the player won a fight or paid for passage. Preserve that route rule when implementing T181. The first attachment permanently extends the deck for this run (T133). Module effects and values are proposals.
 

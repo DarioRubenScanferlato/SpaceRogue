@@ -6,11 +6,28 @@ import { addItem } from "../../src/game/port";
 import type { Rested } from "../../src/game/rest";
 import { advanceBattle, applyAction, battleReport, canTravel, createRun, currentNode, gatePrice, isOutOfFuel,
   stationRefusal, stationWeapons, type RunAction, type RunConfig, type RunState } from "../../src/game/run";
-import { ammoSize, baseModule, canUpgrade, cargoRoom, extensionSpots, hasRoomFor, maxHull, openCargo, type Item } from "../../src/game/ship";
+import { attachments, ammoSize, baseModule, canUpgrade, cargoRoom, extensionSpots, hasRoomFor, maxHull, openCargo, type Item, type ModuleType } from "../../src/game/ship";
 
 export interface RestPolicy {
   healBelow: number;
   record: (result: Rested) => void;
+}
+
+/** A paired study of one paid purchase. The rest of the pilot stays as it is. */
+export interface Study {
+  /** The module type to buy this many levels for. Null saves the credits. */
+  upgrade: { type: ModuleType; level: 1 | 2 } | null;
+  /** Buy it as soon as it is affordable, or only with what the pilot's other shopping leaves. */
+  early: boolean;
+  /** A module type the pilot also fits when it has none, in the purchase and its control alike. */
+  fit?: ModuleType;
+  /** Fight the battle in the run state to its end. */
+  fight: (state: RunState, config: RunConfig) => RunState;
+  /** A wanted module on sale that had no room on the deck. */
+  blocked: (key: string) => void;
+  departed: (state: RunState) => void;
+  sold: (credits: number) => void;
+  bought: () => void;
 }
 
 type Policy = "Cautious" | "Aggressive";
@@ -18,7 +35,7 @@ type End = "hull" | "fuel" | "draw" | "win";
 interface Entry { hull: number; max: number; fuel: number; credits: number; fights: number; rests: number; exit?: Lane; paid?: boolean }
 export interface Attempt { policy: Policy; entries: Entry[]; end: End; jumps: number }
 
-function shop(state: RunState, config: RunConfig, lane: Lane): RunAction {
+function shop(state: RunState, config: RunConfig, lane: Lane, study?: Study): RunAction {
   const { stage } = state;
   if (stage.name !== "port") throw Error("Expected port");
   const { ship, freeUpgrades, freeCells } = stage;
@@ -44,25 +61,35 @@ function shop(state: RunState, config: RunConfig, lane: Lane): RunAction {
   }
   const reserve = lane === "smugglers" && currentNode(state).layer >= 8 ? gatePrice : 0;
   const budget = state.credits - reserve;
+  const wanted = study?.upgrade;
+  const target = wanted && ship.installed.find(m => m.module.type === wanted.type);
+  const studied: RunAction | undefined = wanted && target && budget >= prices.upgrade && target.upgrades < wanted.level &&
+    canUpgrade(baseModule(target)) ? { type: "upgradeModule", uid: target.uid } : undefined;
+  if (studied && study?.early) return studied;
   if (prices.repair) {
     const target = Math.ceil(maxHull(ship) * 0.75);
     const amount = Math.min(target - ship.hull, Math.floor(budget / prices.repair));
     if (amount > 0) return { type: "buyRepair", amount };
   }
-  for (const type of ["shield", "weapon"]) {
-    if (type === "shield" && ship.installed.some(m => m.module.type === type)) continue;
+  for (const type of [...(study?.fit ? [study.fit] : []), "shield", "weapon"]) {
+    if (type !== "weapon" && ship.installed.some(m => m.module.type === type)) continue;
     if (type === "weapon" && guns.length >= (lane === "dealer" ? 3 : 2)) continue;
     const index = stage.shop.modules.findIndex(({ goods: m, bought, price }) => !bought && price <= budget &&
       m.type === type && (m.type !== "weapon" || m.ammoPerShot > 0) && hasRoomFor(ship, m));
     if (index >= 0) return { type: "buyModule", index };
+    for (const [at, { goods: m, bought, price }] of stage.shop.modules.entries()) {
+      if (!bought && price <= budget && m.type === type && !hasRoomFor(ship, m)) study?.blocked(`${state.act}:${state.currentNodeId}:${at}`);
+    }
   }
-  if (upgrade && budget >= prices.upgrade) return { type: "upgradeModule", uid: upgrade.uid };
+  if (studied) return studied;
+  // A study spends on its own target only.
+  if (!study && upgrade && budget >= prices.upgrade) return { type: "upgradeModule", uid: upgrade.uid };
   return { type: "undock" };
 }
 
 // Null removes the starter mod for the control. Undefined keeps a normal live beta start.
 export function campaign(seed: number, pick: number, policy: Policy, lane: Lane, mod?: Item | null,
-  config: RunConfig = betaRun, rest?: RestPolicy): Attempt {
+  config: RunConfig = betaRun, rest?: RestPolicy, onDeparture?: (run: RunState) => void, study?: Study): Attempt {
   let state = createRun(mod === undefined ? config : { ...config, starterItems: false }, seed);
   if (state.stage.name !== "pickShip") throw Error("Missing offers");
   state = applyAction(config, state, { type: "pickShip", designId: state.stage.offers[pick]!.design.id });
@@ -81,6 +108,13 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
     const node = currentNode(state);
     if (stage.name === "bonus") {
       entries.push({ hull: stage.ship.hull, max: maxHull(stage.ship), fuel: state.fuel, credits: state.credits, fights: 0, rests: 0 });
+      const index = stage.bonuses.findIndex(b => b.kind === "module" && b.edge && b.module.type === "cargoBay");
+      const bunker = stage.bonuses[index];
+      if (bunker?.kind === "module") {
+        const at = attachments(stage.ship, bunker.module, 0)[0] ?? attachments(stage.ship, bunker.module, 1)[0];
+        state = act(at ? { type: "takeBonus", index, at } : { type: "skipActReward" });
+        continue;
+      }
       const order = ["maxHull", "upgrade", "credits", "fuel", "gridExtension", "goods", "bounty", "blueprint"];
       const kind = order.find(k => stage.bonuses.some(b => b.kind === k));
       state = act({ type: "takeBonus", index: stage.bonuses.findIndex(b => b.kind === kind) });
@@ -91,9 +125,20 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
     switch (stage.name) {
       case "victory": return finish("win");
       case "pickShip": throw Error("Unexpected ship selection");
-      case "port": state = act(shop(state, config, lane)); break;
+      case "port": {
+        const action = shop(state, config, lane, study);
+        const before = state.credits;
+        state = act(action);
+        if (action.type === "sellGood") study?.sold(state.credits - before);
+        if (action.type === "upgradeModule" && state.credits < before) study?.bought();
+        break;
+      }
       case "travel": {
         if (isOutOfFuel(state)) return finish("fuel");
+        if (node.layer === 0) {
+          onDeparture?.(state);
+          study?.departed(state);
+        }
         const order = stage.ship.hull < maxHull(stage.ship) ? ["rest", "shop", "event", "battle"] : ["shop", "event", "rest", "battle"];
         const rank = (id: string) => {
           const next = state.map[id]!;
@@ -118,9 +163,9 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
         if (stage.result) { state = act({ type: "leaveEvent" }); break; }
         const pool = config.laterActs?.[number - 2] ?? config;
         const choices = eventById({ ...config, ...pool }, stage.eventId).choices;
-        const safe = choices.findIndex(c => !whyNot(state, stage.ship, c) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
-          c.outcomes.every(o => o.effects.every(e => e.kind !== "battle" && e.kind !== "damage" && e.kind !== "delivery")));
-        const index = safe >= 0 ? safe : choices.findIndex(c => !whyNot(state, stage.ship, c));
+        const safe = choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
+          c.outcomes.every(o => o.effects.every(e => e.kind !== "battle" && e.kind !== "damage" && e.kind !== "delivery" && e.kind !== "rescue")));
+        const index = safe >= 0 ? safe : choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms));
         state = act({ type: "choose", index });
         break;
       }
@@ -132,7 +177,7 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
       }
       case "battle": {
         stats.fights++;
-        state = advanceBattle(state, 600 / stepSeconds).state;
+        state = study ? study.fight(state, config) : advanceBattle(state, 600 / stepSeconds).state;
         if (state.stage.name !== "battle") throw Error("Missing battle");
         const outcome = state.stage.battle.outcome;
         if (outcome === "lost") return finish("hull");

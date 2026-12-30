@@ -47,3 +47,5 @@ For each fight the fixed pilot tries every legal half-step setting of the gun an
 The timed pilot keeps its starting gun setting. Jets request power for the final two seconds. At the start and after a shot, the screen waits two seconds if the next shot is at least three seconds away, then requests power through impact. Both respect available allocation. For the before column the same pilot forgets time spent at zero after every step, disabling bursts. Neither pilot targets drones.
 
 Timing reduced mean loss by about 42% for jets and 9% for shields against the best fixed control. Fixed won one more fight in each group. This supports a hull-saving opportunity, especially against shots a screen cannot stop. It does not show a higher victory rate. The simpler empty-screen policy above still underperforms continuous power. Try the cadence at normal speed and paused before settling the tuning.
+
+T223 owner follow-up. Retain the timing experiment for a fresh comparison against optimized allocation after Plasma and additional items (T250).

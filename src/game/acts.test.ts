@@ -29,7 +29,7 @@ function journey(seed: number) {
     expect(run.stage.ship.design).toEqual(ship.design);
     maps.push([run.map, run.stage.bonuses]);
     const index = run.stage.bonuses.findIndex(b => b.kind !== "upgrade" && b.kind !== "gridExtension" && b.kind !== "module" && b.kind !== "goods");
-    run = applyAction(config, run, { type: "takeBonus", index });
+    run = applyAction(config, run, act === 1 ? { type: "takeBonus", index } : { type: "skipActReward" });
     for (let step = 1; step <= 16; step++) {
       run = applyAction(config, run, { type: "undock" });
       run = applyAction(config, run, { type: "travel", to: currentNode(run).connections.find(c => !run.map[c.to]!.lane || run.map[c.to]!.lane === "blockade")!.to });

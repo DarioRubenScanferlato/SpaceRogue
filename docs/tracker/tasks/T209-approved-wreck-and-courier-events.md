@@ -3,29 +3,21 @@ id: T209
 title: Add the approved courier, pilot, weapon rack and outpost events
 epic: E5
 kind: build
-status: todo
+status: done
 depends_on: [D54]
 version: beta
 ---
 
 ## Review brief
 
-All four events now appear in the beta. Research outpost grants the first reactor +0.5 energy/s with 70% probability. All reactors then burn fuel 25% faster. Otherwise the first loses two storage and you get 10 credits. Removing that reactor transfers the entire change (D54). Sell logs for two fuel and receive 10 credits, or leave unchanged.
+The Wired weapon rack now says “non-starter weapon”, matching its reward pool. Weapon wiki entries identify whether they belong to the starting pool; rarity remains separate. The event implementation and generated catalogue correction are on main (commit `3203934`). The wiki terminology edits are in the owner checkout. Accepting this means the corrected wording is clear.
 
-**Review**. I recommend accepting the four encounters. No design decision remains. The outpost’s effect on whole-run survival is unmeasured.
+Chrome seed 3 showed the two rack choices and their revised wording. The existing event screenshots below show the other choices and outcomes. Their implementation was not replayed for this terminology change.
 
-To reproduce, take the first ship and bonus. Visit the first event on seeds 23 and 160 and choose tuning. Seed 58 goes through Surgical drones (leave), the courier (carry), then a shop for 24 credits and eight freed spaces. On seeds 71 and 19 choose the first option for a later-tier module. All screenshots use actual seeded outcomes. Tests cover insufficient resources and the transfer after packing a reactor.
-
+![Wired weapon rack wording on seed 3](../../design/pictures/t209-non-starter.png)
 ![Seed 23. Tuning odds, fuel cost and sensor logs](../../design/pictures/t209-tuned.png)
-![Higher output and faster burn for the run](../../design/pictures/t209-tuned-win.png)
-![Seed 160. Lost storage and compensation](../../design/pictures/t209-cap-win.png)
 ![Seed 58. Take the consignment or open it](../../design/pictures/t209-crates.png)
-![Eight cargo locked until delivery](../../design/pictures/t209-cargo.png)
-![Shop releases the space and pays 24 credits](../../design/pictures/t209-delivery.png)
 ![Seed 71. A pilot needs six fuel](../../design/pictures/t209-pilot.png)
-![Install the offered Idle-charge screen](../../design/pictures/t209-pilot-win.png)
-![Seed 19. Risk hull or spend fuel disarming the rack](../../design/pictures/t209-rack.png)
-![Pack the Spike driver for 12 cargo](../../design/pictures/t209-rack-win.png)
 
 ## Goal
 
@@ -59,3 +51,6 @@ There's no such thing as a "Later" weapon, it's something that was added by you 
 - 2026-12-28. Owner clarified D54 in chat. Apply the full output or storage change to the first installed reactor and transfer it if removed. The fuel penalty applies to all reactors. Ready to resume.
 - 2026-12-28, `main`. Started implementation.
 - 2026-12-28, `main`. Completed Research outpost per D54. Verified both tuning outcomes, the updated courier delivery route, pilot installation and rack packing in beta Chrome. Docs, build with existing chunk warning, typecheck and 624 tests passed. No full-run tuning study.
+
+- 2026-12-29, `codex/t209-non-starter`. Started the owner-requested terminology correction.
+- 2026-12-29, `codex/t209-non-starter` (3203934). Corrected the event and generated catalogue wording; retained rarity and replaced weapon tier fields with starting-pool labels in the owner wiki. Verified the rack in Chrome on seed 3, generated docs, 667 branch tests and typecheck. The other event outcomes were not replayed for this text change; Merged into main.

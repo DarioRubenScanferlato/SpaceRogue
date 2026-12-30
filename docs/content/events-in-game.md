@@ -283,3 +283,42 @@ A wreck still has a loaded weapon rack. Someone wired the release to a bomb.
 | Grab it fast | 65%: non-starter weapon. 35%: lose 6 hull |
 | Disarm it | Pay 4 fuel. 90%: non-starter weapon. 10%: lose 3 hull |
 | Leave | no change |
+
+## Passenger
+
+A courier asks for passage to a stop on your chart. They have brought their own chair.
+
+| Choice | Price and odds |
+| --- | --- |
+| Take them | Needs 6 cargo. 30 credits and a ship mod on reaching the marked stop (6 cargo) |
+| Ask up front | Needs 6 cargo. 10 credits now, 10 on arrival (6 cargo) |
+| Refuse | no change |
+
+## Drift trader
+
+A trader sells refitted parts off a tow line. No haggling, no returns, no second visit.
+
+| Choice | Price and odds |
+| --- | --- |
+| Buy the module | one refitted module at list price |
+| Buy the bundle | two ship mods at list price |
+| Leave | no change |
+
+## Derelict tender
+
+A fleet tender tumbles with its holds open. The workshop light is still on.
+
+| Choice | Price and odds |
+| --- | --- |
+| Cut out a module | 75%: a common or uncommon module. 25%: a common or uncommon module, lose 4 hull |
+| Use the workshop | upgrade one module for 4 scrap |
+| Strip the cabins | Needs 1 cargo. 70%: a ship mod. 30%: win a fight for a ship mod |
+
+## Under fire
+
+A small courier is losing a fight with a raider. It asks, politely, for help.
+
+| Choice | Price and odds |
+| --- | --- |
+| Help them | fight beside them; if they survive the win they escort you until the next act |
+| Leave them | no change |

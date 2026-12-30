@@ -1,5 +1,6 @@
+import { supportFleet } from "../../../src/game/support";
 import { generateEnemy } from "../../../src/game/variants";
-import { courierEvents, events } from "../../../src/content/events";
+import { courierEvents, events, lastingEvents } from "../../../src/content/events";
 import { startingModules } from "../../../src/content/modules";
 import { betaRun } from "../../../src/content/run";
 import { port } from "../../../src/content/port";
@@ -29,7 +30,11 @@ for (const ship of starterExamples()) register("ships", ship.name, () => generat
 for (const { enemy } of enemyExamples()) {
   for (const page of ["enemies", "enemies-in-game"]) register(page, enemy.name, () => enemySprite(generateEnemy(enemy, 216)));
 }
-for (const event of [...events, ...courierEvents]) {
+for (const role of ["repair", "jammer"] as const) {
+  const [, support] = supportFleet(generateEnemy(betaRun.enemies.find(e => e.id === "scrap-skiff")!, 216), role);
+  register("enemies", support.name, () => enemySprite(support));
+}
+for (const event of [...events, ...courierEvents, ...lastingEvents]) {
   for (const page of ["events", "events-in-game"]) register(page, event.name, () => eventPicture(event.id));
 }
 for (const item of [...betaRun.port.items, ...(betaRun.port.consumables ?? [])]) register("items", item.name, () => itemSprite(item.id));

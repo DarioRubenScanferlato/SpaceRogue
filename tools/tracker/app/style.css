@@ -118,3 +118,14 @@ aside .rows li > a:first-child { flex-basis: 150px; }
 .art-preview::backdrop { background: #020617bb; }
 .art-preview img { display: block; max-width: 84vw; max-height: 70vh; margin: 12px auto 24px; }
 .art-preview button { color: var(--ink); margin-left: 18px; }
+
+#ship-lab input { width: 9em; }
+.ship-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.ship-pair section { background: #101d31; color: #d3e2f5; border-radius: 12px; padding: 18px; margin: 0; }
+.ship-pair canvas { display: block; width: min(100%, 350px); margin: auto; image-rendering: pixelated; }
+.ship-pair section div { border-top: 1px solid #35415a; padding: 8px 0; line-height: 1.5; }
+.ship-pair b, .ship-pair strong { color: white; }
+#ship-lab tbody th { min-width: 9em; }
+#ship-lab tbody small { color: var(--accent); text-transform: uppercase; }
+.ship-pair.growth { grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); }
+.growth canvas { max-width: 290px; }

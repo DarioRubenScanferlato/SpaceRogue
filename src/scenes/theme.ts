@@ -1,9 +1,23 @@
 import type { NodeKind } from "../game/map";
 import type { ModuleType } from "../game/ship";
 
-// Render at two physical pixels per logical unit, including after a window resize.
-export const renderScale = 2;
 export const viewport = { width: 1280, height: 720 };
+
+/** Canvas pixels per logical unit: one canvas pixel per screen pixel, so the browser never resamples text. */
+export let renderScale = screenScale();
+
+function screenScale() {
+  if (typeof window === "undefined") return 1;
+  const fit = Math.min(window.innerWidth / viewport.width, window.innerHeight / viewport.height) * window.devicePixelRatio;
+  return Math.min(4, Math.max(1, fit || 1));
+}
+
+/** Measures the window again, and says whether the scale changed. */
+export function fitRenderScale(): boolean {
+  const previous = renderScale;
+  renderScale = screenScale();
+  return renderScale !== previous;
+}
 
 export const fontFamily = '"Chakra Petch", system-ui, sans-serif';
 export const mono = '"IBM Plex Mono", monospace';

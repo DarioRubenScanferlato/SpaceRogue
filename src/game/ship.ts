@@ -319,6 +319,8 @@ export interface InstalledModule extends OwnedModule {
 
 export interface Ship {
   delivery?: { space: number; payout: number };
+  /** Riding in the cargo bays until the ship reaches `to`. */
+  passenger?: { to: string; space: number; payout: number; mod: boolean };
   design: ShipDesign;
   hull: number;
   installed: InstalledModule[];
@@ -711,7 +713,7 @@ export function stowedCargo({ stowed }: Ship): number {
 
 /** Cargo space in use. One unit of fuel takes one unit of space. */
 export function cargoUsed(ship: Ship, { fuel, ammo, goods, consumables = [], droneUnits = 0 }: Hold): number {
-  const supplies = ship.items.length + (ship.delivery?.space ?? 0) + droneUnits * droneUnitSize + fuel + ammo * ammoSize(ship) + stowedCargo(ship);
+  const supplies = ship.items.length + (ship.delivery?.space ?? 0) + (ship.passenger?.space ?? 0) + droneUnits * droneUnitSize + fuel + ammo * ammoSize(ship) + stowedCargo(ship);
   const used = consumables.reduce((space, item) => space + item.size, supplies);
   return goods.reduce((space, { good, units }) => space + units * good.size, used);
 }
@@ -815,10 +817,55 @@ export function extendGrid(ship: Ship, x: number, y: number): Ship {
   if (!extensionSpots(ship).some((spot) => spot.x === x && spot.y === y)) {
     throw new Rejected("A new cell must touch the ship and fit inside the main hull");
   }
-  const shift = { x: x < 0 ? 1 : 0, y: y < 0 ? 1 : 0 };
-  const columns = Math.max(...ship.design.grid.map((row) => row.length), x + 1) + shift.x;
-  const rows = Math.max(ship.design.grid.length, y + 1) + shift.y;
-  const cells = new Set([...cellsOf(ship.design.grid), { x, y }].map((cell) => key({ x: cell.x + shift.x, y: cell.y + shift.y })));
+  return addDeckCells(ship, [{ x, y }]);
+}
+
+export type Attachment = Cell & { rotation: Rotation };
+
+/** A structural collar can widen the central body, never the outer wing rows.
+ * The detached weapon bays end at y=8 or start at y=40 in hull coordinates. */
+export function attachments(ship: Ship, module: Module, rotation: Rotation): Attachment[] {
+  const { grid, deck } = ship.design;
+  const original = cellsOf(grid);
+  const taken = new Set(original.map(key));
+  const hull = deck && pressureHull(deck.seed);
+  const fits = (cell: Cell) => {
+    if (!deck || !hull) return true;
+    const left = deck.x + cell.x * deck.pitch, top = deck.y + cell.y * deck.pitch;
+    return top >= 12 && top + deck.pitch <= 36 && left >= hull.tailX && left + deck.pitch <= hull.noseX + 1;
+  };
+  const shape = cellsAt(module, 0, 0, rotation);
+  const spots = new Map<string, Attachment>();
+  for (const cell of original) {
+    if (deck && !insideKeel(deck, cell.x, cell.y, hull!.hullHW) && !fits(cell)) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+      const edge = { x: cell.x + dx, y: cell.y + dy };
+      if (taken.has(key(edge)) || !fits(edge)) continue;
+      for (const part of shape) {
+        const x = edge.x - part.x, y = edge.y - part.y;
+        const cells = cellsAt(module, x, y, rotation);
+        if (cells.every(c => fits(c) && !taken.has(key(c)))) spots.set(key({ x, y }), { x, y, rotation });
+      }
+    }
+  }
+  return [...spots.values()];
+}
+
+export function attachReward(ship: Ship, module: Module, at: Attachment): Ship {
+  const { x, y, rotation } = at;
+  if (![0, 1, 2, 3].includes(rotation) || !attachments(ship, module, rotation).some(p => p.x === x && p.y === y))
+    throw new Rejected("Choose an open edge of the main deck");
+  const grown = addDeckCells(ship, cellsAt(module, x, y, rotation));
+  const placed = { module, rotation, x: Math.max(0, x), y: Math.max(0, y), uid: ship.nextUid, upgrades: 0 };
+  return { ...grown, installed: [...grown.installed, placed], nextUid: ship.nextUid + 1 };
+}
+
+function addDeckCells(ship: Ship, extra: Cell[]): Ship {
+  const all = [...cellsOf(ship.design.grid), ...extra];
+  const shift = { x: -Math.min(0, ...extra.map(c => c.x)), y: -Math.min(0, ...extra.map(c => c.y)) };
+  const columns = Math.max(...ship.design.grid.map(row => row.length), ...extra.map(c => c.x + 1)) + shift.x;
+  const rows = Math.max(ship.design.grid.length, ...extra.map(c => c.y + 1)) + shift.y;
+  const cells = new Set(all.map(cell => key({ x: cell.x + shift.x, y: cell.y + shift.y })));
   const grid = Array.from({ length: rows }, (_, row) =>
     Array.from({ length: columns }, (_, column) => (cells.has(key({ x: column, y: row })) ? "#" : ".")).join(""),
   );

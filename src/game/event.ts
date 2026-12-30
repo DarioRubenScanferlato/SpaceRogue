@@ -1,11 +1,13 @@
 import { recycleNow } from "./salvage";
-import { encounterEnemy, generateEnemy } from "./variants";
+import { encounterEnemy, encounterFleet } from "./variants";
 import { createBattle } from "./battle";
-import { addModule, changeGoods, draw, placeModule, purchaseDestination } from "./port";
+import { canCarry, carry, type EventTerms } from "./encounters";
+import { newAlly, newEscort } from "./ally";
+import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { NonEmpty, RunConfig, RunState } from "./run";
-import { ammoSize, maxHull, cargoRoom, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood } from "./ship";
+import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood } from "./ship";
 
 /** Something a beaten enemy leaves, to take or leave. */
 export type Prize = { kind: "module"; module: Module } | { kind: "item"; item: Item }
@@ -27,7 +29,16 @@ export type EventEffect =
   | { kind: "battle"; enemyId: string }
   /** As much fuel as fits and can be paid for, rounded up to a whole credit. */
   | { kind: "buyFuel"; upTo: number; unitsPerCredit: number }
-  | { kind: "swapAmmo"; upTo: number };
+  | { kind: "swapAmmo"; upTo: number }
+  /** `advance` is paid now and `payout` on arrival. `mod` adds a ship mod to the pay. */
+  | { kind: "passenger"; space: number; advance: number; payout: number; mod: boolean }
+  /** Buys the refitted module or the two ship mods at list price. */
+  | { kind: "trade"; stock: "module" | "bundle" }
+  | { kind: "cutModule" }
+  | { kind: "refit"; good: TradeGood; units: number }
+  | { kind: "cabins"; guarded: boolean }
+  /** Fight beside a ship under attack. It joins if it survives the win. */
+  | { kind: "rescue" };
 
 export interface EventOutcome {
   /** Its chance, against the other outcomes of the choice. */
@@ -73,16 +84,25 @@ export interface EventResult {
   charged: boolean;
   /** An enemy to fight on leaving. */
   battle?: string;
+  /** A ship mod that follows if that fight is won. */
+  stake?: Item;
+  /** Set when the fight is beside a ship that may join. */
+  rescue?: number;
+  /** What the encounter did that no number shows. */
+  gained?: string;
 }
 
 export interface EventStage {
   name: "event";
   ship: Ship;
   eventId: string;
+  terms?: EventTerms;
   result?: EventResult;
 }
 
-export type EventAction = { type: "choose"; index: number } | { type: "leaveEvent"; take?: boolean };
+export type EventAction =
+  | { type: "choose"; index: number; uid?: number; upgrade?: number }
+  | { type: "leaveEvent"; take?: boolean; upgrade?: number };
 
 export function eventById(config: RunConfig, id: string): GameEvent {
   const event = config.events.find((candidate) => candidate.id === id);
@@ -91,7 +111,29 @@ export function eventById(config: RunConfig, id: string): GameEvent {
 }
 
 /** Why the choice can't be made now, or nothing when it can. */
-export function whyNot(state: RunState, ship: Ship, choice: EventChoice): string | undefined {
+export function whyNot(state: RunState, ship: Ship, choice: EventChoice, terms: EventTerms = {}): string | undefined {
+  for (const effect of choice.outcomes.flatMap((outcome) => outcome.effects)) {
+    if (effect.kind === "passenger") {
+      if (ship.passenger) return "You already carry a passenger";
+      if (!terms.destination) return "No stop within reach";
+    }
+    if (effect.kind === "trade") {
+      const reason = whyNotTrade(state, ship, effect.stock, terms);
+      if (reason) return reason;
+    }
+    if (effect.kind === "refit") {
+      if (!terms.refit?.length) return "Nothing to upgrade";
+      if ((state.goods.find((entry) => entry.good.id === effect.good.id)?.units ?? 0) < effect.units) return `Needs ${effect.units} ${effect.good.name.toLowerCase()}`;
+    }
+    if (effect.kind === "rescue") {
+      if (state.escort) return `${state.escort.name} already flies with you`;
+      if (!terms.enemyId) return "Nobody to fight";
+    }
+    if (effect.kind === "cabins") {
+      if (!terms.mods?.length) return "You carry every ship mod";
+      if (!canCarry(ship, state, terms.mods)) return `No room for what ${terms.mods[0]!.name} takes`;
+    }
+  }
   if (choice.cargoRequired && cargoRoom(ship, state, "other") < choice.cargoRequired) return `Needs ${choice.cargoRequired} free cargo`;
   const fuelCost = choice.fuelCost ?? 0;
   if (fuelCost > state.fuel) return `Needs ${fuelCost} fuel`;
@@ -107,17 +149,32 @@ export function whyNot(state: RunState, ship: Ship, choice: EventChoice): string
   return undefined;
 }
 
+export function tradePrice(stock: "module" | "bundle", terms: EventTerms): number {
+  return stock === "module" ? terms.module?.price ?? 0 : (terms.mods ?? []).reduce((sum, item) => sum + item.price, 0);
+}
+
+function whyNotTrade(state: RunState, ship: Ship, stock: "module" | "bundle", terms: EventTerms): string | undefined {
+  if (stock === "module" ? !terms.module : (terms.mods?.length ?? 0) < 2) return "Sold out";
+  const price = tradePrice(stock, terms);
+  if (state.credits < price) return `Needs ${price} credits`;
+  if (stock === "bundle") return canCarry(ship, state, terms.mods!) ? undefined : "No cargo room for them";
+  if (upgradeTargets(ship, terms.module!).length) return undefined;
+  const to = purchaseDestination(ship, state, upgradedModule(terms.module!));
+  return to.kind === "blocked" ? to.reason : undefined;
+}
+
 export function applyEventAction(state: RunState, config: RunConfig, action: EventAction): RunState {
   const { stage } = state;
   if (stage.name !== "event") throw new Rejected("There is no event");
-  return action.type === "choose" ? choose(state, stage, config, action.index) : leaveEvent(state, stage, config, action.take);
+  return action.type === "choose" ? choose(state, stage, config, action.index, action.uid, action.upgrade)
+    : leaveEvent(state, stage, config, action.take, action.upgrade);
 }
 
-function choose(state: RunState, stage: EventStage, config: RunConfig, index: number): RunState {
+function choose(state: RunState, stage: EventStage, config: RunConfig, index: number, uid?: number, upgrade?: number): RunState {
   if (stage.result) throw new Rejected("You have already chosen");
   const choice = eventById(config, stage.eventId).choices[index];
   if (!choice) throw new Rejected("That isn't a choice here");
-  const reason = whyNot(state, stage.ship, choice);
+  const reason = whyNot(state, stage.ship, choice, stage.terms);
   if (reason) throw new Rejected(reason);
   const rng = new Rng(state.rngState);
   // A certain outcome draws nothing from the generator.
@@ -145,8 +202,64 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
     after = { ...after, fuel: after.fuel + amount };
     result.fuel += amount;
   };
+  const terms = stage.terms ?? {};
   for (const effect of outcome.effects) {
     switch (effect.kind) {
+      case "passenger":
+        ship = { ...ship, passenger: { to: terms.destination!, space: effect.space, payout: effect.payout, mod: effect.mod } };
+        if (effect.advance) credits(effect.advance);
+        result.gained = `Passenger aboard. ${effect.space} cargo until you reach the marked stop`;
+        break;
+      case "trade": {
+        credits(-tradePrice(effect.stock, terms));
+        if (effect.stock === "bundle") {
+          for (const item of terms.mods!) ship = carry(ship, item);
+          result.gained = terms.mods!.map((item) => item.name).join(" and ");
+          break;
+        }
+        const module = terms.module!;
+        if (upgrade !== undefined || upgradeTargets(ship, module, config.port.maxUpgrades).length) {
+          const claimed = claimModule(ship, module, config.port.maxUpgrades, upgrade);
+          ship = claimed.ship;
+          result.gained = `Your ${module.name} is upgraded`;
+          break;
+        }
+        const to = purchaseDestination(ship, after, upgradedModule(module));
+        const added = upgradeShip(addModule(ship, module), ship.nextUid, config.port.maxUpgrades);
+        const fitted = to.kind === "grid" ? placeModule(added, { uid: ship.nextUid, ...to.spot }) : added;
+        ship = { ...fitted, hull: ship.hull + maxHull(fitted) - maxHull(ship) };
+        result.gained = `${upgradedModule(module).name}, ${to.kind === "grid" ? "installed" : "packed in cargo"}`;
+        break;
+      }
+      case "rescue":
+        result.battle = terms.enemyId;
+        result.rescue = terms.rescue;
+        break;
+      case "cutModule":
+        result.offer = terms.wreck;
+        break;
+      case "refit": {
+        const target = uid ?? terms.refit![0]!;
+        if (!terms.refit!.includes(target)) throw new Rejected("That module can't be upgraded");
+        const before = maxHull(ship);
+        ship = upgradeShip(ship, target, config.port.maxUpgrades);
+        ship = { ...ship, hull: ship.hull + maxHull(ship) - before };
+        after = { ...after, goods: changeGoods(after, effect.good, -effect.units) };
+        const owned = [...ship.installed, ...ship.stowed].find((entry) => entry.uid === target)!;
+        result.gained = `${owned.module.name} upgraded for ${effect.units} ${effect.good.name.toLowerCase()}`;
+        break;
+      }
+      case "cabins": {
+        const item = terms.mods![0]!;
+        if (effect.guarded && terms.enemyId) {
+          result.battle = terms.enemyId;
+          result.stake = item;
+        } else {
+          ship = carry(ship, item);
+          result.gained = item.name;
+        }
+        break;
+      }
       case "tuning":
         ship = { ...ship, buffs: [...ship.buffs, effect] };
         result.tuning = effect;
@@ -231,12 +344,16 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
   return { ...after, rngState: rng.state, stage: { ...stage, ship, result } };
 }
 
-function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take = false): RunState {
+function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take = false, upgrade?: number): RunState {
   const { ship, result } = stage;
   if (!result) throw new Rejected("Make your choice first");
   if (ship.hull <= 0) throw new Rejected("Your ship was destroyed. The run is over");
   if (take) {
     if (!result.offer) throw new Rejected("No module offered");
+    if (upgrade !== undefined || upgradeTargets(ship, result.offer, config.port.maxUpgrades).length) {
+      const claimed = claimModule(ship, result.offer, config.port.maxUpgrades, upgrade);
+      return { ...state, stage: { name: "travel", ship: claimed.ship } };
+    }
     const destination = purchaseDestination(ship, state, result.offer);
     if (destination.kind === "blocked") throw new Rejected(destination.reason);
     const packed = addModule(ship, result.offer);
@@ -246,18 +363,27 @@ function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take 
   if (!result.battle) return { ...state, stage: { name: "travel", ship } };
   const enemy = config.enemies.find((candidate) => candidate.id === result.battle);
   if (!enemy) throw new Error(`No enemy ${result.battle}`);
-  return startBattle(config, state, ship, enemy);
+  const next = startBattle(config, state, ship, enemy);
+  if (next.stage.name !== "battle") return next;
+  if (result.stake) return { ...next, stage: { ...next.stage, stake: result.stake } };
+  if (result.rescue === undefined) return next;
+  const rescue = newEscort(result.rescue);
+  return { ...next, stage: { ...next.stage, rescue, battle: { ...next.stage.battle, ally: newAlly(rescue) } } };
 }
 
 /** Opens a battle, using up a charge an event left. */
 export function startBattle(config: RunConfig, state: RunState, ship: Ship, enemy: RunConfig["enemies"][number]): RunState {
   const node = state.map[state.currentNodeId]!;
-  const foe = node.enemySeed !== undefined && node.kind === "battle" && node.encounter === enemy.id
-    ? generateEnemy(enemy, node.enemySeed)
-    : encounterEnemy(enemy, `${JSON.stringify(state.map)} ${state.currentNodeId}`);
+  const [listed, ...escorts] = node.enemySeed !== undefined && node.kind === "battle" && node.encounter === enemy.id
+    ? encounterFleet(enemy, { ...node, enemySeed: node.enemySeed })
+    : [encounterEnemy(enemy, `${JSON.stringify(state.map)} ${state.currentNodeId}`)] as const;
+  // Where the win offers a choice, that is the whole pay (T218). Only bosses still pay their listed reward.
+  const choosing = config.fightChoices && node.kind !== "boss";
+  const foe = choosing ? { ...listed, rewards: { credits: 0, fuel: 0, ...(listed.rewards.offer && { offer: listed.rewards.offer }) } } : listed;
   const rng = new Rng(state.rngState);
-  let battle = createBattle(ship, foe, rng.int(0, 2 ** 31 - 1), state, config.spreadWeaponPower);
+  let battle = createBattle(ship, foe, rng.int(0, 2 ** 31 - 1), state, config.spreadWeaponPower, escorts);
   const { charged, ...rest } = state;
+  if (state.escort) battle = { ...battle, ally: newAlly(state.escort) };
   if (charged) {
     battle = { ...battle, reactors: battle.reactors.map((reactor) => ({ ...reactor, energy: reactor.energyCap })) };
   }
@@ -269,7 +395,7 @@ export function startBattle(config: RunConfig, state: RunState, ship: Ship, enem
       ? draw(config.port.modules.filter(m => !offer.ids || offer.ids.includes(m.id)), offer.choices, rng).map((module) => ({ kind: "module", module }))
       : draw(config.port.items, offer.choices, rng).map((item) => ({ kind: "item", item }))) : undefined;
   // Keep the existing equipment roll and run RNG. The extra choices must not reroll later encounters.
-  const choices = config.fightChoices && node.kind !== "boss"
+  const choices = choosing
     ? fightPrizes(enemy.challenge, prizes?.[0], new Rng(rng.state ^ 0x218))
     : prizes;
   return {

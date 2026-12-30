@@ -88,7 +88,7 @@ function tag(scene: Scene, installed: InstalledModule, left: number, top: number
 
 /** Draws an enemy's ship, facing the player. */
 export function drawEnemyShip(scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame">, left: number, top: number, zoom: number) {
-  scene.add.image(left, top, enemyTexture(scene, enemy)).setOrigin(0).setScale(zoom);
+  return scene.add.image(left, top, enemyTexture(scene, enemy)).setOrigin(0).setScale(zoom);
 }
 
 export function gridWidth(ship: Ship): number {

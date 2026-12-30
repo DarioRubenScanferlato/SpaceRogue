@@ -1,3 +1,4 @@
+import { hint, tutorial } from "./tutorial";
 import { renderScale } from "./theme";
 import { describeSupply } from "./supplies";
 import { deckSummary } from "./shopDeck";
@@ -17,6 +18,7 @@ import { applyAction, currentNode, type RunAction, type RunState } from "../game
 import {
   ammoSize, maxHull, baseModule, canUpgrade, cargoRoom, droneUnitSize,
   canPlace,
+  attachments,
   cellsAt,
   cellsOf,
   extensionSpots,
@@ -33,10 +35,11 @@ import {
 import { drawShipStatus } from "./shipStatus";
 import { rewardTexture, drawBackground, hullTexture, goodTexture, instrumentTexture, itemTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
+import { claimCopy, copyNote, copyTargets } from "./copies";
 import { machinery, shopModule } from "./shopModule";
 import { generatedNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
-import { describeEffect, moduleNotes, moduleStats } from "./stats";
+import { describeEffect, moduleNotes, moduleStats, upgradePreview } from "./stats";
 import { colors, moduleStyles, mono } from "./theme";
 import { addDescription, addButton, addStatBars, addText } from "./ui";
 
@@ -46,6 +49,7 @@ const columns = [0, 1, 2].map((index) => shopLeft + index * 228);
 const columnWidth = 220;
 
 interface PortData {
+  edge?: { index: number; rotation: Rotation; position: number };
   run: RunState;
   selected?: number;
   /** The turn the selected module will be placed with. */
@@ -77,6 +81,7 @@ export class PortScene extends Scene {
     this.inspector = undefined;
     this.view = {
       run: data.run,
+      edge: data.edge,
       selected: data.selected,
       rotation: data.rotation,
       message: data.message,
@@ -110,15 +115,29 @@ export class PortScene extends Scene {
     this.drawShip(stage.ship);
     if (stage.name === "bonus") {
       this.drawBonuses(stage.bonuses, stage.ship, stage.repaired);
+      if (tutorial.step === "equip") hint(this, 590, 470, "↑ Take one free bonus",
+        "Choose Take this under a card. Reinforced hull raises your maximum health for the whole run.");
     } else if (stage.name === "rest") {
       this.drawRest(stage);
     } else {
       this.drawShop(stage, kind === "shop" ? "Leave the shop" : "Leave the port");
     }
+    if (stage.name === "port" && (tutorial.step === "equip" || tutorial.step === "leave")) {
+      const offer = stage.shop.modules.findIndex(({ goods, bought }, index) => goods.type === "thrusters" && !bought &&
+        purchaseDestination(stage.ship, this.view.run, goods).kind === "grid" && this.allowed({ type: "buyModule", index }));
+      if (tutorial.step === "leave") {
+        hint(this, 934, 583, "Leave the port ↘", "Installed modules are ready. Packed gear must be placed on the deck before it works.", true);
+      } else {
+        hint(this, 918, 583, this.view.tab === "cargo" ? "↑ Open Outfit to equip your ship" :
+          offer < 0 ? "↑ Buy a module that fits on deck" : "Buy " + stage.shop.modules[offer]!.goods.name + " to equip it ↗",
+          "Look for Fits on deck. Buy installs it automatically. Click a fitted module and then a free spot to move it.", true);
+      }
+    }
     if (this.view.message) addText(this, shopLeft, 694, this.view.message, 16, "#ffb4b4");
     else if (stage.name === "port" && stage.deliveryPaid) {
       addText(this, shopLeft, 694, `Crates delivered · +${stage.deliveryPaid} credits`, 16, "#8fe0b4");
     }
+    if (this.view.run.news) addText(this, shopLeft, 674, this.view.run.news, 16, "#8fe0b4");
     this.ghost = this.add.graphics().setDepth(4);
     this.changes = addText(this, 16, 354, "", 15, "#ffe19c").setBackgroundColor("#0b2936")
       .setPadding(10, 8).setWordWrapWidth(385).setLineSpacing(3).setVisible(false).setDepth(24);
@@ -134,6 +153,11 @@ export class PortScene extends Scene {
       if (!(error instanceof Rejected)) throw error;
       this.show({ message: error.message });
       return;
+    }
+    if (tutorial.step === "equip" && action.type === "buyModule" && run.stage.name === "port" &&
+        this.view.run.stage.name === "port" &&
+        (action.upgrade !== undefined || run.stage.ship.installed.length > this.view.run.stage.ship.installed.length)) {
+      tutorial.step = "leave";
     }
     if (run.stage.name === "travel") {
       this.scene.start("map", { run });
@@ -307,7 +331,8 @@ export class PortScene extends Scene {
     }
     if (!chosen) {
       const can = run.stage.name === "rest" ? "move it or turn it" : "move it, turn it, sell it or upgrade it";
-      const hint = editable ? `Hover for stats. Click to pin a module and ${can}.` : "Take your free bonus to start shopping.";
+      const hint = editable ? `Hover for stats. Click to pin a module and ${can}.` :
+        (run.act ?? 1) > 1 ? "Attach one module or skip to start shopping." : "Take your free bonus to start shopping.";
       addText(this, 28, top, hint, 15, colors.mutedText).setWordWrapWidth(390);
       return;
     }
@@ -358,13 +383,21 @@ export class PortScene extends Scene {
     if (run.stage.name !== "port") return;
     const upgrade: RunAction = { type: "upgradeModule", uid: chosen.uid };
     const price = run.stage.freeUpgrades > 0 ? "free" : `${runConfig.port.prices.upgrade}`;
-    addButton(
+    const upgradeButton = addButton(
       this,
       { x: 28, y: y + 40, width: 190, height: 32 },
       next ? `Upgrade (${price})` : chosen.upgrades < maxUpgrades ? "No upgrade" : "Fully upgraded",
       () => this.act(upgrade),
       this.allowed(upgrade),
     );
+    if (after) {
+      const differences = upgradePreview(current, after) || "No change with the current loadout.";
+      const comparison = addText(this, 444, y + 35, after.name + "\n" + differences, 16, "#bdffdf")
+        .setOrigin(0, 1).setBackgroundColor("#092332").setPadding(14, 12).setWordWrapWidth(398)
+        .setLineSpacing(6).setDepth(30).setVisible(false);
+      upgradeButton.on("pointerover", () => comparison.setVisible(true));
+      upgradeButton.on("pointerout", () => comparison.setVisible(false));
+    }
     const sell: RunAction = { type: "sellModule", uid: chosen.uid };
     addButton(
       this,
@@ -395,6 +428,33 @@ export class PortScene extends Scene {
     }
     if (act > 1) addButton(this, { x: 1110, y: 76, width: 140, height: 30 }, "Skip reward",
       () => this.act({ type: "skipActReward" }), true);
+    const preview = this.view.edge;
+    if (preview) {
+      const { index, rotation, position } = preview;
+      const bonus = bonuses[index]!;
+      if (bonus.kind !== "module" || !bonus.edge) return;
+      const spots = attachments(ship, bonus.module, rotation);
+      const at = spots[position];
+      const { x, y, cell } = this.grid;
+      const outline = this.add.graphics();
+      if (at) for (const c of cellsAt(bonus.module, at.x, at.y, rotation)) {
+        const left = x + c.x * cell, top = y + c.y * cell;
+        outline.fillStyle(0x43e8ac, 0.6).fillRect(left, top, cell, cell);
+        outline.lineStyle(2, colors.good).strokeRect(left + 1, top + 1, cell - 2, cell - 2);
+      }
+      addText(this, shopLeft, 148, bonus.module.name, 24);
+      addText(this, shopLeft, 192, at ? `Green cells stay permanently · Position ${position + 1} of ${spots.length}` : "No room this way. Rotate or choose another module.", 17);
+      const move = (delta: number) => this.show({ edge: { ...preview, position: (position + delta + spots.length) % spots.length } });
+      addButton(this, { x: 580, y: 242, width: 140, height: 38 }, "Previous", () => move(-1), spots.length > 1);
+      addButton(this, { x: 730, y: 242, width: 140, height: 38 }, "Next", () => move(1), spots.length > 1);
+      addButton(this, { x: 880, y: 242, width: 140, height: 38 }, "Rotate", () =>
+        this.show({ edge: { index, position: 0, rotation: nextRotation(rotation) } }));
+      addButton(this, { x: 580, y: 320, width: 140, height: 40 }, "Cancel", () => this.show({ edge: undefined }));
+      addButton(this, { x: 730, y: 320, width: 200, height: 40 }, "Confirm placement", () =>
+        this.act({ type: "takeBonus", index, at }, { edge: undefined }), !!at);
+      return;
+    }
+    if (act > 1) addText(this, shopLeft, 466, "Choose an edge and rotate. New cells stay even if you sell the module.", 16, "#9be8b0");
     bonuses.forEach((bonus, index) => {
       const x = columns[index] ?? shopLeft;
       const take: RunAction = { type: "takeBonus", index };
@@ -409,7 +469,13 @@ export class PortScene extends Scene {
           addText(this, x + 12, 378, cost!, 14, "#ffda88");
         }
         const preview = this.drawModule(x, blueprint ? 150 : 130, module, blueprint ? 372 : 396, ship);
-        this.modules.bind(frame.setInteractive(), { ...preview, note: cost });
+        const copy = blueprint ? undefined : copyNote(ship, module);
+        this.modules.bind(frame.setInteractive(), { ...preview, note: cost ?? copy });
+        if (copy) {
+          const note = addText(this, x + 12, 400, copy, 12, "#8de1ba").setOrigin(0, 1).setWordWrapWidth(columnWidth - 24);
+          this.add.rectangle(x + 8, note.y - note.height - 3, columnWidth - 16, note.height + 5, colors.panel).setOrigin(0);
+          this.children.bringToTop(note);
+        }
       } else {
         if (bonus.kind === "item") {
           itemIcon(this, bonus.item, x + columnWidth / 2, 185, 80, 580, 464);
@@ -420,9 +486,18 @@ export class PortScene extends Scene {
         const heading = addText(this, x + 12, 244, title, 19).setWordWrapWidth(columnWidth - 24);
         addDescription(this, x + 12, heading.y + heading.height + 10, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
       }
+      if (bonus.kind === "module" && bonus.edge) {
+        addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 }, "Preview placement",
+          () => this.show({ edge: { index, rotation: 0, position: 0 } }));
+        return;
+      }
       const reason = bonus.kind === "item" ? this.refusal(take) : undefined;
       addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 },
-        reason ?? "Take this", () => this.act(take), !reason, true);
+        reason ?? (bonus.kind === "module" && copyNote(ship, bonus.module) ? "Upgrade yours" : "Take this"),
+        () => bonus.kind === "module"
+          ? claimCopy(this, ship, bonus.module, upgrade => this.act({ type: "takeBonus", index, upgrade }))
+          : this.act(take),
+        !reason, true);
     });
   }
 
@@ -499,7 +574,8 @@ export class PortScene extends Scene {
       const x = columns[index] ?? shopLeft;
       const module = offer.goods;
       const buy: RunAction = { type: "buyModule", index };
-      const destination = offer.bought ? undefined : purchaseDestination(ship, this.view.run, module);
+      const copy = offer.bought ? undefined : copyNote(ship, module);
+      const destination = offer.bought || copy ? undefined : purchaseDestination(ship, this.view.run, module);
       const available = !offer.bought && destination?.kind !== "blocked" && this.view.run.credits >= offer.price;
       const frame = this.add.rectangle(x, 96, columnWidth, 286, colors.panel)
         .setOrigin(0).setStrokeStyle(1, colors.connection).setInteractive();
@@ -523,11 +599,16 @@ export class PortScene extends Scene {
         if (cost) addText(this, x + 12, bottom, cost, 13, "#ffcc88");
         if (stats.length < 2) this.drawNotes(module, x, bottom + 2, 290);
       }
-      const label = destination?.kind === "cargo" ? `Buy into cargo   ${priceLabel(offer)}`
+      const label = copy ? `Upgrade yours   ${priceLabel(offer)}`
+        : destination?.kind === "cargo" ? `Buy into cargo   ${priceLabel(offer)}`
         : offer.bought ? "Sold" : `Buy   ${priceLabel(offer)}`;
       const button = addButton(this, { x: x + 12, y: 338, width: columnWidth - 24, height: 36 },
-        label, () => this.act(buy), available);
-      if (destination?.kind === "blocked") {
+        label, () => claimCopy(this, ship, module, upgrade => this.act({ ...buy, upgrade })), available);
+      if (copy) {
+        const note = addText(this, x + 12, 334, copy, 12, "#8de1ba").setOrigin(0, 1).setWordWrapWidth(columnWidth - 24);
+        this.add.rectangle(x + 8, note.y - note.height - 3, columnWidth - 16, note.height + 5, colors.panel).setOrigin(0);
+        this.children.bringToTop(note);
+      } else if (destination?.kind === "blocked") {
         addText(this, x + 14, 292, destination.reason, 14, "#ffb4b4").setWordWrapWidth(columnWidth - 28);
       } else if (destination) {
         const install = destination.kind === "grid";
@@ -536,7 +617,7 @@ export class PortScene extends Scene {
       }
       const subject = {
         ...preview,
-        note: destination?.kind === "grid" ? "Installs on an open grid space." : undefined,
+        note: copy ?? (destination?.kind === "grid" ? "Installs on an open grid space." : undefined),
       };
       for (const target of [frame, button]) this.modules.bind(target, subject);
       if (this.view.pinnedOffer === index) this.modules.show(subject, true);
@@ -591,8 +672,9 @@ export class PortScene extends Scene {
     ship.blueprints.slice(page * 2, page * 2 + 2).forEach(({ uid, module }, index) => {
       const build: RunAction = { type: "build", uid };
       const area = { x: shopLeft + (index % 2) * 342, y: 606 + Math.floor(index / 2) * 30, width: 334, height: 28 };
-      const label = `Build ${module.name} · ${blueprintCost(module)} Scrap`;
-      addButton(this, area, label, () => this.act(build), this.allowed(build));
+      const verb = copyTargets(ship, module).length ? "Upgrade your" : "Build";
+      const label = `${verb} ${module.name} · ${blueprintCost(module)} Scrap`;
+      addButton(this, area, label, () => claimCopy(this, ship, module, upgrade => this.act({ type: "build", uid, upgrade })), this.allowed(build));
     });
   }
 
@@ -810,10 +892,15 @@ export class PortScene extends Scene {
         lights.setPosition(offsetX, offsetY).clear();
         // Stagger the torches. Sparks leave the weld, then cool and fall.
         for (const [index, joint] of welds.entries()) {
-          const cycle = (part * 8 + index * 0.47) % 1;
-          if (cycle > 0.72) continue;
-          const x = joint.x * berth.scale, y = joint.y * berth.scale;
-          const radius = 9 + Math.round(5 * Math.sin(cycle * 64));
+          const cycle = (part * 4 + index * 0.5) % 1;
+          const reach = Math.round(12 * Math.sin(cycle * Math.PI) ** 2);
+          const x = joint.x * berth.scale + (index ? reach : -reach), y = joint.y * berth.scale;
+          lights.fillStyle(0x233349).fillRect(x - (index ? reach : 0) - 4, y - 4, reach + 9, 9);
+          lights.fillStyle(0x90b4c9).fillRect(x - 4, y - 3, 9, 4);
+          if (cycle < 0.22 || cycle > 0.66) continue;
+          const radius = 18 + Math.round(6 * Math.sin(cycle * 64));
+          lights.fillStyle(0x43baff, 0.11).fillCircle(x, y, radius * 2);
+          lights.fillStyle(0x93f7ff, 0.55).fillCircle(x, y, 8);
           lights.fillStyle(0x43baff, 0.28).fillCircle(x, y, radius);
           lights.fillStyle(0xeaffff).fillRect(x - 5, y - 1, 10, 2).fillRect(x - 1, y - 5, 2, 10);
           for (let n = 0; n < 8; n++) {

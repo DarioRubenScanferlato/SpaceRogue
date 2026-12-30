@@ -3,7 +3,7 @@ id: T223
 title: Add mechanics that reward good energy allocation in fights
 epic: E4
 kind: build
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
@@ -48,3 +48,4 @@ Save this idea for testing with comparison of optimal and fixed allocation, so t
 
 - 2026-12-29, `main`. Measure fixed and timed defences on identical fights, then test two countdown-based allocation rewards.
 - 2026-12-29, `main`. Added timed shield and jet bonuses, live prompts and the matched report. Chrome seed 215 showed both effects through impact. Full sim finished at 09:22 UTC before the session resumed. Timing saved hull but fixed won one extra fight per group. Typecheck, build (chunk warning), openings, timing, full sim and all 665 tests passed. Owner to judge cadence and tuning.
+- 2026-12-30 (`main`): closed on the owner note. The timing bonuses stay in the beta as they are. T250, which already existed, holds the retest with optimal allocation after the Plasma weapons and more content. The first Done when line held for hull saved, not for wins, and T250 rechecks it.

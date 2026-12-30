@@ -1,9 +1,16 @@
 import { hashString, HullRng } from "../../game/hull";
 import { cellsOf, rotate, type Module, type Rotation } from "../../game/ship";
-import { canvas, get, set, turn } from "./pixels";
+import { moduleMarks } from "./moduleMarks";
+import { canvas, get, ramps, set, turn } from "./pixels";
 import { PALETTES } from "./shipPalettes";
 
 export const panelSize = 8;
+
+/** The colour round a part's mark says what type it is. */
+const frames: Record<Module["type"], string> = {
+  weapon: ramps.red[1], reactor: ramps.orange[1], cargoBay: ramps.brown[1], shield: ramps.cyan[1],
+  thrusters: ramps.green[2], utility: ramps.purple[1], booster: ramps.yellow[2], dronePort: ramps.steel[2],
+};
 
 /** Fitted parts inherit metal and paint from their host. Rotate the machinery,
  * then light the panel edges from above in ship coordinates. */
@@ -16,6 +23,13 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
   const spine = module.shape.map(row => row.split("#").length - 1);
   const main = spine.indexOf(Math.max(...spine));
   const first = module.shape[main]!.indexOf("#");
+  const inMain = cells.filter(cell => cell.y === main);
+  // A gun carries its mark at the breech, everything else in the middle.
+  const marked = module.type === "weapon" ? inMain[0]! : inMain[Math.floor((inMain.length - 1) / 2)]!;
+  const mark = moduleMarks[module.id];
+  if (!mark) throw new Error(`No drawing for ${module.id}`);
+  const [ramp, glyph] = mark;
+  const inks: Record<string, string> = { "*": ramps[ramp][1], "+": ramps[ramp][2], "#": ramps.steel[1] };
   for (const cell of cells) {
     const put = (x: number, y: number, paint: string) =>
       set(parts, cell.x * size + x, cell.y * size + y, paint.slice(1));
@@ -36,10 +50,6 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
           box(0, y, 8, 1, light);
           if (!module.ammoPerShot) for (const x of [2, 5]) box(x, y, 1, 2, trim);
           if (cell.x === first + spine[main]! - 1) box(6, y, 1, 2, glowHi);
-        }
-        if (cell.x === first) {
-          box(0, 2, 3, 4, deep);
-          box(1, 3, 2, 2, accent);
         }
         break;
       }
@@ -135,6 +145,13 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
         box(3, 1, 2, 6, accent);
         box(3, 3, 2, 2, glowHi);
         break;
+    }
+    if (cell === marked) {
+      box(1, 1, 6, 6, `#${frames[module.type]}`);
+      box(2, 2, 4, 4, deep);
+      glyph.split("/").forEach((row, y) => [...row].forEach((ink, x) => {
+        if (inks[ink]) put(2 + x, 2 + y, `#${inks[ink]}`);
+      }));
     }
     // A fitted rail on the first refit, a matched pair with bright contacts on the second.
     if (module.rank) {

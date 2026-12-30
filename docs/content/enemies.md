@@ -203,3 +203,27 @@ See [live base stats and rewards](enemies-in-game.md) and [campaign survival](..
 - Numbers: [Dreadnought](enemies-in-game.md#dreadnought).
 
 > **Owner comment:** _none yet_
+
+## Support ships (T200)
+
+Small ships that fly with one main enemy after the first jump, in about one in five ordinary map fights. They wear the leader's fleet colours. The leader gives up some hull to make room. Numbers are provisional.
+
+### Repair tender
+
+- Status: In game
+- Cost: Not sold
+- Trade-off: Spend shots and time on the tender, or race its repairs while the leader keeps firing.
+- Hull: A quarter of the leader's, at least 4. The leader keeps 75%.
+- Behaviour: Every 8 seconds it restores 2 hull to its damaged ally. It can't repair itself and has no gun.
+
+> **Owner comment:** _none yet_
+
+### Jammer picket
+
+- Status: In game
+- Cost: Not sold
+- Trade-off: Lose reactor output while it lives, or turn guns away from the leader.
+- Hull: 22% of the leader's, at least 4. The leader keeps 72%.
+- Behaviour: A 1-damage pulse every 8 seconds that cuts your reactor output by 1 for 3 seconds.
+
+> **Owner comment:** _none yet_

@@ -15,10 +15,21 @@ export function stationPalette(seed: number) {
   return PALETTES.find(p => p.id === alloy)!.c;
 }
 
+export function runwayHalfWidth(x: number) {
+  return 24 - Math.min(12, Math.floor(Math.max(0, x - 370) / 7));
+}
+
+export function apronDetails(seed: number) {
+  const random = noise(seed + 873);
+  random();
+  return { tunnel: random() < 0.45, lights: random() < 0.65, barriers: random() < 0.6, booth: random() < 0.55 };
+}
+
 /** Floor plans use a slightly foreshortened Y axis. Each column has a
  * material and a height above the keel, in the same pixels as ship art. */
-export function station(seed: number, layout: "compact" | "city" = "compact"): Pixels {
-  const { width, height } = layout === "city" ? portSize : { width: 320, height: 180 };
+export function station(seed: number, layout: "compact" | "city" | "apron" = "compact"): Pixels & { entrance: number[] } {
+  const entrance: number[] = [];
+  const { width, height } = layout === "city" ? portSize : layout === "apron" ? { width: 360, height: 154 } : { width: 320, height: 180 };
   const random = noise(seed);
   const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
   // Keep the compact event station's layout stable.
@@ -222,6 +233,49 @@ export function station(seed: number, layout: "compact" | "city" = "compact"): P
     }
   }
 
+  // Large, stepped habitat drums with a continuous band of glazed galleries.
+  function drum(x: number, y: number, r: number) {
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      const d = Math.hypot(i, j / tilt);
+      if (d > r) continue;
+      const arc = Math.floor((Math.atan2(j / tilt, i) + Math.PI) * 32 / Math.PI);
+      const rib = arc % 4 === 0;
+      const z = d > r - 6 ? 19 : d > r - 14 ? 24 : d > r - 21 ? 28 : 33;
+      const ink = d > r - 3 ? "shadow" : d > r - 6 ? "metal"
+        : d > r - 13 ? rib ? "mid" : d > r - 10 ? "glass" : "deep"
+        : d > r - 18 ? rib ? "trim" : "light" : arc % 2 ? "mid" : "metal";
+      put(x + i, y + j, z, ink);
+    }
+    tower(x, y, Math.floor(r * 0.53), 39);
+  }
+
+  // The terminal shares the habitat's stepped drums, service bays and tower roofs.
+  function apron() {
+    const hub = int(138, 202);
+    const radius = int(28, 32);
+    plate(49, 87, 259, 28, 12, "shadow", 9);
+    plate(53, 89, 251, 22, 16, "metal", 7);
+    for (const [left, right] of [[48, hub - radius + 5], [hub + radius - 5, 305]] as const) {
+      const centre = Math.floor((left + right) / 2);
+      const half = centre - left;
+      plate(left, 78, half * 2, 39, 17, "mid", 11);
+      plate(left + 3, 83, half * 2 - 6, 30, 18, "metal", 7);
+      for (let x = left + 9; x < right - 7; x += 13) {
+        plate(x, 86, 9, 21, 20, "mid", 2);
+        plate(x, 89, 9, 3, 20, "trim");
+        for (let j = 0; j < 4; j++) plate(x + 2, 96 + j * 2, 5, 1, 20, "shadow");
+      }
+      tower(centre, 99, int(12, 17), 23);
+    }
+    drum(hub, 104, radius);
+    if (apronDetails(seed).booth) {
+      plate(305, 114, 43, 30, 10, "metal", 8);
+      tower(326, 128, 16, 16);
+    } else {
+      hangar(325, 128, 21);
+    }
+  }
+
   function city() {
     const cx = int(493, 526), cy = int(190, 211);
     const style = int(0, 2);
@@ -237,22 +291,6 @@ export function station(seed: number, layout: "compact" | "city" = "compact"): P
         plate(x + 18, rail - 2, 2, 4, 9, "trim");
       }
       girder(224, 201 + sign * 86, cx, cy, 10);
-    }
-
-    // Large, stepped habitat drums with a continuous band of glazed galleries.
-    function drum(x: number, y: number, r: number) {
-      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-        const d = Math.hypot(i, j / tilt);
-        if (d > r) continue;
-        const arc = Math.floor((Math.atan2(j / tilt, i) + Math.PI) * 32 / Math.PI);
-        const rib = arc % 4 === 0;
-        const z = d > r - 6 ? 19 : d > r - 14 ? 24 : d > r - 21 ? 28 : 33;
-        const ink = d > r - 3 ? "shadow" : d > r - 6 ? "metal"
-          : d > r - 13 ? rib ? "mid" : d > r - 10 ? "glass" : "deep"
-          : d > r - 18 ? rib ? "trim" : "light" : arc % 2 ? "mid" : "metal";
-        put(x + i, y + j, z, ink);
-      }
-      tower(x, y, Math.floor(r * 0.53), 39);
     }
 
     if (style === 0) {
@@ -293,9 +331,36 @@ export function station(seed: number, layout: "compact" | "city" = "compact"): P
     arrays(906, 201, int(96, 142));
     girder(866, 201, 906, 201, 9);
     tower(886, 201, 19, 20);
+
+    // The flight deck cuts through the rings up to the habitat itself.
+    // Between twin drums it runs through to the far side of the district.
+    const end = style === 1 ? 722 : cx - (style === 0 ? 44 : 48);
+    // Record the curved edge where each scan line meets the raised habitat.
+    for (let y = 160; y <= 240; y++) {
+      let x = end;
+      while (x > 340 && levels[y * width + x]! >= 33) x--;
+      entrance[y - 21] = x;
+    }
+    for (let x = 340; x <= end; x++) {
+      const half = runwayHalfWidth(x);
+      const flare = Math.max(0, 21 - Math.abs(x - 370));
+      for (let dy = -half - flare - 4; dy <= half + flare + 4; dy++) {
+        const i = (201 + dy) * width + x;
+        const edge = Math.abs(dy) - half;
+        if (levels[i]! >= 33) continue; // the curved roof overhangs the entrance
+        let ink: Paint = "mech";
+        if (edge > 2) ink = edge === flare + 4 ? "metal" : "mid";
+        else if (edge >= -2) ink = edge === 0 ? (x - 151) % 12 < 5 ? "glow" : "shadow" : "outline";
+        else if (x % 28 === 0 && edge < -5) ink = "deep";
+        else if (Math.abs(dy) <= 5 && (x + Math.abs(dy) - 348) % 32 < 2 && x >= 370) ink = "glassHi";
+        levels[i] = 21;
+        paint[i] = ink;
+      }
+    }
   }
 
   if (layout === "city") city();
+  else if (layout === "apron") apron();
   else compactStation();
 
   // Paint back to front. Higher columns expose vertical walls, with
@@ -314,6 +379,12 @@ export function station(seed: number, layout: "compact" | "city" = "compact"): P
       if (x % 11 === 0) wall = "deep";
       if (depth > 8 && x % 9 === 2) wall = "outline";
       if (depth === 10 && z >= 14 && x % 10 < 3) wall = "glow";
+      // Continuous glazing follows the projected wall, with slanted mullions.
+      if (layout === "apron" && z >= 10 && depth >= 3 && depth <= 7) {
+        const pane = (x + Math.floor(depth / 2)) % 13;
+        wall = pane < 2 || depth === 7 ? "deep" : depth === 3 && pane < 9 ? "glassHi"
+          : pane === 9 || depth === 6 ? "shadow" : "glass";
+      }
       if (depth === 1 && z >= 10) wall = "shadow";
       set(image, x, y - z + depth, colour(wall));
     }
@@ -333,5 +404,5 @@ export function station(seed: number, layout: "compact" | "city" = "compact"): P
       set(outlined, x, y, colour("outline"));
     }
   }
-  return outlined;
+  return { ...outlined, entrance };
 }

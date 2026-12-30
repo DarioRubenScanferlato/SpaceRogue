@@ -3,12 +3,25 @@ id: T197
 title: Make upgrades evolve modules, with balanced value
 epic: E4
 kind: build
-status: todo
+status: done
 depends_on: [T203]
 version: beta
+priority: high
 ---
 
 ## Review brief
+
+**Check the cooldown bar on the selected module.** A violet segment and ↓ show how much disappears. A blue segment and ↑ show how much is added. The arrows describe direction, so a shorter cooldown is a benefit. Hovering over Upgrade shows the numbers alongside the bars and leaves both visible. I recommend keeping both cues. Can you spot the change before clicking?
+
+![Rail driver · cooldown falls from 8 to 7.7 seconds](../../design/pictures/t197-bars-railcost.png)
+![Long rail · 7.7 to 7.5 seconds](../../design/pictures/t197-bars-rail.png)
+![Shield recharge](../../design/pictures/t197-bars-shieldcost.png)
+![Jets and energy demand](../../design/pictures/t197-bars-jetscost.png)
+![Reactor output](../../design/pictures/t197-bars-corecost.png)
+![Cargo space](../../design/pictures/t197-bars-podcost.png)
+![Repair interval and cost](../../design/pictures/t197-bars-repaircost.png)
+![Upgraded gun in the staged fight](../../design/pictures/t197-bars-hover.png)
+![Six refitted modules in combat](../../design/pictures/t197-bars-firing.png)
 
 Both upgrades now have distinct names, visible rails on the fitted part, and stats matched to its role. Rail driver hits harder. Needle laser cycles faster and draws less power. Disruptor suppresses shield recovery longer. The price stays at 50 credits per step. Free grants use the same forms.
 
@@ -17,16 +30,6 @@ Across 73 modules and two levels, the median gain rose from 1.90 to 4.48 percent
 **Review**. Accept these two levels for beta playtesting? I recommend keeping the common price until we measure cargo savings over a route. [Forms and costs](../../content/upgrades.md) · [Method and every exception](../../design/upgrade-study.md).
 
 In Chrome I staged a six-module beta deck and 600 credits, bought each upgrade twice through the normal controls, and fought the Corsair cutter. Click a fitted part to preview the next name and stats. Hover the gun in combat for its effective numbers. Event grants and a discounted configuration were checked through the shared rules. The Derelict tender UI belongs to T210. Whole-run economy remains unverified.
-
-![Stock Rail driver and first upgrade preview](../../design/pictures/t197-preview.png)
-![Long rail and its second upgrade](../../design/pictures/t197-rail.png)
-![Split core with more stored energy](../../design/pictures/t197-core.png)
-![Foldout pod and extra space](../../design/pictures/t197-pod.png)
-![Deflector fan recharge rate](../../design/pictures/t197-shield.png)
-![Vector pair evasion and upkeep](../../design/pictures/t197-jets.png)
-![Repair dock limits and cycle](../../design/pictures/t197-repair.png)
-![Coil driver hover in the staged fight](../../design/pictures/t197-hover.png)
-![All six second forms after the opening volley](../../design/pictures/t197-firing.png)
 
 Each row below gives the win-rate gain in percentage points over the previous rank, using the same 290 generated opponents and starting conditions. An asterisk marks a result outside the band.
 
@@ -105,6 +108,10 @@ Each row below gives the win-rate gain in percentage points over the previous ra
 | Damper screen | 1.03 | 3.45 | 0.00 | 6.21 ∗ |
 | Surge lattice | 0.00 | 3.10 ∗ | 0.00 | 3.79 |
 | Opportunist targeter | 1.72 | 3.79 | 2.07 | 2.07 ∗ |
+| Overdrive core | — | 4.83 | — | 1.03 ∗ |
+| Flywheel barrier | — | 2.41 ∗ | — | 12.76 ∗ |
+
+The two T217 additions have no pre-refit baseline. Overdrive wins 247 of 290 fights by rank I, leaving little room for extra generation to help. Flywheel needs a slow volley. With Rail driver it wins 191, 198 and 235 fights. The first upgrade extends shield life by one second. The second also adds a point per volley, crossing damage thresholds. The Pulse laser control never activates it. Test other slow guns before changing the price.
 
 ## Goal
 
@@ -129,9 +136,13 @@ Make an upgrade feel like getting a clearly better module, and worth about the s
 
 ## Owner note
 
-when cooldown is reduced, you can't see it. Stat upgrades should be shown when you hover on upgrade
+you still can't see when a stat decreases, only when it increases
 
 ## Progress log
 
 - 2026-12-28, `main`. Started implementation.
 - 2026-12-28, `main`. Implemented both forms across 73 modules and scaling for recovered equipment. Measured 63,510 fixed fights per pass. Verified twelve purchases, rank previews, hover and live combat in staged Chrome. Docs, build (existing chunk warning), typecheck and tests passed. Outliers listed in review. T228 covers whole-run value and T210 owns the event interaction.
+- 2026-12-29, `main`. Show every changed stat on Upgrade hover, including cooldown reductions.
+- 2026-12-29, `main`. Added the Upgrade hover comparison and tested both ranks across stock modules. Chrome verified twelve staged purchases and combat. Replayed 75 modules with a slow partner for Flywheel. Typecheck and 679 tests passed. T228 still covers campaign value. Owner to judge readability.
+- 2026-12-29, `main`. Show decreases in the actual preview bars and keep them visible while hovering.
+- 2026-12-29, `main`. Replaced the positive-only bar with a highlighted interval and direction arrows. Moved hover details beside the bars. Verified both ranks for six module types and combat in staged Chrome. Build, typecheck and all 680 tests passed. Owner to confirm the new indicators.

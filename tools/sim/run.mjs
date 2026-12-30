@@ -5,7 +5,22 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 try {
   const { report } = await server.ssrLoadModule("/tools/sim/report.ts");
   const { runReport, routeReport } = await server.ssrLoadModule("/tools/sim/runs.ts");
-  if (process.argv.includes("--timing")) {
+  if (process.argv.includes("--upgrade-runs")) {
+    const { upgradeRunReport } = await server.ssrLoadModule("/tools/sim/upgradeRuns.ts");
+    console.log(upgradeRunReport());
+  } else if (process.argv.includes("--escort")) {
+    const { escortReport } = await server.ssrLoadModule("/tools/sim/escort.ts");
+    console.log(escortReport());
+  } else if (process.argv.includes("--support")) {
+    const { supportReport } = await server.ssrLoadModule("/tools/sim/support.ts");
+    console.log(supportReport());
+  } else if (process.argv.includes("--formations")) {
+    const { formationReport } = await server.ssrLoadModule("/tools/sim/formations.ts");
+    console.log(formationReport());
+  } else if (process.argv.includes("--ratings")) {
+    const { ratingReport } = await server.ssrLoadModule("/tools/sim/ratings.ts");
+    console.log(ratingReport());
+  } else if (process.argv.includes("--timing")) {
     const { timingReport } = await server.ssrLoadModule("/tools/sim/timing.ts");
     console.log(timingReport());
   } else if (process.argv.includes("--rests")) {

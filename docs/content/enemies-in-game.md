@@ -165,3 +165,32 @@ Battle nodes draw from enemies of the appropriate rating. Each template shows it
 | --- | --- | --- | --- | --- |
 | Light gun | 1 | 1 | 5 s | none |
 | Strike drone | 2 | 1 | 3 s | none |
+
+## Bell Buoy
+
+- First appearance: Act 2
+- Challenge rating: 7 of 10
+- Hull: 52
+- Shields: 5 maximum, starts empty, restores 1 every 3 s at 1 energy/s
+- Behaviour: Rotating beacon • Each broadside drops its shield for 4s. The beacon jams at half hull.
+- At half hull: Beacon jammed on the live side • No shields, and the broadsides come faster.
+- Rewards: 0 credits
+
+| Weapon | Damage | Shots | Cooldown | Also |
+| --- | --- | --- | --- | --- |
+| Broadside | 3 | 2 | 8 s | none |
+| Broadside | 3 | 2 | 6 s | none |
+
+## Night Shift
+
+- First appearance: Act 3
+- Challenge rating: 10 of 10
+- Hull: 66
+- Shields: 4 maximum, starts empty, restores 1 every 3 s at 1 energy/s
+- Behaviour: The station dims • Both ships lose half their power for 4s, and the floodlight fires as it ends.
+- Rewards: 0 credits
+
+| Weapon | Damage | Shots | Cooldown | Also |
+| --- | --- | --- | --- | --- |
+| Floodlight cannon | 8 | 1 | 12 s | none |
+| Work lamps | 2 | 1 | 5 s | none |

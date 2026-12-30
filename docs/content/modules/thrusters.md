@@ -201,3 +201,49 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Give 15% evasion for 1 energy/s. Touch a weapon to double the evasion.
 
 > **Owner comment:** _none yet_
+
+## Review batch 09
+
+### Sidewinder jets
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 26 credits
+- Trade-off: Delay the next volley to dodge a heavy shot.
+- Type: Thrusters
+- Tier: Later
+- Shape: `##` (2 cells)
+- Stats: Gain 20% evasion for 1 energy per second. Double it while every weapon is unpowered.
+
+> **Owner comment:** _none yet_
+
+### Launch skids
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 15 credits
+- Trade-off: Protect a slow opening at the price of jump range.
+- Type: Thrusters
+- Tier: Later
+- Shape: `#` (1 cell)
+- Stats: Gain 30% evasion for the first 6 seconds of each battle. Consume 1 fuel on entry if available. Otherwise stay idle.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Ramming jets
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 27 credits
+- Trade-off: Dodge for damage using power your guns could use.
+- Type: Thruster
+- Starter: No
+- Shape: `##` (2 cells)
+- Stats: Give 15% evasion. Each dodge deals 2 damage to the attacker.
+
+> **Owner comment:** _none yet_

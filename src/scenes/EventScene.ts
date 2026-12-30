@@ -1,12 +1,17 @@
 import { renderScale } from "./theme";
 import { drawRunSummary } from "./runSummary";
 import { purchaseDestination } from "../game/port";
+import { claimCopy, copyNote } from "./copies";
+import type { EventTerms } from "../game/encounters";
+import { upgradedModule } from "../game/ship";
 import { shopModule } from "./shopModule";
 import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
 import { runConfig } from "./runConfig";
+import { escortEvent } from "../content/events";
 import {
   eventById,
+  tradePrice,
   whyNot,
   type EventChoice,
   type EventEffect,
@@ -27,12 +32,16 @@ const middle = viewport.width / 2;
 export class EventScene extends Scene {
   private run!: RunState;
 
+  /** The choice waiting for a module to be picked. */
+  private refitting?: number;
+
   constructor() {
     super("event");
   }
 
   init(data: { run: RunState }): void {
     this.run = data.run;
+    this.refitting = (data as { refitting?: number }).refitting;
   }
 
   create(): void {
@@ -41,11 +50,15 @@ export class EventScene extends Scene {
     const event = eventById(runConfig, stage.eventId);
     drawBackground(this, "event", this.run);
     drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
-    const picture = this.add.image(middle, 184, eventTexture(this, event.id));
-    picture.setScale(400 / picture.width);
+    // A proposed event gets no picture of its own until the owner approves it.
+    if (event.id !== escortEvent.id) {
+      const picture = this.add.image(middle, 184, eventTexture(this, event.id));
+      picture.setScale(400 / picture.width);
+    }
     addText(this, middle, 322, event.name, 28).setOrigin(0.5);
     addDescription(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
+    else if (this.refitting !== undefined) this.drawRefit(stage, this.refitting);
     else this.drawChoices(stage, event);
   }
 
@@ -64,20 +77,40 @@ export class EventScene extends Scene {
   private drawChoices(stage: EventStage, event: GameEvent): void {
     event.choices.forEach((choice, index) => {
       const y = 380 + index * (event.choices.length === 4 ? 83 : 98);
-      const reason = whyNot(this.run, stage.ship, choice);
+      const reason = whyNot(this.run, stage.ship, choice, stage.terms);
       this.add.rectangle(area.x, y, area.width, 80, colors.panel).setOrigin(0);
-      this.drawTerms(y, choice);
+      this.drawTerms(y, choice, stage.terms);
       const button = { x: area.x + 476, y: y + 22, width: 208, height: 42 };
-      if (reason) addText(this, button.x + button.width / 2, y + 74, reason, 13, loss).setOrigin(0.5);
+      const fatal = choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "damage" && effect.hull >= stage.ship.hull));
+      const warning = reason ?? (fatal ? "This could destroy your ship" : undefined);
+      if (warning) addText(this, button.x + button.width / 2, y + 74, warning, 13, loss).setOrigin(0.5);
       const choose = () => {
-        if (!reason) this.act({ type: "choose", index });
+        if (reason) return;
+        if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "refit"))) {
+          this.scene.restart({ run: this.run, refitting: index });
+        } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "trade" && effect.stock === "module"))) {
+          claimCopy(this, stage.ship, stage.terms!.module!, (upgrade) => this.act({ type: "choose", index, upgrade }));
+        } else this.act({ type: "choose", index });
       };
+      const trades = choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "trade" && effect.stock === "module"));
+      const copy = trades && stage.terms?.module ? copyNote(stage.ship, stage.terms.module) : undefined;
+      if (copy) addText(this, area.x + 16, y + 74, copy, 12, gain).setOrigin(0, 0.5);
       addButton(this, button, choice.label, choose, !reason);
     });
   }
 
+  private drawRefit(stage: EventStage, index: number): void {
+    const owned = [...stage.ship.installed, ...stage.ship.stowed].filter((entry) => stage.terms?.refit?.includes(entry.uid));
+    addText(this, middle, 392, "Pick a module to upgrade", 18).setOrigin(0.5);
+    owned.slice(0, 10).forEach((entry, at) => {
+      const button = { x: area.x + (at % 2) * 355, y: 414 + Math.floor(at / 2) * 46, width: 345, height: 40 };
+      addButton(this, button, entry.module.name, () => this.act({ type: "choose", index, uid: entry.uid }));
+    });
+    addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Back", () => this.scene.restart({ run: this.run }));
+  }
+
   /** What a choice costs, then each thing that can come of it, with its chance. */
-  private drawTerms(top: number, choice: EventChoice): void {
+  private drawTerms(top: number, choice: EventChoice, terms?: EventTerms): void {
     const cost: Part[] = choice.fuelCost ? [{ text: `Costs ${choice.fuelCost} fuel`, color: loss }] : [];
     if (choice.cargoRequired) cost.push({ text: `Needs ${choice.cargoRequired} cargo`, color: colors.mutedText });
     if (choice.creditCost) cost.push({ text: `Costs ${choice.creditCost} credits`, color: loss });
@@ -86,7 +119,7 @@ export class EventScene extends Scene {
     const lines = choice.outcomes.map((outcome) => {
       const odds: Part[] =
         choice.outcomes.length > 1 ? [{ text: `${Math.round((outcome.weight / total) * 100)}%`, color: colors.text }] : [];
-      const gets = outcome.effects.map(describeTerm);
+      const gets = outcome.effects.map((effect) => describeTerm(effect, terms));
       const paid = cost;
       const empty: Part[] = gets.length === 0 && paid.length === 0 ? [{ text: "Nothing happens", color: colors.mutedText }] : [];
       return [...odds, ...paid, ...gets, ...empty];
@@ -105,16 +138,19 @@ export class EventScene extends Scene {
       addText(this, middle, y, text, size, color).setOrigin(0.5);
     if (result.offer && !lost) {
       const module = result.offer;
-      const to = purchaseDestination(stage.ship, this.run, module);
+      const copy = copyNote(stage.ship, module);
+      const to = copy ? undefined : purchaseDestination(stage.ship, this.run, module);
       line(410, result.text, 18);
       shopModule(this, module, stage.ship.design.deck?.seed ?? 0, 432, 483);
       addText(this, 552, 432, module.name, 20, gain);
       const stats = moduleStats(module).map(s => `${s.label} ${s.text}`);
       addText(this, 552, 461, stats.join(" · "), 15).setWordWrapWidth(420);
-      line(548, to.kind === "blocked" ? to.reason : describeChanges(result), 15, to.kind === "blocked" ? loss : colors.mutedText);
-      const take = to.kind === "grid" ? "Install" : to.kind === "cargo" ? `Pack · ${to.space} cargo` : "No room";
+      const blocked = to?.kind === "blocked" ? to.reason : undefined;
+      addText(this, middle, 548, copy ?? blocked ?? describeChanges(result), 15, copy ? gain : blocked ? loss : colors.mutedText)
+        .setOrigin(0.5).setWordWrapWidth(700).setAlign("center");
+      const take = copy ? "Upgrade yours" : to?.kind === "grid" ? "Install" : to?.kind === "cargo" ? `Pack · ${to.space} cargo` : "No room";
       addButton(this, { x: 412, y: 570, width: 220, height: 40 }, take,
-        () => this.act({ type: "leaveEvent", take: true }), to.kind !== "blocked");
+        () => claimCopy(this, stage.ship, module, (upgrade) => this.act({ type: "leaveEvent", take: true, upgrade })), !blocked);
       addButton(this, { x: 648, y: 570, width: 220, height: 40 }, "Leave it", () => this.act({ type: "leaveEvent" }));
       return;
     }
@@ -137,8 +173,23 @@ const loss = "#ffb4b4";
 
 type Part = { text: string; color: string };
 
-export function describeTerm(effect: EventEffect): Part {
+export function describeTerm(effect: EventEffect, terms?: EventTerms): Part {
   switch (effect.kind) {
+    case "passenger": return { text: effect.mod ? `+${effect.payout} credits and a ship mod on arrival`
+      : `+${effect.advance} credits now, +${effect.payout} on arrival`, color: gain };
+    case "trade": {
+      const stock = effect.stock === "module" ? terms?.module && upgradedModule(terms.module).name : terms?.mods?.map((item) => item.name).join(" + ");
+      if (!stock) return { text: effect.stock === "module" ? "A refitted module" : "Two ship mods", color: gain };
+      return { text: `${stock} · ${tradePrice(effect.stock, terms!)} credits`, color: gain };
+    }
+    case "rescue": return { text: "Fight beside them. If they live, they escort you this act", color: gain };
+    case "cutModule": return { text: "A common or uncommon module", color: gain };
+    case "refit": return { text: `One upgrade for ${effect.units} ${effect.good.name.toLowerCase()}`, color: gain };
+    case "cabins": {
+      const enemy = runConfig.enemies.find((candidate) => candidate.id === terms?.enemyId);
+      return effect.guarded ? { text: `Fight${enemy ? ` a ${enemy.name}` : ""} for a ship mod`, color: loss }
+        : { text: "A ship mod", color: gain };
+    }
     case "ammo": return { text: `+${effect.amount} ammo if space`, color: gain };
     case "module": return { text: effect.pool === "weapon" ? "Non-starter weapon" : "Thruster, shield or utility", color: gain };
     case "tuning": return { text: describeEffect(effect), color: effect.output ? colors.mutedText : loss };
@@ -169,6 +220,7 @@ const signed = (amount: number, what: string) => (amount === 0 ? [] : [`${amount
 
 function describeChanges(result: EventResult): string {
   return [
+    ...(result.gained ? [result.gained] : []),
     ...(result.tuning ? [describeEffect(result.tuning)] : []),
     ...(result.delivery ? [`${result.delivery.space} sealed crates · +${result.delivery.payout} credits at next shop`] : []),
     ...signed(-result.hullLost, "hull"),

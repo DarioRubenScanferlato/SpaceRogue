@@ -1087,3 +1087,280 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Effect: Every point of hull damage you take from enemy shots also costs the enemy 1 hull.
 
 > **Owner comment:** _none yet_
+
+## Review batch 09
+
+### Spare barrel
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 25 credits
+- Trade-off: Keep a spare gun in cargo or buy a new one instead of saving for repairs.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: The first gun you install at each shop gains 1 damage per hit until the next shop. Moving it keeps the bonus.
+
+> **Owner comment:** _none yet_
+
+### Quiet running
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 16 credits
+- Trade-off: Follow the repair route to save fuel or fight for credits.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Every jump into a rest stop costs 1 less fuel, down to zero.
+
+> **Owner comment:** _none yet_
+
+### Pressure seal
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 24 credits
+- Trade-off: Save power with a small shield or invest in continuous cover.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: The first time your shields break each fight, prevent the next 3 hull damage.
+
+> **Owner comment:** _none yet_
+
+### Offcut bin
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 27 credits
+- Trade-off: Spend credits on repairs to fund crafting or keep the money for equipment.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Repairing hull at a shop also gives 1 scrap per point paid for.
+
+> **Owner comment:** _none yet_
+
+### Crate hooks
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 18 credits
+- Trade-off: Carry merchandise in space otherwise reserved for fuel.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Each trade good sold returns 1 fuel if it fits after the sale.
+
+> **Owner comment:** _none yet_
+
+### Long fuse
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Rare
+- Cost: 34 credits
+- Trade-off: Choose a multishot gun for damage or preserve fast fire against drones.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Mark one weapon at a stop. Its volleys deal 2 more damage per hit and take 2 seconds longer to charge.
+
+> **Owner comment:** _none yet_
+
+### Crossfeed valve
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Rare
+- Cost: 32 credits
+- Trade-off: Overdraw the reactor to finish a fight or save fuel by throttling demand.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Once per fight, when storage first empties, burn 1 extra fuel if available to restore 6 energy up to capacity.
+
+> **Owner comment:** _none yet_
+
+### Receipt printer
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 14 credits
+- Trade-off: Pay for a poor selection now to keep a free reroll for a richer stop.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Every second shop reroll is free. The count carries between shops.
+
+> **Owner comment:** _none yet_
+
+### Boarding deposit
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 21 credits
+- Trade-off: Take extra fights for cash or divert to a shop before risking a retreat.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Win a battle to bank 4 credits. Collect the bank at the next shop. Escaping empties it.
+
+> **Owner comment:** _none yet_
+
+### Open circuit
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Rare
+- Cost: 35 credits
+- Trade-off: Leave room on deck for a stronger opening or install more equipment.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Each empty deck cell adds 1 starting energy, up to 6 and limited by storage.
+
+> **Owner comment:** _none yet_
+
+### Tow cable
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Uncommon
+- Cost: 20 credits
+- Trade-off: Leave cargo space for supplies at the expense of loot.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: When you skip a post-fight bonus, take 2 fuel and 1 ammo if all three units fit.
+
+> **Owner comment:** _none yet_
+
+### Ration stamp
+
+- Status: Proposed
+- Batch: 09
+- Rarity: Common
+- Cost: 15 credits
+- Trade-off: Reserve cargo for ammunition or carry goods and explore instead.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: At a rest stop, taking repairs also grants 3 ammo if it fits.
+
+> **Owner comment:** _none yet_
+
+## Review batch 10
+
+### Opening salvo
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 28 credits
+- Trade-off: Front-load damage at the price of the cash for a new module.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Each weapon’s first volley in a fight deals double damage.
+
+> **Owner comment:** _none yet_
+
+### Spite dynamo
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 24 credits
+- Trade-off: Turn lost hull into the power to fight back.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Each point of hull damage you take adds 1 stored energy.
+
+> **Owner comment:** _none yet_
+
+### War chest
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Rare
+- Cost: 32 credits
+- Trade-off: Hold money for damage or spend it on gear.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: While you hold at least 60 credits, every gun deals 1 more damage per hit.
+
+> **Owner comment:** _none yet_
+
+### Scar tissue
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Rare
+- Cost: 34 credits
+- Trade-off: Risk low hull now for a sturdier ship later.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: The first time each fight your hull drops below half, gain 2 maximum hull for the run.
+
+> **Owner comment:** _none yet_
+
+### Chain reaction
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Rare
+- Cost: 36 credits
+- Trade-off: Kill escorts first or keep firing at the biggest threat.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Destroying a ship or drone fully charges all your weapons.
+
+> **Owner comment:** _none yet_
+
+### Lucky seventh
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 26 credits
+- Trade-off: Favour fast guns that spend more ammo.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Every seventh volley you fire in a fight deals triple damage.
+
+> **Owner comment:** _none yet_
+
+### Trophy wall
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Common
+- Cost: 20 credits
+- Trade-off: Seek dangerous fights for lasting hull.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Each elite or boss you defeat adds 4 maximum hull.
+
+> **Owner comment:** _none yet_
+
+### Dead man’s switch
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Rare
+- Cost: 38 credits
+- Trade-off: Insure the run and give up a permanent combat bonus.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: Once per run, a killing hit leaves you at 1 hull and fully charges your weapons.
+
+> **Owner comment:** _none yet_
+
+### Overflow coil
+
+- Status: Proposed
+- Batch: 10
+- Rarity: Uncommon
+- Cost: 27 credits
+- Trade-off: Leave power unused to hurt the enemy, while the reactor keeps burning fuel.
+- Kind: Ship mod
+- Limit: One per ship
+- Effect: While storage is full, the reactor keeps running, and every 4 surplus energy deals 1 damage.
+
+> **Owner comment:** _none yet_

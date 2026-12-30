@@ -3,7 +3,7 @@ id: T222
 title: Find ways to make commerce easy to understand and interesting
 epic: E2
 kind: build
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
@@ -48,3 +48,4 @@ cancel task for now
 
 - 2026-12-27, `main`. Started implementation.
 - 2026-12-27, `main`. Compared the live Goods screen and map with T149. Added three worked routes, exploit checks, a screen sketch and a five-player test. Verified the five-ore transaction and map in Chrome. Typecheck and tests passed. No prototype or player study conducted.
+- 2026-12-30 (`main`): closed on the owner note "cancel task for now". The investigation is written up in `docs/design/commerce.md`. No prototype task was opened.
