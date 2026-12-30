@@ -350,3 +350,4 @@ Session identifies the local log for a stretch (T190). Use `npm run --silent cos
 | 2026-12-30T18:06:14Z | 2026-12-30T18:06:55Z | T287 | 940954 | 0.1694 | claude-sonnet-5-6 940954 0.1694 | e29dd72f9c7e8bda |
 | 2026-12-30T18:19:00Z | 2026-12-30T18:21:49Z | T272 | 2443660 | 0.7337 | claude-sonnet-5-6 2443660 0.7337 | ac34a4a4c01ef6bf |
 | 2026-12-30T18:23:05Z | 2026-12-30T18:27:58Z | T274 | 1423872 | 0.6095 | claude-sonnet-5-6 1423872 0.6095 | ac34a4a4c01ef6bf |
+| 2026-12-30T18:28:30Z | 2026-12-30T18:35:23Z | T276 | 5709667 | 1.2823 | claude-sonnet-5-6 5709667 1.2823 | ac34a4a4c01ef6bf |

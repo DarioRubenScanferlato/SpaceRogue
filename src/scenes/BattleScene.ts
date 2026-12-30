@@ -6,16 +6,15 @@ import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
 import { GRID_H, GRID_W } from "../game/hull";
 import { Scene, type GameObjects, type Input } from "phaser";
-import { weaponStrip } from "./weaponReadout";
 import { chargeSegments, litOfCell } from "./chargeSegments";
 import { runConfig } from "./runConfig";
+import { tip } from "./tips";
 import { blackoutWarning,
   opponents,
   canBurst,
   defenceSteps,
   jetBonus,
   shieldMultiplier,
-  resolvedDeck,
   volleyCost,
   allocationLimit,
   allocationStep,
@@ -42,7 +41,7 @@ import { Rejected } from "../game/rejected";
 import type { Prize } from "../game/event";
 import { interviewOptions } from "../game/interview";
 import { advanceBattle, applyAction, battleReport, currentNode, escapeSecondsLeft, type RunState } from "../game/run";
-import { cargoCapacity, cargoPerModuleCell, cargoUsed, cellsOf, coveredCells, moduleOnShip, type Consumable, type Ship } from "../game/ship";
+import { cargoCapacity, cargoPerModuleCell, cargoUsed, cellsOf, coveredCells, type Consumable, type Ship } from "../game/ship";
 import { drawShipStatus } from "./shipStatus";
 import { lookOfEnemy } from "./art/fleet";
 import { playerNozzles } from "./art/generatedShip";
@@ -72,17 +71,21 @@ const player = { x: 24, width: 560 };
 const enemy = { x: 696, width: 560 };
 /** Overheat damage and the stacks still on a hull. */
 const heatColor = "#ff7a2f";
-function timingHint(part: BattleShield | BattleDevice) {
-  const reward = "points" in part ? `×${shieldMultiplier} charge` : `+${Math.round(jetBonus * 100)}% dodge (60% cap)`;
+/** A timed defence's state: a few words for its row, and the rule behind them for its card. */
+function timingHint(part: BattleShield | BattleDevice): { short: string; long: string } {
+  const shield = "points" in part;
+  const reward = shield ? `×${shieldMultiplier} charge` : `+${Math.round(jetBonus * 100)}% dodge (60% cap)`;
+  const prize = shield ? `×${shieldMultiplier}` : `+${Math.round(jetBonus * 100)}% dodge`;
   const duration = defenceSteps * stepSeconds;
-  if ("upkeep" in part && part.allocation && part.allocation < part.upkeep) return `Needs ${part.upkeep}/s · set to zero to reset`;
-  if (part.stunLeft) return "Stunned · timing continues";
-  if ("upkeep" in part && part.burstSteps && part.allocation && !part.running) return "No thrust · check reactor power";
-  if (!part.allocation && part.restSteps === defenceSteps) return `Ready · power up for ${reward} · ${duration}s`;
-  if (part.allocation && part.restSteps === defenceSteps) return `Ready · ${reward} for ${duration}s`;
-  if (part.allocation && (part.burstSteps ?? 0) > 1) return `${reward} · ${((part.burstSteps! - 1) * stepSeconds).toFixed(1)}s left`;
+  const say = (short: string, long = short) => ({ short, long });
+  if ("upkeep" in part && part.allocation && part.allocation < part.upkeep) return say(`Needs ${part.upkeep}/s`, `Needs ${part.upkeep}/s · set to zero to reset`);
+  if (part.stunLeft) return say("Stunned", "Stunned · timing continues");
+  if ("upkeep" in part && part.burstSteps && part.allocation && !part.running) return say("No thrust", "No thrust · check reactor power");
+  if (!part.allocation && part.restSteps === defenceSteps) return say(`${prize} ready`, `Ready · power up for ${reward} · ${duration}s`);
+  if (part.allocation && part.restSteps === defenceSteps) return say(`${prize} ready`, `Ready · ${reward} for ${duration}s`);
+  if (part.allocation && (part.burstSteps ?? 0) > 1) return say(`${prize} · ${((part.burstSteps! - 1) * stepSeconds).toFixed(1)}s left`);
   const left = (defenceSteps - (part.restSteps ?? 0)) * stepSeconds;
-  return `${part.allocation ? "Cut power" : "Off"} ${left.toFixed(1)}s → ${reward} for ${duration}s`;
+  return say(`${prize} in ${left.toFixed(1)}s`, `${part.allocation ? "Cut power" : "Off"} ${left.toFixed(1)}s → ${reward} for ${duration}s`);
 }
 
 function shieldReadout(shield: BattleShield, battle: BattleState) {
@@ -92,7 +95,7 @@ function shieldReadout(shield: BattleShield, battle: BattleState) {
     const left = interval - battle.step % interval;
     const gain = shield.stunLeft ? "Stunned" : `+${points} on ${minCooldown}s+ volley`;
     const loss = shield.points ? ` · −1 in ${(left * stepSeconds).toFixed(1)}s` : "";
-    return { text: gain + loss, progress: shield.points / shield.capacity };
+    return { short: shield.stunLeft ? "Stunned" : shield.points ? `−1 in ${(left * stepSeconds).toFixed(1)}s` : "", text: gain + loss, progress: shield.points / shield.capacity };
   }
   const full = shield.points >= shield.capacity;
   const needed = shield.restores ? shield.cooldownSteps : shield.energyPerShot;
@@ -102,7 +105,8 @@ function shieldReadout(shield: BattleShield, battle: BattleState) {
   const price = shield.restores === "onFuel" ? "1 fuel / 2 pts" :
     shield.restores === "atStoreCap" ? "full store" : `${Number((shield.energyPerShot / rate).toFixed(2))} energy`;
   const reactor = battle.reactors.find(r => r.uid === shield.reactorUid);
-  let text = `${Math.floor(progress * 100)}% · ${price} / ${seconds}s`;
+  const percent = `${Math.floor(progress * 100)}%`;
+  let text = `${percent} · ${price} / ${seconds}s`;
   if (shield.emergency) text = `Below half hull · ${shield.emergency.energy} energy`;
   else if (shield.restores === "never") text = shield.points ? "No recharge" : "Spent";
   else if (full) text = "Full · idle";
@@ -111,7 +115,9 @@ function shieldReadout(shield: BattleShield, battle: BattleState) {
   else if (shield.restores === "atStoreCap" && reactor && reactor.energy < reactor.energyCap - 1e-9)
     text = `${Math.floor(progress * 100)}% · needs full store`;
   else if (!shield.restores && !shield.allocation && !shield.freeRate) text = `${Math.floor(progress * 100)}% · no power`;
-  return { text, progress: shield.restores === "never" ? Number(shield.points > 0) : progress };
+  // The price and the time are the long part: the card has them.
+  const short = text.startsWith(`${percent} · ${price}`) ? percent : shield.emergency ? "Below half hull" : text;
+  return { short, text, progress: shield.restores === "never" ? Number(shield.points > 0) : progress };
 }
 
 /** The energy sliders, from the left edge of the player's side. */
@@ -157,6 +163,9 @@ export class BattleScene extends Scene {
   private dragged?: number;
   private hovered?: number;
   private tooltip!: GameObjects.Graphics;
+  /** The chip after each module's name, which opens its card. */
+  private moduleChips = new Map<number, GameObjects.Text>();
+  private tips: Partial<Record<"shield" | "behaviour" | "aiming", ReturnType<typeof tip>>> = {};
   /** The facing edges of the two ships, which shots travel between. */
   private guns = { player: 0, enemy: 0 };
   /** The middle of each ship, where it blows up. */
@@ -179,6 +188,8 @@ export class BattleScene extends Scene {
     this.waiting = 0;
     this.finished = false;
     this.labels = new Map();
+    this.moduleChips = new Map();
+    this.tips = {};
     this.resultParts = [];
     this.leaving = new Set();
     this.sorting = false;
@@ -211,11 +222,11 @@ export class BattleScene extends Scene {
       ? hint(this, 305, this.weaponTop - 43, "Change a blue power slider ↓",
         "Drag left to free power. Drag right to give it to a module. Keep your gun powered to shoot. Press Space to start or pause.", true)
       : undefined;
-    addButton(this, { x: 24, y: 660, width: 150, height: 40 }, "", () => this.toggle());
-    this.label("pause", 99, 680, 16).setOrigin(0.5);
-    addButton(this, { x: 186, y: 660, width: 110, height: 40 }, "", () => this.changeSpeed());
-    this.label("speed", 241, 672, 15).setOrigin(0.5);
-    addText(this, 241, 690, "Keys  1  2  4", 13, "#c8edff").setOrigin(0.5);
+    addButton(this, { x: 24, y: 660, width: 130, height: 40 }, "", () => this.toggle());
+    this.label("pause", 89, 680, 16).setOrigin(0.5);
+    addButton(this, { x: 162, y: 660, width: 100, height: 40 }, "", () => this.changeSpeed());
+    this.label("speed", 212, 680, 15).setOrigin(0.5);
+    tip(this, 271, 670).set("?", "Space starts and pauses the fight.\nKeys 1, 2 and 4 set the speed.");
     if (escapeSecondsLeft(this.run) !== undefined) {
       addButton(this, { x: 310, y: 660, width: 265, height: 40 }, "", () => {
         if (escapeSecondsLeft(this.run) !== 0) return;
@@ -323,8 +334,7 @@ export class BattleScene extends Scene {
   }
 
   private label(key: string, x: number, y: number, size: number, color?: string): GameObjects.Text {
-    const draw = key === "enemyNote" ? addDescription : addText;
-    const text = draw(this, x, y, "", size, color);
+    const text = addText(this, x, y, "", size, color);
     this.labels.set(key, text);
     return text;
   }
@@ -441,7 +451,7 @@ export class BattleScene extends Scene {
     const asked = Math.round((part * maxAllocation(module)) / allocationStep) * allocationStep;
     const most = allocationLimit(battle, reactor, module);
     const given = Math.min(asked, most);
-    const short = `${reactor.name} makes ${outputRate(reactor)} a second. Take energy from another module first`;
+    const short = `No spare energy in ${reactor.name}`;
     this.write("message", given < asked ? short : "");
     if (given === module.allocation) return;
     try {
@@ -464,10 +474,19 @@ export class BattleScene extends Scene {
     const grid = this.playerGrid(ship);
     for (const installed of ship.installed) {
       const subject = onDeck(ship, installed, grid);
-      if (installed.module.type === "shield") subject.live = () => {
+      subject.live = () => {
         const { battle } = this.stage();
         const shield = battle.shields.find(s => s.uid === installed.uid);
-        return shield ? `${shield.points}/${shield.capacity} pts · ${shieldReadout(shield, battle).text}` : "";
+        const drive = battle.devices.find(d => d.uid === installed.uid);
+        const shop = battle.workshops?.find(w => w.uid === installed.uid);
+        const part = shield ?? drive;
+        const gives = drive && !drive.job && !drive.drone ? `${Math.round(drive.evasion * 100)}% ${drive.vanes ? "base " : ""}evasion for ${drive.upkeep} energy a second` : "";
+        return [
+          shield ? `${shield.points}/${shield.capacity} pts · ${shieldReadout(shield, battle).text}` : "",
+          gives,
+          shop ? (shop.job === "repair" ? "Restores hull." : "Makes ammo.") : "",
+          part && canBurst(part) ? timingHint(part).long : "",
+        ].filter(Boolean).join("\n");
       };
       const select = () => {
         if (subject.module.type !== "weapon" || (!this.droneIcons.size && !this.fleetImages.length) || this.stage().battle.outcome) return;
@@ -482,6 +501,8 @@ export class BattleScene extends Scene {
       }
       const title = this.labels.get(`title${installed.uid}`);
       if (title) this.inspection.bind(title.setInteractive().on("pointerdown", select), subject);
+      const chip = this.moduleChips.get(installed.uid);
+      if (chip) this.inspection.bind(chip.setInteractive({ useHandCursor: true }), subject);
     }
   }
 
@@ -540,29 +561,17 @@ export class BattleScene extends Scene {
     });
 
     if (!battle.weapons.length && !battle.devices.length && !battle.shields.length && !battle.workshops?.length) addText(this, player.x, this.weaponTop, "No weapon installed", 16, "#ffb4b4");
-    const fitted = resolvedDeck(ship);
-    battle.weapons.forEach((weapon, index) => {
-      const shots = weapon.shots > 1 ? ` x ${weapon.shots}` : "";
-      const details = runConfig.laterActs && this.rowHeight >= 60;
-      this.drawPowered(weapon, index, details ? weapon.name : `${weapon.name}, ${weapon.damage}${shots} damage`);
-      if (details) {
-        const part = moduleOnShip(fitted, fitted.installed.find(m => m.uid === weapon.uid)!);
-        if (part.type === "weapon") weaponStrip(this, player.x, this.weaponTop + 40 + index * this.rowHeight, part);
-      }
-    });
+    battle.weapons.forEach((weapon, index) => this.drawPowered(weapon, index, weapon.name));
     battle.shields.forEach((shield, index) => {
       this.drawPowered(shield, battle.weapons.length + index, shield.name);
     });
     battle.devices.forEach((drive, index) => {
       const row = battle.weapons.length + battle.shields.length + index;
-      const gives = drive.job || drive.drone ? "" : `, ${Math.round(drive.evasion * 100)}% ${drive.vanes ? "base " : ""}evasion`;
-      const title = `${drive.name}${gives} for ${drive.upkeep} energy a second`;
-      this.drawPowered(drive, row, title);
+      this.drawPowered(drive, row, drive.name);
     });
     const above = battle.weapons.length + battle.shields.length + battle.devices.length;
     (battle.workshops ?? []).forEach((shop, index) => {
-      const does = shop.job === "repair" ? "restores hull" : "makes ammo";
-      this.drawPowered(shop, above + index, `${shop.name}, ${does}`);
+      this.drawPowered(shop, above + index, shop.name);
     });
     this.enableInspection(ship, moving);
     const zoom = own / deck.pitch;
@@ -637,6 +646,7 @@ export class BattleScene extends Scene {
     const number = reactors.findIndex((reactor) => reactor.uid === module.reactorUid) + 1;
     const plug = reactors.length > 1 && (!("energyPerShot" in module) || module.energyPerShot > 0);
     this.label(`title${module.uid}`, player.x, y, 16).setText(plug ? `${title} (reactor ${number})` : title);
+    this.moduleChips.set(module.uid, addText(this, player.x, y - 1, " ? ", 14).setBackgroundColor("#154256").setPadding(3, 2));
     this.label(`effect${module.uid}`, player.x + 332, y, 13, heatColor);
     this.label(`charge${module.uid}`, player.x + ("points" in module ? 188 : 360), y + 24, 13, colors.mutedText);
     if (("points" in module || "upkeep" in module) && canBurst(module)) {
@@ -688,7 +698,8 @@ export class BattleScene extends Scene {
     const escort = battle.escorts?.find(ship => ship.frame?.support);
     const title = escort ? `${battle.enemy.name} + ${escort.name}` : `${battle.enemy.name} ×${ships.length}`;
     addText(this, enemy.x, 62, `${title}   ·   Challenge ${battle.enemy.challenge}`, 19);
-    this.label("orders", enemy.x, 88, 15, "#9fd8fa");
+    this.tips.aiming = tip(this, enemy.x, 86, { above: false });
+    this.label("orders", enemy.x + 92, 89, 15, "#ffd76a");
     this.fleetImages = ships.map((ship, i) => {
       const x = enemy.x + (i + 0.5) * width;
       const zoom = ship.frame?.support ? 1 : 2;
@@ -714,7 +725,8 @@ export class BattleScene extends Scene {
   }
 
   private updateFleet(battle: BattleState, effects: (side: BattleState["enemy"]) => string): void {
-    this.write("orders", this.aiming === undefined ? "Select a gun, then a ship or drone to aim." : "Choose a target for the selected gun.");
+    this.tips.aiming?.set("Aiming", "Click a gun, then a ship or a drone to aim it. Each gun remembers its target.");
+    this.write("orders", this.aiming === undefined ? "" : "Choose a target");
     opponents(battle).forEach((ship, i) => {
       const y = 328 + i * 101;
       const alive = ship.hull > 0;
@@ -789,17 +801,22 @@ export class BattleScene extends Scene {
         .setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", () => this.aim("hull"));
     }
     const { plating, evasion } = battle.enemy;
-    const defences = [
-      ...(frame ? [`${frame.faction} • ${frame.size}`] : []),
-      ...(plating ? [`Plating ${plating}: takes ${plating} off each hit`] : []),
-      ...(evasion ? [`Evasion ${Math.round(evasion * 100)}%`] : []),
-    ];
-    addText(this, enemy.x, 340 + this.extra, defences.join("    "), 14, colors.mutedText);
+    const row = 340 + this.extra;
+    let at = enemy.x;
+    if (frame) at += addText(this, at, row + 3, `${frame.faction} • ${frame.size}`, 14, colors.mutedText).width + 12;
+    const chip = (label: string, detail: string) => { if (label) at = tip(this, at, row).set(label, detail) + 8; };
+    chip(plating ? `Plating ${plating}` : "", `Takes ${plating} off each hit.`);
+    chip(evasion ? `Evasion ${Math.round((evasion ?? 0) * 100)}%` : "", `${Math.round((evasion ?? 0) * 100)} in 100 of your shots miss it.`);
     if (battle.enemy.note) {
-      this.label("enemyNote", enemy.x, 362 + this.extra, 14, colors.mutedText).setWordWrapWidth(enemy.width);
-      this.write("enemyNote", battle.enemy.note);
+      this.tips.behaviour = tip(this, at, row);
+      at = this.tips.behaviour.set("Behaviour", battle.enemy.note) + 8;
     }
-    this.label("enemyShieldEffect", enemy.x, 120, 14, "#91ecff").setBackgroundColor("#071923");
+    if (weapons.some(w => w.launch)) {
+      this.tips.aiming = tip(this, at, row);
+      at = this.tips.aiming.set("Aiming", "Click a gun, then the enemy hull or a live drone. Each gun remembers its target. Click the gun again to cancel.") + 8;
+    }
+    this.label("orders", enemy.x, row + 26, 15, "#ffd76a");
+    this.tips.shield = tip(this, enemy.x, 119, { above: false });
     this.label("enemyLimits", enemy.x, 244 + this.extra, 14, heatColor);
     this.label("enemyEnergy", enemy.x, 274 + this.extra, 16, colors.mutedText);
     this.label("opening", enemy.x, 307 + this.extra, 17, "#8fe0b4");
@@ -832,7 +849,7 @@ export class BattleScene extends Scene {
     }
     const left = escapeSecondsLeft(this.run);
     if (left !== undefined) {
-      this.write("escape", left === 0 ? "Escape · forfeit rewards" : `Escape · ${left.toFixed(1)}s of power left`);
+      this.write("escape", left === 0 ? "Escape · forfeit rewards" : `Escape · in ${left.toFixed(1)}s`);
       this.labels.get("escape")!.setColor(left === 0 ? "#8fe0b4" : colors.mutedText);
     }
     const bars = this.bars.clear();
@@ -862,9 +879,9 @@ export class BattleScene extends Scene {
       this.write("enemyHeat", effects(battle.enemy));
       bar(enemy.x, 88, enemy.width, 18, battle.enemy.hull / battle.enemy.maxHull, 0xff6a4e);
       // What it does changes below half hull, so it is written again as the fight goes.
-      if (battle.enemy.turned && battle.enemy.note) {
-        this.write("enemyNote", battle.enemy.note);
-        this.labels.get("enemyNote")?.setColor("#e8a04a");
+      if (battle.enemy.turned && battle.enemy.note && this.tips.behaviour) {
+        // The longer name pushes the next chip along.
+        this.tips.aiming?.chip.setX(this.tips.behaviour.set("New behaviour", battle.enemy.note, "#ffc065") + 8);
       }
       const reactor = battle.enemy.reactor;
       this.write("enemyLimits", limits(reactor));
@@ -901,8 +918,7 @@ export class BattleScene extends Scene {
           }
           const label = this.droneIcons.size > 1 ? String(index + 1) : "Drone";
           this.write(`droneHull${index}`, weapon.droneHull ? `${label} · ${weapon.droneHull}/2` : "");
-          this.write("enemyNote", this.aiming !== undefined ? "Click the enemy hull or a live drone. Click the selected weapon to cancel."
-            : "Click a weapon to aim it at the hull or drone. Each weapon remembers its target.");
+          this.write("orders", this.aiming === undefined ? "" : "Choose a target");
           if (!weapon.droneHull) {
             if (weapon.launch.reserve || weapon.launch.deployed) {
               const waiting = weapon.launch.reserve && !battle.enemy.turned;
@@ -922,9 +938,11 @@ export class BattleScene extends Scene {
       const status = moduleStatus(battle.enemy.shieldStatus);
       const protection = battle.enemy.shields;
       const charging = protection && battle.enemy.shieldPoints < protection.capacity;
-      const shieldText = charging ? battle.enemy.shieldPause || opening ? "Shield paused" :
-        `Shield ${Math.floor(battle.enemy.shieldCharge * stepSeconds * 100 / protection.restoreSeconds)}% · ${protection.restoreSeconds} energy / ${protection.restoreSeconds}s` : "";
-      this.write("enemyShieldEffect", [shieldText, status].filter(Boolean).join(" · "));
+      const paused = battle.enemy.shieldPause || opening;
+      const shieldText = charging ? paused ? "Shield paused" :
+        `Shield ${Math.floor(battle.enemy.shieldCharge * stepSeconds * 100 / protection.restoreSeconds)}%` : "";
+      this.tips.shield?.set([shieldText, status].filter(Boolean).join(" · "), protection ?
+        `Its shield restores one point for ${protection.restoreSeconds} energy, at most one every ${protection.restoreSeconds}s.${paused ? " Its recharge is held for now." : ""}` : "What is stopping its shield.");
       const screen = battle.enemy.shields?.capacity ?? 0;
       if (screen > 0) bar(enemy.x, 108, enemy.width, 7, battle.enemy.shieldPoints / screen, moduleStyles.shield.color);
       const screened = screen > 0 ? `Shield ${battle.enemy.shieldPoints}/${screen}    ` : "";
@@ -973,7 +991,7 @@ export class BattleScene extends Scene {
     battle.shields.forEach((shield, index) => {
       const row = battle.weapons.length + index;
       const color = moduleStyles.shield.color;
-      const { progress, text } = shieldReadout(shield, battle);
+      const { progress, short } = shieldReadout(shield, battle);
       const cost = shield.restores ? 0 : shield.energyPerShot;
       if (cost) this.chargeModule(shield.uid, progress);
       if (this.rowHeight >= 57 || !canBurst(shield)) {
@@ -985,7 +1003,7 @@ export class BattleScene extends Scene {
       const plug = / \(reactor \d+\)$/.exec(title.text)?.[0] ?? "";
       const points = shield.capacity ? `${shield.points}/${shield.capacity}` : shield.points;
       title.setText(`${shield.name} · ${points} pts${plug}`);
-      this.write(`charge${shield.uid}`, text);
+      this.write(`charge${shield.uid}`, short);
       this.write(`allocation${shield.uid}`, `${shield.allocation}/s`);
     });
     this.inspection.refresh();
@@ -1028,11 +1046,16 @@ export class BattleScene extends Scene {
 
     for (const part of [...battle.shields, ...battle.devices]) {
       if (!canBurst(part)) continue;
-      const hint = timingHint(part);
+      const hint = timingHint(part).short;
       if (this.rowHeight < 57) {
         this.write(`charge${part.uid}`, "");
         this.write(`timing${part.uid}`, "points" in part ? `${Math.floor(shieldReadout(part, battle).progress * 100)}% · ${hint}` : hint);
       } else this.write(`timing${part.uid}`, hint);
+    }
+    // Last, as the names change length with the points and the target.
+    for (const [uid, chip] of this.moduleChips) {
+      const title = this.labels.get(`title${uid}`)!;
+      chip.setX(title.x + title.displayWidth + 8);
     }
     for (const { uid, overclock: mode } of battle.shields) {
       if (!mode) continue;
@@ -1057,7 +1080,7 @@ export class BattleScene extends Scene {
     });
     this.drawTooltip(battle);
 
-    this.write("pause", this.paused ? (battle.step === 0 ? "Start (space)" : "Resume (space)") : "Pause (space)");
+    this.write("pause", this.paused ? (battle.step === 0 ? "Start" : "Resume") : "Pause");
     this.write("speed", `Speed ${this.speed}x`);
     this.showStatus(this.run);
     if (battle.outcome && !this.finished) this.finish(battle);
