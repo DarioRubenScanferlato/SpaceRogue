@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { claimCopy, copyNote, copyTargets } from "./copies";
 import { hint, tutorial } from "./tutorial";
 import { renderScale } from "./theme";
@@ -379,7 +380,7 @@ export class BattleScene extends Scene {
       if (target) this.spend("exit-interview", undefined, target);
       this.redraw();
     };
-    this.add.rectangle(640, 360, 1280, 720, 0x020b15, 0.85).setInteractive();
+    closesOnEscape(this.add.rectangle(640, 360, 1280, 720, 0x020b15, 0.85).setInteractive(), () => close(), 2);
     this.add.rectangle(640, 360, 686, height, 0x0b2637).setStrokeStyle(2, colors.route);
     addText(this, 324, top + 20, "Exit Interview", 24);
     addText(this, 956, top + 24, first.room + " cargo free after use", 16, "#88e7da").setOrigin(1, 0);
@@ -410,7 +411,7 @@ export class BattleScene extends Scene {
     this.paused = true;
     this.choosing = true;
     const start = this.children.list.length;
-    this.add.rectangle(640, 360, 1280, 720, 0x020b15, 0.8).setInteractive();
+    closesOnEscape(this.add.rectangle(640, 360, 1280, 720, 0x020b15, 0.8).setInteractive(), () => close(), 2);
     this.add.rectangle(640, 360, 572, 258, 0x0b2637).setStrokeStyle(2, colors.route);
     addText(this, 640, 267, "Decoy Crate", 23).setOrigin(0.5);
     addText(this, 640, 304, "Jettison one unit to divert the next volley. It was a good unit.", 17).setOrigin(0.5);

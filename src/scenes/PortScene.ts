@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { hint, tutorial } from "./tutorial";
 import { renderScale } from "./theme";
 import { describeSupply } from "./supplies";
@@ -142,6 +143,11 @@ export class PortScene extends Scene {
     this.changes = addText(this, 16, 354, "", 15, "#ffe19c").setBackgroundColor("#0b2936")
       .setPadding(10, 8).setWordWrapWidth(385).setLineSpacing(3).setVisible(false).setDepth(24);
     this.input.keyboard?.on("keydown-R", () => this.turn());
+    // A picked-up module or a held offer is let go by Escape before the menu opens.
+    if (this.view.selected !== undefined || this.view.pinnedOffer !== undefined || this.view.fitting !== undefined) {
+      closesOnEscape(this.ghost, () => this.show({ selected: undefined, rotation: undefined, fitting: undefined }),
+        this.view.fitting === undefined ? 1 : 2);
+    }
   }
 
   /** Applies an action and redraws. A rejected action only shows why. */

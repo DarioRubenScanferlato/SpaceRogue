@@ -1,7 +1,8 @@
+import { closesOnEscape } from "./escape";
 import { Scene } from "phaser";
 import { setPart, setTempo, settings, startMusic } from "./audio/music";
 import { parts, tempo } from "./audio/song";
-import { colors, renderScale } from "./theme";
+import { colors, renderScale, viewport } from "./theme";
 import { addButton, addText } from "./ui";
 
 const names = { pad: "Synth pads", lead: "Lead", bass: "Bass", drums: "Drums" };
@@ -12,9 +13,21 @@ export class OptionsScene extends Scene {
     super("options");
   }
 
+  /** The run screen paused under the menu, when Options was opened from a run (T280). */
+  private under?: string;
+
+  init(data: { under?: string }): void {
+    this.under = data.under;
+  }
+
   create(): void {
     this.cameras.main.setOrigin(0, 0).setZoom(renderScale);
     startMusic();
+    this.scene.bringToTop();
+    // Over a run the screen underneath is still drawn, so it is covered.
+    const cover = this.add.rectangle(0, 0, viewport.width, viewport.height, colors.background).setOrigin(0).setInteractive();
+    const back = () => (this.under ? this.scene.start("menu", { under: this.under }) : this.scene.start("home"));
+    closesOnEscape(cover, back);
     addText(this, 640, 80, "Options", 34).setOrigin(0.5);
     addText(this, 640, 128, "Music", 20, colors.mutedText).setOrigin(0.5);
     parts.forEach((part, index) => {
@@ -23,7 +36,7 @@ export class OptionsScene extends Scene {
       const { on, level } = settings.mix[part];
       addButton(this, { x: 390, y: y - 20, width: 90, height: 40 }, on ? "On" : "Off", () => {
         setPart(part, { on: !on });
-        this.scene.restart();
+        this.scene.restart({ under: this.under });
       }, true, on);
       const value = addText(this, 970, y, "", 18).setOrigin(0, 0.5);
       this.slider(y, level, (share) => {
@@ -39,7 +52,7 @@ export class OptionsScene extends Scene {
       setTempo(tempo.min + share * span);
       value.setText(`${settings.tempo} BPM`);
     });
-    addButton(this, { x: 540, y: 620, width: 200, height: 46 }, "Back", () => this.scene.start("home"));
+    addButton(this, { x: 540, y: 620, width: 200, height: 46 }, "Back", back);
   }
 
   /** A track to click or drag along, from 0 to 1. */

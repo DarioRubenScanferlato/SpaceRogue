@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { boostDetails } from "./boosterLinks";
 import { resolvedDeck } from "../game/battle";
 import { pinnedInspection } from "./itemInspection";
@@ -65,7 +66,10 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
   const bindings = new Map<GameObjects.GameObject, Subject>();
   let current: Subject | undefined;
   let pinned = false;
+  let unpin: (() => void) | undefined;
   function hide() {
+    unpin?.();
+    unpin = undefined;
     if (pinnedInspection.get(scene) === card) pinnedInspection.delete(scene);
     current = undefined;
     pinned = false;
@@ -84,6 +88,7 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
   function show(subject: Subject, pin = false) {
     if (!card.active || ((pinned || selected || pinnedInspection.get(scene)?.depth === card.depth) && !pin)) return;
     if (pin) pinnedInspection.set(scene, card);
+    if (pin) unpin ??= closesOnEscape(card, hide);
     current = subject;
     pinned = pin;
     const { module } = subject;

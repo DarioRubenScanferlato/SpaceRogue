@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import type { GameObjects, Scene } from "phaser";
 import type { Item } from "../game/ship";
 import { itemTexture } from "./art/textures";
@@ -26,6 +27,7 @@ export function itemDetails(scene: Scene, icon: GameObjects.GameObject, name: st
     .setOrigin(0).setStrokeStyle(2, 0x528698).setInteractive();
   panel.add([back, title, hint, effects]);
   let pinned = false;
+  let unpin: (() => void) | undefined;
   icon.on("pointerover", () => { if (pinnedInspection.get(scene)?.depth !== panel.depth) panel.setVisible(true); });
   icon.on("pointerout", () => { if (!pinned) panel.setVisible(false); });
   icon.on("pointerdown", () => {
@@ -33,13 +35,19 @@ export function itemDetails(scene: Scene, icon: GameObjects.GameObject, name: st
     pinned = true;
     hint.setText("PINNED");
     panel.setVisible(true);
+    unpin ??= closesOnEscape(panel, close);
   });
-  const dismiss = (_: unknown, over: GameObjects.GameObject[]) => {
-    if (!pinned || over.includes(icon) || over.includes(back) || over.some(o => o.parentContainer === panel)) return;
+  const close = () => {
+    unpin?.();
+    unpin = undefined;
     if (pinnedInspection.get(scene) === panel) pinnedInspection.delete(scene);
     pinned = false;
     hint.setText("Click to pin");
     panel.setVisible(false);
+  };
+  const dismiss = (_: unknown, over: GameObjects.GameObject[]) => {
+    if (!pinned || over.includes(icon) || over.includes(back) || over.some(o => o.parentContainer === panel)) return;
+    close();
   };
   scene.input.on("pointerdown", dismiss);
   panel.once("destroy", () => {

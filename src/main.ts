@@ -4,6 +4,8 @@ import { AUTO, Game, GameObjects, Scale } from "phaser";
 import { startMusic } from "./scenes/audio/music";
 import { BattleScene } from "./scenes/BattleScene";
 import { EventScene } from "./scenes/EventScene";
+import { pressEscape } from "./scenes/escape";
+import { MenuScene } from "./scenes/MenuScene";
 import { HomeScene } from "./scenes/HomeScene";
 import { MapScene } from "./scenes/MapScene";
 import { OptionsScene } from "./scenes/OptionsScene";
@@ -27,12 +29,15 @@ const game = new Game({
   // Keeps the pixel art sharp when the window scales it, and the text smooth.
   smoothPixelArt: true,
   scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-  scene: [HomeScene, ShipSelectScene, PortScene, MapScene, BattleScene, EventScene, OptionsScene, RouteScene],
+  scene: [HomeScene, ShipSelectScene, PortScene, MapScene, BattleScene, EventScene, OptionsScene, RouteScene, MenuScene],
 });
 
 // Sound may only start from a click or a key press.
 window.addEventListener("pointerdown", startMusic);
 window.addEventListener("keydown", startMusic);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.repeat) pressEscape(game);
+});
 
 /** Redraws what is already on screen at the new scale, without restarting a scene. */
 function sharpen(child: GameObjects.GameObject) {

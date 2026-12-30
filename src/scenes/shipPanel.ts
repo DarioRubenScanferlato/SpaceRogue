@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { itemIcon } from "./itemInspection";
 import { placementChanges } from "./boosterLinks";
 import { moduleInspection, onDeck, outlineLinks } from "./moduleInspection";
@@ -44,7 +45,6 @@ export function openShipPanel(
   const canDrop = !!change && (run.stage.name !== "battle" || run.stage.battle.outcome === "won");
   let parts: GameObjects.GameObject[] = [];
   const shut = () => {
-    scene.input.keyboard?.off("keydown-ESC", leave);
     parts.forEach((part) => part.destroy());
     parts = [];
   };
@@ -74,7 +74,8 @@ export function openShipPanel(
   };
 
   // Everything behind is out of reach while the panel is open.
-  scene.add.rectangle(0, 0, viewport.width, viewport.height, 0x02070d, 0.75).setOrigin(0).setInteractive();
+  const shade = scene.add.rectangle(0, 0, viewport.width, viewport.height, 0x02070d, 0.75).setOrigin(0).setInteractive();
+  closesOnEscape(shade, leave, 2);
   scene.add.rectangle(100, 72, 1080, 600, colors.panel).setOrigin(0).setStrokeStyle(2, 0x6893aa).setInteractive();
   addText(scene, 124, 88, ship.design.name, 24);
   const rule = docked ? "Click a module, then a cell to move it or another module to swap." : canDrop
@@ -90,7 +91,6 @@ export function openShipPanel(
     tab(690, "Inventory", false);
     tab(854, "Power", true);
   }
-  scene.input.keyboard?.on("keydown-ESC", leave);
 
   const all = [...ship.installed, ...ship.stowed];
   const chosen = all.find((owned) => owned.uid === view.selected);

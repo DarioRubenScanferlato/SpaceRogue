@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import type { Input, Scene } from "phaser";
 import { viewport } from "./theme";
 import { addDescription, addText } from "./ui";
@@ -31,7 +32,10 @@ export function tip(scene: Scene, x: number, y: number, { above = true, width = 
     back.setVisible(on);
     note.setVisible(on);
   };
+  let unpin: (() => void) | undefined;
   const free = () => {
+    unpin?.();
+    unpin = undefined;
     if (pinned.get(scene) === self) pinned.delete(scene);
   };
 
@@ -44,6 +48,7 @@ export function tip(scene: Scene, x: number, y: number, { above = true, width = 
     const at = [pointer.worldX, pointer.worldY] as const;
     if (chip.visible && chip.getBounds().contains(...at)) {
       pinned.set(scene, self);
+      unpin ??= closesOnEscape(back, () => { free(); show(false); });
       show(true);
     } else if (pinned.get(scene) === self && !back.getBounds().contains(...at)) {
       free();

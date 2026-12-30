@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { renderScale } from "./theme";
 import type { GameObjects, Input, Scene, Textures } from "phaser";
 import { fontFamily, viewport } from "./theme";
@@ -40,7 +41,10 @@ function createTip(scene: Scene) {
   box.add([back, heading, hint, body]);
   let pinned = false;
   let source: GameObjects.Text | undefined;
+  let unpin: (() => void) | undefined;
   function hide() {
+    unpin?.();
+    unpin = undefined;
     pinned = false;
     source = undefined;
     box.setVisible(false);
@@ -59,6 +63,7 @@ function createTip(scene: Scene) {
       if (source === label && heading.text === term && !pin) return;
       source = label;
       pinned = pin;
+      if (pin) unpin ??= closesOnEscape(box, hide);
       heading.setText(term);
       hint.setText(pin ? "PINNED" : "Click to pin");
       body.setText(rules[term]);
