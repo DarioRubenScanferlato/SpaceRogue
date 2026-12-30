@@ -10,7 +10,6 @@
 | Space port: `src/scenes/art/station.ts` | Good. Copy this. |
 | Modules: `installedModule.ts` | Acceptable. Needs more detail. |
 | Event pictures: `eventArt.ts` | Not good. Don't copy them. |
-| [Faction fleet studies](pictures/t272-omnigrasp.png): `tools/art/factionStudy.ts` | Wrong. Flat, side-on, plain. |
 
 ![The target: the space port](pictures/t179-glass-ring3.png)
 

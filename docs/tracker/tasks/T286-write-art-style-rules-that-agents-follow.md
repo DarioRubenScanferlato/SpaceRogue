@@ -3,7 +3,7 @@ id: T286
 title: Write art style rules that agents follow
 epic: E8
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -16,7 +16,6 @@ The short version: ships and modules are seen straight from above; stations and 
 
 ![Target: the space port](../../design/pictures/t179-glass-ring3.png)
 
-![Not this: faction studies](../../design/pictures/t272-omnigrasp.png)
 
 **Why agents draw flat.** The faction script uses only the simple three-tone helpers in `pixels.ts`. The detailed shading is locked inside the ship and station generators. Rules help, but a shared surfacing helper would help more (a follow-up, if you want it).
 
@@ -47,6 +46,10 @@ An agent asked to draw something already knows the game's art style, without bei
 - The owner has accepted the rules in [art-style.md](../../design/art-style.md).
 - `AGENTS.md` sends any drawing work to those rules.
 - `npm test` and `npm run typecheck` pass.
+
+## Owner note
+
+With high effort, create some shared helpers and then showcase it with some examples, proposing some art that could be useful for the game. You can propose improvements to existing event scenes, generate some objects/buildings that can be added to enrich sceneries (e.g. a tower that can be added to a space station, or for a new city scenery), or you can also give me some objects that you think would fit the game.
 
 ## Progress log
 

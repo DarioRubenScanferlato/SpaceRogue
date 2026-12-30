@@ -3,7 +3,7 @@ id: T271
 title: Rate content that is already in the game
 epic: E7
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

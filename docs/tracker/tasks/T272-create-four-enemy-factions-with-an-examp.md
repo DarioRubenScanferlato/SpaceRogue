@@ -10,7 +10,11 @@ version: beta
 
 ## Review brief
 
-Four factions, each with a backstory, one bonus, a ship style and three example ships. All of it is a proposal. You can approve, reject or rate each one in [Content approvals](http://localhost:5180/#/approvals). Nothing changes in battles until then (T273).
+The fleets are redrawn, as you asked. The old side-view art is deleted. Each ship is now a hull from the game's own generator, seen from above, with its faction built onto it: raised parts with shadows, in the generator's alloys and at its pixel size. Text, bonuses and backstories are unchanged.
+
+Beside today's art, at the same scale: a starting ship, a Corsair cutter and the Omnigrasp line ship.
+
+![A starting ship, today's Corsair cutter and the Omnigrasp line ship](../../design/pictures/t272-compare.png)
 
 ### Armrest Liberation Front
 
@@ -18,9 +22,9 @@ On a nine-hour shuttle, two strangers both wanted the middle armrest. That was f
 
 - **Momentum.** Their guns reload 10% faster for every 10 seconds the fight lasts, up to 40%.
 - **You can:** End it early by putting energy into guns from the start, or keep a burst such as a stored Plasma shot. Slow, Brownout and Stun offset the speed. A slow, defensive ship should expect the late fight to hurt.
-- **Ships:** Civilian buses and shuttles bolted together, hand-painted banners, megaphones, and an armrest on the roof. Strongly Worded Letter (light), Elbow Room (line), Minutes of the Last Meeting (heavy).
+- **Ships:** Junker hulls patched with other people's plating, cloth banners, megaphones at the bow and a padded armrest bolted along the spine. Strongly Worded Letter (light), Elbow Room (line), Minutes of the Last Meeting (heavy).
 
-![Armrest Liberation Front: light, line and heavy](../../design/pictures/t272-armrest.png)
+![Armrest Liberation Front: light, line and heavy](../../design/pictures/t272-fleet-armrest.png)
 
 ### Unflinching Dominion
 
@@ -28,9 +32,9 @@ Grand Marshal Brannoc, the Tallest Man Ever Measured By His Own Staff, conquered
 
 - **Parade armour.** They have 1 plating until half hull. Then the armour comes off and their guns reload 25% faster.
 - **You can:** Hit hard, since plating barely touches big shots. Save stored energy and consumables for the second half, and move energy to shields when the tantrum starts.
-- **Ships:** An enormous polished chest and chin in front, a tiny engine on a stick behind, plumes, a crown and rows of medals. Very Big Boy (light), Absolutely Not Compensating (line), The Marshal's Own Chin (heavy).
+- **Ships:** Two enormous chest plates and a cleft chin in front, a needle of a hull behind, a crown, a dress plume and rows of medals. Very Big Boy (light), Absolutely Not Compensating (line), The Marshal's Own Chin (heavy).
 
-![Unflinching Dominion: light, line and heavy](../../design/pictures/t272-dominion.png)
+![Unflinching Dominion: light, line and heavy](../../design/pictures/t272-fleet-dominion.png)
 
 ### Omnigrasp Holdings
 
@@ -38,9 +42,9 @@ They bought their home world and now rent it back to themselves. War is filed un
 
 - **Itemised damage.** Each of their shots that reaches your hull charges you 2 credits, up to 14 a fight. They take only what you have.
 - **You can:** A shot stopped by shields or dodged costs nothing. Kill them before the bill mounts, or spend your credits at a shop first: an empty account pays nothing.
-- **Ships:** Square freighters stacked with other people's containers, a grabbing arm and a price ticker. The biggest wears its quarterly growth chart. Convenience Fee (light), Terms and Conditions (line), Quarterly Results (heavy).
+- **Ships:** Square freighters stacked with other people's containers, grabbing arms and a price ticker along the flanks. The biggest stacks its containers into a quarterly growth chart. Convenience Fee (light), Terms and Conditions (line), Quarterly Results (heavy).
 
-![Omnigrasp Holdings: light, line and heavy](../../design/pictures/t272-omnigrasp.png)
+![Omnigrasp Holdings: light, line and heavy](../../design/pictures/t272-fleet-omnigrasp.png)
 
 ### The Long Table
 
@@ -48,22 +52,23 @@ The galaxy's most refined civilisation has 11,000 words for seasoning and one fo
 
 - **Low and slow.** Each of their shots that gets past your shields adds 1 Overheat. Those shots deal 1 less damage, to a minimum of 1.
 - **You can:** Keep a shield point up and no Overheat lands. Cold Snap, Emergency vent and Heat reclamator deal with the stacks that do.
-- **Ships:** Copper pots with long handles, silver cloches, forks for guns and a great deal of steam. Amuse-Bouche (light), Second Helping (line), The Main Course (heavy).
+- **Ships:** Copper saucers under a silver cloche, a saucepan handle for a tail, forks for guns and a great deal of steam. Amuse-Bouche (light), Second Helping (line), The Main Course (heavy).
 
-![The Long Table: light, line and heavy](../../design/pictures/t272-long-table.png)
+![The Long Table: light, line and heavy](../../design/pictures/t272-fleet-table.png)
 
 ### Against today's five families
 
 Suggested: reskin. The factions replace the names and paint of Scrappers, Arc, Pyre, Corsairs and Lancers, and today's ten enemies keep their guns. Armrest takes the three scrappers. Dominion takes the Lancer interceptor and Bastion picket. Omnigrasp takes both corsairs and the Static wisp. The Long Table takes the Cinder moth and Pyre carrier. The Wooden frigate, bosses and support ships stay.
 
-The pictures are studies drawn by `tools/art/factionStudy.ts`, not game assets.
+The pictures are studies drawn by `tools/art/factionStudy.ts`, not game assets. The shared drawing helpers are in `src/scenes/art/relief.ts`.
 
-Unverified: no bonus has been simulated, so the numbers are guesses. The Long Table's Overheat on top of the Pyre carrier's is the one I expect to be too strong.
+Unverified: no bonus has been simulated, and the ships haven't been seen inside a battle screen. The art rules ask for one sample before a whole set; I drew the full set since you asked for the fleet again, and the light ships are smaller edits you can reject on their own.
 
 **Questions.**
 
-1. Reskin the five families? Suggested: yes.
-2. Where should a faction show up? Suggested: each of the three lanes after jump eight belongs to one faction, shown on the map, so picking a route picks whose bonus you face.
+1. Are the ships right now? Suggested: accept, and comment on any faction to change in [Content approvals](http://localhost:5180/#/approvals).
+2. Reskin the five families? Suggested: yes.
+3. Where should a faction show up? Suggested: each of the three lanes after jump eight belongs to one faction, shown on the map, so picking a route picks whose bonus you face.
 
 ## Goal
 
@@ -88,5 +93,11 @@ Enemies belong to factions with their own humour, bonus and ship style.
 - Each bonus says what it does to a fight and what the player can do about it.
 - Run `npm test` and `npm run typecheck`.
 
+## Owner note
+
+You can delete this art and forget about it. remake the art using art guidelines - you can use existing procedural ship generation features, and extend them with thematic details.
+
 ## Progress log
 - 2026-12-30, `main`. Built by the work-on-ready run, starting 16:46 UTC; the claim was recorded at handoff. Four faction proposals in docs/content/factions.md (backstory, bonus, counterplay, ship style, example fleet), fleet studies drawn by tools/art/factionStudy.ts, relation to the five families and two questions on the review card. Text and studies only; no game code. Follow-up T273 waits on this task. npm test 872 pass, typecheck clean. No bonus simulated.
+- 2026-12-30, `development`. Reopened by the owner note; redrawing the fleets from the ship generator. Claim recorded after work began at 18:19 UTC.
+- 2026-12-30, `development`. deleted the side-view studies; redrew four fleets (light, line, heavy) from the ship generator with faction parts built on top, using new src/scenes/art/relief.ts (tested). factions.md points at the new pictures; review card rewritten. npm test 875 pass, typecheck clean. Not checked: the ships inside a battle screen. No game code uses them.
