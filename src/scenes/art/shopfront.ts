@@ -3,6 +3,7 @@
  * (T282). Drawn like the station, at half the screen's size, from the shop's seed. No Phaser here.
  */
 import { generatedSprite } from "./generatedShip";
+import { textWidth, write } from "./lettering";
 import { canvas, get, set, type Pixels } from "./pixels";
 import { noise } from "./scenery";
 import { colours, sculptor, type Ink } from "./sculpt";
@@ -27,27 +28,6 @@ export function shopLayout(seed: number) {
   const ships = bays.filter((_, i) => i === 0 || random() < 0.7)
     .map(([bx, by]) => ({ x: bx + int(-3, 3), y: by + int(-2, 2), seed: int(1, 2147483000), mirrored: random() < 0.5 }));
   return { x, width, door: int(2, 4), tank: int(12, 15), ships };
-}
-
-// Five by seven letters, one string of rows each, for the signs.
-const glyphs: Record<string, string> = {
-  S: "01111/10000/10000/01110/00001/00001/11110", T: "11111/00100/00100/00100/00100/00100/00100",
-  A: "01110/10001/10001/11111/10001/10001/10001", R: "11110/10001/10001/11110/10100/10010/10001",
-  O: "01110/10001/10001/10001/10001/10001/01110", P: "11110/10001/10001/11110/10000/10000/10000",
-  E: "11111/10000/10000/11110/10000/10000/11111", N: "10001/11001/11001/10101/10011/10011/10001",
-  F: "11111/10000/10000/11110/10000/10000/10000", U: "10001/10001/10001/10001/10001/10001/01110",
-  L: "10000/10000/10000/10000/10000/10000/11111", "2": "01110/10001/00001/00010/00100/01000/11111",
-  "6": "00110/01000/10000/11110/10001/10001/01110", "7": "11111/00001/00010/00100/01000/01000/01000",
-  "/": "00001/00001/00010/00100/01000/10000/10000", " ": "00000/00000/00000/00000/00000/00000/00000",
-};
-
-export const textWidth = (text: string, size = 1) => (text.length * 6 - 1) * size;
-
-function write(c: Pixels, text: string, left: number, top: number, colour: string, size = 1): void {
-  [...text].forEach((letter, n) => glyphs[letter]!.split("/").forEach((row, y) => [...row].forEach((dot, x) => {
-    if (dot !== "1") return;
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) set(c, left + (n * 6 + x) * size + i, top + y * size + j, colour);
-  })));
 }
 
 const fill = (c: Pixels, x: number, y: number, w: number, h: number, colour: string) => {

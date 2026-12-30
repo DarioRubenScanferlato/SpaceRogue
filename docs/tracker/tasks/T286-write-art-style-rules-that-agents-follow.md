@@ -3,29 +3,49 @@ id: T286
 title: Write art style rules that agents follow
 epic: E8
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-I drafted [art-style.md](../../design/art-style.md). Edit it directly or answer here. Once you accept it, I'll point `AGENTS.md` at it.
+Two things to judge: the rules in [art-style.md](../../design/art-style.md), and the examples drawn with new shared scenery helpers. `AGENTS.md` already sends drawing work to the rules. **None of the examples is in the game.**
 
-The short version: ships and modules are seen straight from above; stations and scenery are tilted so walls show; colours come from the generators' alloys; metal is never one flat tone; start from a generator and compare one sample with a reference before drawing a set.
+**1. Objects to build scenery from.** 1 control tower, 2 fuel tanks, 3 relay with dish, 4 habitat dome, 5 greenhouse, 6 tower block, 7 noodle bar, 8 freight stack, 9 gantry crane, 10 snack kiosk.
 
-![Target: the space port](../../design/pictures/t179-glass-ring3.png)
+![Ten scenery objects](../../design/pictures/t286-objects.png)
 
+**2. A station with more on it** (as now, then with a control tower, a dish and tanks in its own metal).
 
-**Why agents draw flat.** The faction script uses only the simple three-tone helpers in `pixels.ts`. The detailed shading is locked inside the ship and station generators. Rules help, but a shared surfacing helper would help more (a follow-up, if you want it).
+![Station before and after](../../design/pictures/t286-station.png)
 
-**T273 risk.** It asks for faction ship art that follows the T272 studies. As written, it would put the flat style into the game.
+**3. A new city scenery.**
+
+![City scenery](../../design/pictures/t286-city.png)
+
+**4. Toll gate** (as now, then redrawn: gate posts, barrier and sign, and the captain still inflating the booth).
+
+![Toll gate before and after](../../design/pictures/t286-toll-gate.png)
+
+**5. Auction pod** (as now, then redrawn: a stage, two sealed lots under lamps, one rattling, an auctioneer and bidders).
+
+![Auction pod before and after](../../design/pictures/t286-auction.png)
+
+**Trade-off.** The new pieces are built quickly from a few shapes. They are flatter than the generated station, so the closest match is where they stand beside it, as in picture 2.
+
+**Not checked.** Nothing has been seen inside the game's screens, only over the game's sky in rendered sheets.
 
 **Questions.**
 
-1. Modules have 8 by 8 art pixels per cell, which limits detail. May they use 16 by 16, finer than the hull? Suggested: yes, after one sample on a real ship.
-2. What is worst about the event pictures? My guess: small props floating on black, at mixed scales, with no scene. A scene rule would follow from your answer.
-3. Do item and HUD icons follow these rules? Suggested: colours and surfaces yes, camera no.
+1. Which examples should become tasks? Suggested: the two event pictures first, then the other event pictures to the same scene rule, then the station additions on the port screen. Hold the city until a screen needs it.
+2. Is the scene rule in art-style.md (a place, built things, one story detail, a figure for scale) what was wrong with the event pictures? Suggested: accept it.
+3. Modules have 8 by 8 art pixels per cell, which limits detail. May they use 16 by 16, finer than the hull? Suggested: yes, after one sample on a real ship.
+4. Do item and HUD icons follow these rules? Suggested: colours and surfaces yes, camera no.
+
+**T273 risk.** It asks for faction ship art that follows the T272 studies. As written, it would put the flat style into the game.
+
+Accepting this task means the rules stand as written and the helpers are the way to draw scenery. It does not approve any example for the game.
 
 ## Goal
 
@@ -55,3 +75,5 @@ With high effort, create some shared helpers and then showcase it with some exam
 
 - 2026-12-30, `main`. Started. Compared the ship, port, module, event and faction art and wrote a first draft of the rules for the owner to edit.
 - 2026-12-30, `main`. Draft in `docs/design/art-style.md`, waiting on the owner. `npm test` 872 pass before these wording edits; rerun at handoff. No art drawn, no code changed, `AGENTS.md` not yet pointing at the draft.
+- 2026-12-30, `development`. Claimed for the owner note: shared scenery helpers and a showcase of example art.
+- 2026-12-30, `development`. Added scenery helpers (`structures.ts`, `lettering.ts` shared with the shop front), a study that draws ten objects, a fuller station, a city and two event pictures redrawn, and Scenes and Scenery helpers sections to art-style.md. Nothing changed in the game. Checks: `npm test`, `npm run typecheck`, review card pictures loaded in My queue. Not checked: the examples inside game screens.

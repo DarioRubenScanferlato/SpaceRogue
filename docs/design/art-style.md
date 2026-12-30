@@ -40,9 +40,28 @@
 - Jokes and faction marks are built into the structure and shaded like it, not pasted on.
 - Same art pixel size as the generated ships, scaled by whole numbers, never smoothed.
 
+## Scenes
+
+Proposed with the T286 examples. A picture that tells a situation, such as an event's, has:
+
+- **A place.** A deck, platform or station that the props stand on. Nothing floats on black unless the story says it does.
+- **Built things with walls**, seen at the scenery angle, beside ships seen from above.
+- **One detail that tells the story**, readable without the text: the half-inflated booth, the rattling lot.
+- **A figure** where people are part of it, so the size of everything else reads.
+
+## Scenery helpers
+
+| File | What it draws |
+| --- | --- |
+| `src/scenes/art/structures.ts` | `platform`, `block`, `cylinder`, `dome`, `mast`, `dish`, `pylon`, `sign`, `containers`, `figure`. Each takes one alloy and brings its own outline and shadow. `stamp` does the same for a one-off shape. |
+| `src/scenes/art/lettering.ts` | Five by seven letters for signs. |
+| `src/scenes/art/relief.ts` | Raised detail on things seen from straight above. |
+
+Line pieces up by their `base`, the row their front stands on, and draw from the back to the front. `tools/art/showcase.ts` is the worked example: `OUT=<folder> node tools/art/render.mjs tools/art/showcase.ts`.
+
 ## How to work
 
-1. Start from a generator: extend `generatedShip.ts` or `station.ts`. Hand-placed `box()` and `part()` calls give the flat look.
+1. Start from a generator: extend `generatedShip.ts` or `station.ts`, or build scenery from the helpers above. Hand-placed `box()` and `part()` calls give the flat look.
 2. Draw one sample first.
 3. Render it beside a reference at game size and compare.
 4. Show the owner that comparison before drawing the rest of the set.
