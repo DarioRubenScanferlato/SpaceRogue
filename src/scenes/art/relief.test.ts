@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { box, canvas, get } from "./pixels";
-import { ink, raise, strut, tone } from "./relief";
+import { edge, ink, raise, strut, tone } from "./relief";
 
 const ground = "808080";
 
@@ -12,6 +12,14 @@ describe("raised detail", () => {
     expect(get(c, 8, 4)).toBe(ink("ferric", "light"));
     expect(get(c, 8, 8)).toBe(ink("ferric", "mid"));
     expect(get(c, 8, 11)).toBe(ink("ferric", "deep"));
+  });
+
+  it("edges a coloured piece in a darker shade of itself, and only grey in near-black", () => {
+    const c = canvas(20, 20);
+    raise(c, box(4, 4, 8, 8), "solar", { height: 0 });
+    expect(get(c, 3, 8)).toBe(tone(ink("solar", "mid"), 0.55));
+    expect(edge(ink("ferric", "metal"))).toBe(ink("ferric", "outline"));
+    expect(edge("000000")).toBe(ink("ferric", "outline"));
   });
 
   it("casts a shadow on what is under it, and only there", () => {

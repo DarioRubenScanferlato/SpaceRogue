@@ -1,6 +1,6 @@
 /**
  * Raised detail for things seen straight from above, such as ships and modules (docs/design/art-style.md): every
- * piece casts a shadow on what is under it, has an outline, a lit upper edge and a shaded lower one, and takes its
+ * piece casts a shadow on what is under it, has a darker outline, a lit upper edge and a shaded lower one, and takes its
  * tones from one alloy. Scenery seen at an angle uses `sculpt.ts`. No Phaser here.
  */
 import { get, poly, set, type Pixels, type Shape } from "./pixels";
@@ -12,6 +12,17 @@ const toHex = (values: number[]) => values.map(v => Math.max(0, Math.min(255, Ma
 export const tone = (colour: string, by: number) =>
   toHex(channels(colour).map(v => by <= 1 ? v * by : v + (255 - v) * (by - 1)));
 export const ink = (alloy: Alloy, name: Ink) => colours(alloy)[name].slice(1);
+
+/** Below this much colour a surface counts as grey. */
+const greyBelow = 0.2;
+/**
+ * The line around a piece of one of an alloy's colours: a darker shade of that colour, and the alloy family's
+ * near-black only where the colour is grey (owner, T272).
+ */
+export function edge(colour: string): string {
+  const parts = channels(colour), top = Math.max(...parts);
+  return top === 0 || (top - Math.min(...parts)) / top < greyBelow ? ink("ferric", "outline") : tone(colour, 0.55);
+}
 
 export interface Relief {
   /** Which of the alloy's colours the face takes. */
@@ -46,10 +57,10 @@ export function raise(c: Pixels, shape: Shape, alloy: Alloy, { face = "mid", hei
     }
   }
   for (const at of shaded) c.data[at] = tone(c.data[at]!, 0.55);
+  const base = ink(alloy, face), around = edge(base);
   for (const [x, y] of own) for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
-    if (!has(nx, ny)) set(c, nx, ny, ink("ferric", "outline"));
+    if (!has(nx, ny)) set(c, nx, ny, around);
   }
-  const base = ink(alloy, face);
   // The plating inks have their own lit and shaded neighbours in every alloy, as the hulls use them.
   const plating = face === "mid";
   const lit = plating ? ink(alloy, "light") : tone(base, 1.4);

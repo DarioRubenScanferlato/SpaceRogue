@@ -10,6 +10,8 @@ version: beta
 
 ## Review brief
 
+**Since your note:** parts and hulls are now edged in a darker shade of their own colour. A near-black edge remains only on grey material, mostly the Dominion's dark plating. The shapes are unchanged.
+
 The fleets are redrawn, as you asked. The old side-view art is deleted. Each ship is now a hull from the game's own generator, seen from above, with its faction built onto it: raised parts with shadows, in the generator's alloys and at its pixel size. Text, bonuses and backstories are unchanged.
 
 Beside today's art, at the same scale: a starting ship, a Corsair cutter and the Omnigrasp line ship.
@@ -95,9 +97,11 @@ Enemies belong to factions with their own humour, bonus and ship style.
 
 ## Owner note
 
-You can delete this art and forget about it. remake the art using art guidelines - you can use existing procedural ship generation features, and extend them with thematic details.
+they are pretty awesome, but I notice that you tend to use dark borders on objects a lot more compared to my desired art style. Try using a darker color, rather than black edges. I'm not saying never use black edge (don't overcorrect), but it's probably better suited when you're shading a grey material.
 
 ## Progress log
 - 2026-12-30, `main`. Built by the work-on-ready run, starting 16:46 UTC; the claim was recorded at handoff. Four faction proposals in docs/content/factions.md (backstory, bonus, counterplay, ship style, example fleet), fleet studies drawn by tools/art/factionStudy.ts, relation to the five families and two questions on the review card. Text and studies only; no game code. Follow-up T273 waits on this task. npm test 872 pass, typecheck clean. No bonus simulated.
 - 2026-12-30, `development`. Reopened by the owner note; redrawing the fleets from the ship generator. Claim recorded after work began at 18:19 UTC.
 - 2026-12-30, `development`. deleted the side-view studies; redrew four fleets (light, line, heavy) from the ship generator with faction parts built on top, using new src/scenes/art/relief.ts (tested). factions.md points at the new pictures; review card rewritten. npm test 875 pass, typecheck clean. Not checked: the ships inside a battle screen. No game code uses them.
+- 2026-12-30, `development`. Claimed for the owner note: edge faction parts in a darker shade of their own colour instead of black.
+- 2026-12-30, `development`. Owner note: added edge() to relief.ts, so parts are edged in a darker shade of their own colour and only grey material keeps near-black; the study edges its hulls the same way; redrew all five pictures; wrote the rule into art-style.md. npm test 902 pass, typecheck clean. Game art is unchanged.

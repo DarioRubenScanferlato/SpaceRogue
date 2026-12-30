@@ -8,7 +8,7 @@ import { generateEnemy } from "../../src/game/variants";
 import { fleetSprite } from "../../src/scenes/art/fleet";
 import { opponentSprite, playerSprite } from "../../src/scenes/art/generatedShip";
 import { box, canvas, disc, paint, paste, poly, set, get, type Pixels, type Shape } from "../../src/scenes/art/pixels";
-import { ink, lamp, raise, strut, tone } from "../../src/scenes/art/relief";
+import { edge, ink, lamp, raise, strut, tone } from "../../src/scenes/art/relief";
 import { cloud, orb, type Alloy } from "../../src/scenes/art/sculpt";
 import { PALETTES } from "../../src/scenes/art/shipPalettes";
 import { writePng } from "./png";
@@ -30,7 +30,11 @@ interface Hull {
 function hull(seed: number, genes: Genes, paintId: Alloy): Hull {
   const measured = pressureHull(seed, genes);
   const c = canvas(W, H);
-  paste(c, opponentSprite(seed, { genes, palette: PALETTES.find(p => p.id === paintId)!, barrels: 1 }), OX, OY);
+  const palette = PALETTES.find(p => p.id === paintId)!;
+  paste(c, opponentSprite(seed, { genes, palette, barrels: 1 }), OX, OY);
+  // The hull is edged like what is bolted to it (owner, T272).
+  const black = palette.c.outline.slice(1), soft = edge(palette.c.mid.slice(1));
+  for (let i = 0; i < c.data.length; i++) if (c.data[i] === black) c.data[i] = soft;
   const mirrored = (x: number) => OX + GRID_W - 1 - x;
   const nose = mirrored(measured.noseX), tail = mirrored(measured.tailX);
   return {
@@ -122,7 +126,7 @@ const ribbons: Alloy[] = ["polar", "solar", "glacial", "verdant"];
 function medals(h: Hull, x: number, y: number, count: number) {
   for (let i = 0; i < count; i++) {
     const at = x + i * 4;
-    paint(h.c, ink("ferric", "outline"), box(at - 1, y - 1, 5, 7));
+    paint(h.c, edge(ink("solar", "mid")), box(at - 1, y - 1, 5, 7));
     paint(h.c, ink("polar", "accent"), box(at, y, 3, 2));
     paint(h.c, ink(ribbons[i % ribbons.length]!, i % 4 === 1 ? "mid" : "accent"), box(at, y + 2, 3, 1));
     paint(h.c, ink("solar", "mid"), box(at, y + 3, 3, 2));
@@ -299,7 +303,7 @@ function cloche(h: Hull, x: number, r: number) {
 function handle(h: Hull, from: number, length: number) {
   raise(h.c, box(from - 3, CY - 4, 6, 8), "copper", { face: "metal", height: 2, rivets: true });
   raise(h.c, box(from + 2, CY - 3, length, 6, 3), "copper", { face: "shadow", height: 3 });
-  paint(h.c, ink("copper", "outline"), ellipse(from + length - 2, CY, 1.5, 1.5));
+  paint(h.c, ink("copper", "deep"), ellipse(from + length - 2, CY, 1.5, 1.5));
 }
 
 function fork(h: Hull, tip: number, y: number, to: number) {

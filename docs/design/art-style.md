@@ -17,12 +17,15 @@
 
 - **Ships and modules** are seen straight from above, as a plan. Never draw a side view.
 - **Stations, scenery and backgrounds** are seen from above at an angle, so the walls show. In `station.ts` the floor is slightly foreshortened, everything has a height, and the walls hang below the roofs. No pure side view, no diamond isometric.
+- **One view angle.** Scenery matches the station's: you see plenty of each roof, not mostly the front wall (owner, T282 and T286).
 
 ## Colour
 
 - Take colours from the alloys in `shipPalettes.ts`. Don't use the three-tone `ramps` in `pixels.ts` for new art.
 - One alloy to an object, with its own trim and accent. Lamps and glass are the few bright points.
 - A background is darker and quieter than whatever sits on it.
+- Hold back saturation and contrast. Scenery should sit softer than a bright sign (owner, T282 and T286).
+- Edge an object with a darker shade of its own colour, not black. A near-black edge is still right for grey material: don't overcorrect (owner, T272).
 
 ## Surfaces
 
@@ -39,6 +42,11 @@
 - Build an object from parts at different heights: hull, drives, bridge, mounts. A rectangle with stripes on it is not a ship.
 - Jokes and faction marks are built into the structure and shaded like it, not pasted on.
 - Same art pixel size as the generated ships, scaled by whole numbers, never smoothed.
+
+## Interface
+
+- Energy is blue, both what is allocated and what is stored (owner, T274).
+- A proposal for new controls starts from screenshots of the game and matches its visual style (owner, T277).
 
 ## Scenes
 
