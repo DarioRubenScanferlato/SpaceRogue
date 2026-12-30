@@ -3,7 +3,7 @@ id: D59
 title: Choose bonuses for boss ship upgrades
 epic: E6
 kind: decision
-status: todo
+status: done
 depends_on: [T249, T181]
 version: beta
 ---
@@ -21,3 +21,5 @@ Which benefits should the player earn when upgrading a basic ship after Acts 1 a
 Choose A. Keep the structural changes and paint after a sale, and remove the details specific to the sold equipment. A second matching choice should visibly develop the first. Skipping adds nothing. Keep the same choices available after negotiated passage.
 
 ## Decision
+
+A combination of A and B. If we have to create a new content, make a proposal for me to review before implementing
