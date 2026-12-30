@@ -10,11 +10,11 @@ version: beta
 
 ## Review brief
 
-**You chose A with blue bars, and here it is.** The allocation cells and the stored-energy bar are now blue, a deeper blue than the shields' cyan so the two don't read as one. The charge bars keep their module colours, since they show a module's charge and not energy set aside or stored. **Accept this and T275 builds it.** Send it back to change the blue.
+**A, updated across both screens.** Module charge, reactor storage and allocation now share rectangular half-unit cells across all four designs. Light blue means filled and dark blue means empty. The thin bar shows charge. The larger cells beside the power switch set the rate. Stripes mark settings the reactor cannot supply. A stunned or dry module keeps its setting visible while its draw stops.
 
-The four designs, as before apart from A's colour. Each picture shows the fight on the left and the ship panel's Power tab on the right, at play size, with two reactors. All show the same moment: reactor 1 is asked for 1 energy a second more than it makes and has nothing stored, one module is off with its timed-defence countdown, one is at full, one is stunned, and the panel's second reactor has no fuel. These are drawn mock-ups. The game has not changed.
+**Does A now read clearly enough to build?** I recommend A. Click once to set any rate, with a separate off switch. Accepting sends this version to T275 for implementation. The game is unchanged.
 
-A is the smallest change that makes both screens the same, shows every step the rules allow (no module takes more than six cells), and reaches any setting, including off, in one click.
+Each study shows combat on the left and Power on the right at play size. Check the first reactor’s shortfall and the second reactor’s shield timer. Power also shows the no-fuel case and a read-only combat snapshot.
 
 ### A. Power cells
 
@@ -22,7 +22,7 @@ One cell for each 0.5 of energy, with an off switch. Cells the reactor can't fee
 
 - **Set it:** click a cell, or the switch for off. The mouse wheel moves one step. Same in both screens.
 - **Cost:** small. One drawing shared by both screens, replacing the slider and the − + buttons.
-- **Gives up:** the cells and the half-unit marks on the charge bar are both rows of blocks. The slant and the blue keep them apart, but check that in the pictures.
+- **Gives up:** the cells and the half-unit marks on the charge bar are both rows of blocks. Size, position and the off switch distinguish the control.
 
 ![A, power cells: fight and ship panel](../../design/pictures/t274-a-cells.png)
 
@@ -42,7 +42,7 @@ OFF, −, + and MAX around a lit readout.
 
 - **Set it:** press a key. Same in both screens.
 - **Cost:** small. The panel's buttons move into the fight and gain OFF and MAX.
-- **Gives up:** a middle setting takes several presses, and five keys on every row add clutter, which T276 is trying to remove.
+- **Gives up:** a middle setting takes several presses, and four keys on every row add clutter, which T276 is trying to remove.
 
 ![C, switch keys: fight and ship panel](../../design/pictures/t274-c-keys.png)
 
@@ -56,7 +56,7 @@ Each reactor's output is one bar and every module takes a block of it. Anything 
 
 ![D, reactor bar: fight and ship panel](../../design/pictures/t274-d-bar.png)
 
-### With the other UI tasks
+### With dark glass and the shelved cockpit proposal
 
 | Design | Dark glass (T264) | Cockpit (T277) |
 | --- | --- | --- |
@@ -68,12 +68,6 @@ Each reactor's output is one bar and every module takes a block of it. Anything 
 ### Not checked
 
 Nobody has clicked these: they are pictures. I did not draw a ship with more than five powered modules, a Release or Overclock button beside the control, or the two-ship fight layout.
-
-### Question
-
-**Is this the blue you meant?** Suggested: yes, accept.
-
-Accepting this task means T275 builds design A with blue energy, and the charge bars left as they are.
 
 ## Goal
 
@@ -96,10 +90,12 @@ You can choose one good-looking way to set energy that works the same in a fight
 
 ## Owner note
 
-A, but the bars need to be blue, both in the energy allocation and energy stored
+The design of different bars still looks inconsistent, and your last edit looks bad. Apply a consistent style for energy with blue rectangles for all modules, as well as the energy allocation bars. They should be light blue when full, and dark blue when empty
 
 ## Progress log
 - 2026-12-30, `development`. Draw four energy control designs as study pictures under tools/art; shipped screens unchanged.
 - 2026-12-30, `development`. Added tools/art/energyStudy.mjs and four 1280x720 mock-ups (docs/design/pictures/t274-*.png); shipped screens unchanged. Recommended A. Did not draw crowded ships, Release/Overclock buttons or the two-ship layout.
 - 2026-12-30, `development`. Claimed for the owner note: redraw design A with blue allocation and stored energy.
 - 2026-12-30, `development`. Owner note: design A redrawn with blue allocation cells and a blue stored-energy bar; the other three pictures are unchanged; card asks to accept so T275 can build. npm test and typecheck pass. Pictures only, no shipped screen changed.
+- 2026-12-30, `development`. Revise all four studies to use matching blue rectangular cells for charge, storage and allocation.
+- 2026-12-30, `development`. All four 1280 × 720 Chrome studies now use the same half-unit rectangles for allocation, storage and charge. Updated defence timers and review card. Typecheck and 906 tests passed. Static designs only. Review A before T275.
