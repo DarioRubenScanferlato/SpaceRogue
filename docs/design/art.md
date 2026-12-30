@@ -51,6 +51,10 @@ Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. 
 
 **Backgrounds.** The port and the shops each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
 
+**Map shops (T282).** A shop on the map is a space convenience store, the Star Stop, drawn by `src/scenes/art/shopfront.ts` over the shop's sky at two screen pixels to one of the art's: a lit glass front with stocked shelves, a roof sign, a pylon, fuel pumps and a parking deck. The shop's seed picks the metal, the store's width, the door and who is parked, with ships from the ship generator. With nothing picked up, the shop screen's lower left is a window onto it. Leaving shows the whole lot while your ship flies off. The space port keeps its station.
+
+![The Star Stop with the shop open](pictures/t282-open.png)
+
 **Icons (T195).** `baseIcons.ts` and `modIcons.ts` draw the resource instruments, ship mods, consumables and trade goods. Check their silhouettes at HUD scale. Keep unconfirmed proposals text-only.
 
 **Chart and combat.** `starChart.ts` builds the seeded sky, galaxies, planet rings and asteroid belt. The route and its encounter markers sit above it. Weapon families in `shots.ts` select the trails, projectiles and beams animated in `effects.ts`. Effects follow the battle result.

@@ -4,7 +4,7 @@ import { renderScale } from "./theme";
 import { describeSupply } from "./supplies";
 import { deckSummary } from "./shopDeck";
 import { launch, welds } from "./art/shipyard";
-import { berth as compactBerth } from "./art/station";
+import { shopBerth } from "./art/shopfront";
 import { itemDetails, itemIcon, pinnedInspection } from "./itemInspection";
 import { boostDetails, placementChanges } from "./boosterLinks";
 import { moduleInspection, onDeck, outline, outlineLinks } from "./moduleInspection";
@@ -103,7 +103,8 @@ export class PortScene extends Scene {
 
     if (stage.name !== "rest") drawBackground(this, kind === "shop" ? "shop" : "port", this.view.run, kind === "shop" ? 0.8 : 0.28);
     if (stage.name === "port") {
-      this.add.rectangle(12, 64, 558, 284, 0x061924, 0.62).setOrigin(0).setStrokeStyle(1, colors.connection);
+      // At a shop the store shows through, behind your ship (T282).
+      this.add.rectangle(12, 64, 558, 284, 0x061924, kind === "shop" ? 0.45 : 0.62).setOrigin(0).setStrokeStyle(1, colors.connection);
       this.add.rectangle(574, 60, 688, 632, colors.background, 0.94).setOrigin(0);
       this.add.rectangle(16, 62, 76, 2, colors.route).setOrigin(0);
     }
@@ -354,6 +355,10 @@ export class PortScene extends Scene {
   private drawSelected(ship: Ship, chosen: OwnedModule | undefined, editable: boolean): void {
     const { run } = this.view;
     const top = 362;
+    if (!chosen && run.stage.name === "port" && currentNode(run).kind === "shop") {
+      this.drawStoreWindow(ship);
+      return;
+    }
     this.add.rectangle(16, top - 8, 418, 352, colors.panel).setOrigin(0).setDepth(-1);
     if (!chosen && run.stage.name === "port") {
       deckSummary(this, ship, run);
@@ -436,6 +441,16 @@ export class PortScene extends Scene {
       () => this.act(sell, { selected: undefined }),
       this.allowed(sell),
     );
+  }
+
+  /** Nothing picked at a shop: a window onto the store, with what the summary there would say. */
+  private drawStoreWindow(ship: Ship): void {
+    this.add.rectangle(16, 354, 418, 352).setOrigin(0).setStrokeStyle(1, colors.connection);
+    this.add.rectangle(17, 650, 416, 55, colors.panel, 0.92).setOrigin(0);
+    const cells = cellsOf(ship.design.grid).length - ship.installed.flatMap(coveredCells).length;
+    const cargo = openCargo(ship, this.view.run);
+    addText(this, 28, 656, `Deck ${cells} cells free   ·   Cargo ${Math.max(0, cargo.size - cargo.used)} free`, 15);
+    addText(this, 28, 680, "Click a fitted module to move, turn or upgrade it.", 14, colors.mutedText);
   }
 
   /** With several reactors, which one the module draws from. A click moves it to the next. */
@@ -887,7 +902,7 @@ export class PortScene extends Scene {
     this.input.enabled = false;
     this.children.removeAll(true);
     const port = currentNode(this.view.run).kind !== "shop";
-    const berth = port ? launch : compactBerth;
+    const berth = port ? launch : shopBerth;
     const sky = drawBackground(this, port ? "port" : "shop", this.view.run);
     const offsetY = sky.y;
     const lights = port ? this.add.graphics() : undefined;

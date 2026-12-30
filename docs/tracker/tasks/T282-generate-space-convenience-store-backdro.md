@@ -8,6 +8,30 @@ depends_on: []
 version: beta
 ---
 
+## Review brief
+
+A shop on the map is now the **Star Stop**: a lit glass front with stocked shelves, a roof sign, a pylon saying open 26/7, fuel pumps and a parking deck with ships from the ship generator. Each shop's seed changes the metal, the store's width, the door and who is parked. It replaces the outpost from T267.
+
+To make it visible with the shop open, **the deck summary in the lower left is now a window onto the store.** It keeps a strip with free deck cells and free cargo. The count of installed modules by type is gone from that corner at shops. Hovering or picking something covers the window as before. The space port is unchanged.
+
+![Seed 58 on both tabs, then two other seeds](../../design/pictures/t282-open.png)
+
+![Leaving: three moments, then another seed](../../design/pictures/t282-leave.png)
+
+Your ship flies off at the same size as the parked ones, so it looks smaller than it did at the old outpost.
+
+The shops were reached in a copy of the game that starts at one, not by travelling there. Other window sizes are not checked.
+
+### Questions
+
+**Is the window worth losing the summary's module counts?** Suggested: yes.
+
+**Do you like the name Star Stop?** Suggested: keep it, or give me another.
+
+**Is this the right look?** The art rules ask for one sample before a set. These are all one design varied by seed, so tell me what to change and it changes everywhere.
+
+Accepting this task keeps the store, its name and the window.
+
 ## Goal
 
 A shop on the map looks like a roadside store in space.

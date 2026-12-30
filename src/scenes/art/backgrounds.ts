@@ -3,8 +3,6 @@
  * planet, in colour, size and position (D24), and the same place always looks the same.
  */
 import { disc, outline, paint, type Pixels } from "./pixels";
-import { sculptor } from "./sculpt";
-import { stationAlloy } from "./station";
 import { noise, planet, planetShades, rock, space } from "./scenery";
 
 export type Place = "port" | "shop" | "event";
@@ -38,34 +36,12 @@ export function planetFor(seed: number) {
   return { colour, radius, x, y };
 }
 
-/** A trading outpost built from the station's plates (T267): a quay along the bottom, habitat
- * decks stacked at each edge and freight waiting between them. The panels cover the middle. */
-function outpost(c: Pixels, seed: number): void {
-  for (let i = 0; i < 9; i++) rock(c, i * 160 + 40, 735 + (i % 3) * 12, 56, seed + i, ["262b44", "3a4466", "5a6988"]);
-  const alloy = stationAlloy(seed);
-  const { girder, block, drum, plate, bake } = sculptor(c.width, c.height);
-  girder(0, 716, c.width - 1, 716, 4, 6, alloy);
-  for (let x = 62; x < c.width - 100; x += 164) block(x, 704, 92, 18, 8, alloy);
-  for (const x of [-16, c.width - 30]) {
-    const middle = x + 23;
-    for (let y = 548; y < 700; y += 40) {
-      block(x, y, 46, 30, 12, alloy);
-      girder(middle, y + 28, middle, y + 42, 4, 9, alloy);
-    }
-    drum(middle, 532, 17, 15, alloy);
-    girder(middle, 470, middle, 510, 1, 8, alloy);
-    plate(middle - 3, 466, 7, 3, 9, "trim", alloy);
-    plate(middle - 1, 461, 3, 3, 10, "glowHi", alloy);
-  }
-  for (const [x, w] of [[292, 36], [334, 30], [872, 44]] as const) block(x, 692, w, 22, 14, alloy);
-  bake(c);
-}
-
 export function background(place: Place, seed: number): Pixels {
   const c = space(backgroundSize.width, backgroundSize.height, seed, skies[place]);
   const { colour, radius, x, y } = planetFor(seed);
   planet(c, x, y, radius, planetShades[colour]);
-  if (place === "shop") outpost(c, seed);
+  // The shop itself is drawn over this sky, at its own pixel size (T282).
+  if (place === "shop") for (let i = 0; i < 9; i++) rock(c, i * 160 + 40, 735 + (i % 3) * 12, 56, seed + i, ["262b44", "3a4466", "5a6988"]);
   if (place === "event") {
     // Drifting rocks.
     const random = noise(seed + 7);

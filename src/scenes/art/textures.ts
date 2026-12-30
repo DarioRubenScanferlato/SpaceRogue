@@ -7,6 +7,7 @@ import type { Enemy } from "../../game/battle";
 import type { RunState } from "../../game/run";
 import type { Module, Rotation, Ship } from "../../game/ship";
 import { background, seedOf, type Place } from "./backgrounds";
+import { shopfront } from "./shopfront";
 import { installedSprite } from "./installedModule";
 import { moduleSprite } from "./modules";
 import { instruments, eventPicture, goodSprite, itemSprite } from "./pictures";
@@ -58,6 +59,10 @@ export function drawBackground(scene: Scene, place: Place, run: Pick<RunState, "
   const key = texture(scene, `sky:${place}:${seed}`, () => background(place, seed));
   // A little dimmed, so that text stays easy to read over it.
   const sky = scene.add.image(0, 0, key).setOrigin(0).setAlpha(opacity).setDepth(-10);
+  if (place === "shop") {
+    const store = texture(scene, `store:${seed}`, () => shopfront(seed));
+    return scene.add.image(0, 0, store).setOrigin(0).setScale(2).setAlpha(Math.min(1, opacity + 0.15)).setDepth(-9);
+  }
   if (place !== "port") return sky;
   const yard = texture(scene, `yard:${seed}`, () => shipyard(seed));
   // Frame the terminal roof above the apron and both service rails below it.
