@@ -10,11 +10,20 @@ version: beta
 
 ## Review brief
 
-**Since your note:** parts and hulls are now edged in a darker shade of their own colour. A near-black edge remains only on grey material, mostly the Dominion's dark plating. The shapes are unchanged.
+**Which existing enemies should carry the four factions into battle?** I recommend seven ordinary enemies across all three acts. Keep the existing encounter schedule. The seed chooses the enemy as today, and its faction supplies its look and bonus.
 
-The fleets are redrawn, as you asked. The old side-view art is deleted. Each ship is now a hull from the game's own generator, seen from above, with its faction built onto it: raised parts with shadows, in the generator's alloys and at its pixel size. Text, bonuses and backstories are unchanged.
+- **Armrest Liberation Front** takes the Scrap skiff and Ore crawler.
+- **Unflinching Dominion** takes the Lancer interceptor and Bastion picket.
+- **Omnigrasp Holdings** takes the Static wisp and Corsair cutter.
+- **The Long Table** takes the Cinder moth.
 
-Beside today's art, at the same scale: a starting ship, a Corsair cutter and the Omnigrasp line ship.
+This uses all five current families, splitting Arc between the Dominion and Omnigrasp. Leave drone specialists, escorts, elites, station fights and event ambushes alone for the first pass. All four can appear without tying a faction to a particular exit.
+
+**Why seven?** On 1,000 seeded Act 1 maps, 826 had a connected route through all four with these seven types. Using just the first ship listed for each faction gave 480. Adding the Scrapper tender and Pyre carrier raised it to 950, but would also change a drone fight and an elite. These are possible paths, before fuel and survival. No single run is guaranteed all four.
+
+**Accepting this card** settles the placement plan for T273. The four [catalogue entries](../../content/factions.md) need their own verdicts before implementation. The fleet pictures below are the existing studies. The game is unchanged. The bonuses still need simulation. One isolated Cinder moth hit on bare hull could go from 4 total damage to 7 because the gun already deals the minimum direct damage.
+
+At the same scale, a starting ship, the current Corsair cutter and the proposed Omnigrasp line ship.
 
 ![A starting ship, today's Corsair cutter and the Omnigrasp line ship](../../design/pictures/t272-compare.png)
 
@@ -53,24 +62,14 @@ They bought their home world and now rent it back to themselves. War is filed un
 The galaxy's most refined civilisation has 11,000 words for seasoning and one for you: the second course. They would never blow you up. It ruins the texture.
 
 - **Low and slow.** Each of their shots that gets past your shields adds 1 Overheat. Those shots deal 1 less damage, to a minimum of 1.
-- **You can:** Keep a shield point up and no Overheat lands. Cold Snap, Emergency vent and Heat reclamator deal with the stacks that do.
+- **You can:** Keep at least one shield point after the hit to prevent Overheat. Cold Snap, Emergency vent and Heat reclamator deal with the stacks that do.
 - **Ships:** Copper saucers under a silver cloche, a saucepan handle for a tail, forks for guns and a great deal of steam. Amuse-Bouche (light), Second Helping (line), The Main Course (heavy).
 
 ![The Long Table: light, line and heavy](../../design/pictures/t272-fleet-table.png)
 
-### Against today's five families
+### A route to check in T273
 
-Suggested: reskin. The factions replace the names and paint of Scrappers, Arc, Pyre, Corsairs and Lancers, and today's ten enemies keep their guns. Armrest takes the three scrappers. Dominion takes the Lancer interceptor and Bastion picket. Omnigrasp takes both corsairs and the Static wisp. The Long Table takes the Cinder moth and Pyre carrier. The Wooden frigate, bosses and support ships stay.
-
-The pictures are studies drawn by `tools/art/factionStudy.ts`, not game assets. The shared drawing helpers are in `src/scenes/art/relief.ts`.
-
-Unverified: no bonus has been simulated, and the ships haven't been seen inside a battle screen. The art rules ask for one sample before a whole set; I drew the full set since you asked for the fleet again, and the light ships are smaller edits you can reject on their own.
-
-**Questions.**
-
-1. Are the ships right now? Suggested: accept, and comment on any faction to change in [Content approvals](http://localhost:5180/#/approvals).
-2. Reskin the five families? Suggested: yes.
-3. Where should a faction show up? Suggested: each of the three lanes after jump eight belongs to one faction, shown on the map, so picking a route picks whose bonus you face.
+Take the first connection at every jump on seed 1. The Ore crawler at jump 1, Cinder moth at 2, Static wisp at 5 and Bastion picket at 11 would show all four factions. Look for the same identity in the sensor and in battle. For eligible jumps in each act, open **About this page and its rules** in the [faction catalogue](../../content/factions.md).
 
 ## Goal
 
@@ -97,7 +96,7 @@ Enemies belong to factions with their own humour, bonus and ship style.
 
 ## Owner note
 
-they are pretty awesome, but I notice that you tend to use dark borders on objects a lot more compared to my desired art style. Try using a darker color, rather than black edges. I'm not saying never use black edge (don't overcorrect), but it's probably better suited when you're shading a grey material.
+ok, make sure you reskin existing enemies (not necessarily all of them). We should see the factions appearing in game though
 
 ## Progress log
 - 2026-12-30, `main`. Built by the work-on-ready run, starting 16:46 UTC; the claim was recorded at handoff. Four faction proposals in docs/content/factions.md (backstory, bonus, counterplay, ship style, example fleet), fleet studies drawn by tools/art/factionStudy.ts, relation to the five families and two questions on the review card. Text and studies only; no game code. Follow-up T273 waits on this task. npm test 872 pass, typecheck clean. No bonus simulated.
@@ -105,3 +104,5 @@ they are pretty awesome, but I notice that you tend to use dark borders on objec
 - 2026-12-30, `development`. deleted the side-view studies; redrew four fleets (light, line, heavy) from the ship generator with faction parts built on top, using new src/scenes/art/relief.ts (tested). factions.md points at the new pictures; review card rewritten. npm test 875 pass, typecheck clean. Not checked: the ships inside a battle screen. No game code uses them.
 - 2026-12-30, `development`. Claimed for the owner note: edge faction parts in a darker shade of their own colour instead of black.
 - 2026-12-30, `development`. Owner note: added edge() to relief.ts, so parts are edged in a darker shade of their own colour and only grey material keeps near-black; the study edges its hulls the same way; redrew all five pictures; wrote the rule into art-style.md. npm test 902 pass, typecheck clean. Game art is unchanged.
+- 2026-12-30, `development`. Reopened after the owner chose reskins. Check the proposed hosts against seeded encounters and update the placement recommendation and T273 handoff. No new art or gameplay in this proposal.
+- 2026-12-30, `development`. Proposed seven ordinary enemy reskins using the current encounter bands. Two independent traversals of Act 1 seeds 1–1,000 found a single route through all four on 826 maps. Verified the four seed 1 encounters by entering each from a staged neighbouring node. Typecheck and all 906 tests passed. Chrome checked the five existing images in My queue, both tables and the four pending catalogue entries. No new art, combat implementation, balance simulation or full playthrough. Next, review the placements and individual factions before T273.
