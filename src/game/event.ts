@@ -381,7 +381,8 @@ function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take 
     if (destination.kind === "blocked") throw new Rejected(destination.reason);
     const packed = addModule(ship, result.offer);
     const fitted = destination.kind === "grid" ? placeModule(packed, { uid: ship.nextUid, ...destination.spot }) : packed;
-    return { ...state, stage: { name: "travel", ship: fitted } };
+    const hull = ship.hull + maxHull(fitted) - maxHull(ship);
+    return { ...state, stage: { name: "travel", ship: { ...fitted, hull } } };
   }
   if (!result.battle) return { ...state, stage: { name: "travel", ship } };
   const enemy = config.enemies.find((candidate) => candidate.id === result.battle);

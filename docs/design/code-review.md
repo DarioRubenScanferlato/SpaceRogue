@@ -10,6 +10,8 @@ Ranked by what each costs if left alone.
 
 ### F1. A hull module from an event raises maximum hull but not current hull
 
+**Fixed after review (T283).** The owner selected F1 only. Fitting an event reward now preserves existing damage, including bonuses calculated from other installed modules. Packing or declining the reward grants no hull. The original findings below describe the reviewed commit.
+
 - **Where:** `src/game/event.ts:375`, the take path of `leaveEvent`.
 - **What goes wrong:** the module is placed on the deck and current hull stays as it was. Buying the same module in a shop, or taking it from a trader, adds the hull too. With a Keel frame taken from an event, a ship with 20 of 20 hull left the event at 20 of 23. The shop path gave 23 of 23.
 - **Which modules:** Hull bracing (+5), Armoured hold (+4), Keel frame (up to +9), and any large module taken while a Keel frame is fitted. Stranded pilot, Wired weapon rack and Derelict tender can offer them.
