@@ -14,7 +14,7 @@ describe("scenery pieces", () => {
     stamp(c, layer => {
       for (let y = 10; y < 20; y++) for (let x = 10; x < 20; x++) layer.data[y * layer.width + x] = "ff0000";
     });
-    expect(get(c, 9, 15)).toBe("181425");
+    expect(get(c, 9, 15)).toBe(tone("ff0000", 0.55));
     expect(get(c, 22, 18)).toBe(tone(ground, 0.6));
     expect(get(c, 5, 15)).toBe(ground);
     const empty = canvas(40, 40);

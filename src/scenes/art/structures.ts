@@ -6,26 +6,50 @@
  */
 import { textWidth, write } from "./lettering";
 import { canvas, get, set, type Pixels } from "./pixels";
-import { ink, tone } from "./relief";
+import { edge, ink, tone } from "./relief";
 import type { Alloy, Ink } from "./sculpt";
 
-const outline = "181425";
+/** The dark board behind a sign's letters. */
+const board = "1b2530";
 
-/** Draws on a clean sheet, then lays it down with an outline and a shadow to the lower right. */
+/**
+ * Draws on a clean sheet, then lays it down with a shadow to the lower right and an outline in a darker shade of
+ * whatever it borders (owner, T272).
+ */
 export function stamp(onto: Pixels, draw: (layer: Pixels) => void, shadow = 3): void {
   const layer = canvas(onto.width, onto.height);
   draw(layer);
+  // Only the piece's own corner of the picture is worked over: a yard is dozens of small pieces.
+  let left = onto.width, top = onto.height, right = -1, bottom = -1;
+  for (let at = 0; at < layer.data.length; at++) {
+    if (!layer.data[at]) continue;
+    const x = at % onto.width, y = (at - x) / onto.width;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  if (right < 0) return;
+  const spread = shadow + 1;
+  const eachPixel = (work: (x: number, y: number) => void) => {
+    for (let y = Math.max(0, top - spread); y <= Math.min(onto.height - 1, bottom + spread); y++) {
+      for (let x = Math.max(0, left - spread); x <= Math.min(onto.width - 1, right + spread); x++) work(x, y);
+    }
+  };
   const solid = (x: number, y: number) => get(layer, x, y) !== null;
-  for (let y = 0; y < onto.height; y++) for (let x = 0; x < onto.width; x++) {
-    if (solid(x, y)) continue;
+  eachPixel((x, y) => {
+    if (solid(x, y)) return;
     const under = get(onto, x, y);
     if (under && shadow && (solid(x - shadow, y - Math.ceil(shadow / 2)) || solid(x - 1, y))) set(onto, x, y, tone(under, 0.6));
-  }
-  for (let y = 0; y < onto.height; y++) for (let x = 0; x < onto.width; x++) {
+  });
+  eachPixel((x, y) => {
     const colour = get(layer, x, y);
     if (colour) set(onto, x, y, colour);
-    else if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) set(onto, x, y, outline);
-  }
+    else {
+      const beside = get(layer, x - 1, y) ?? get(layer, x + 1, y) ?? get(layer, x, y - 1) ?? get(layer, x, y + 1);
+      if (beside) set(onto, x, y, edge(beside));
+    }
+  });
 }
 
 const rect = (c: Pixels, x: number, y: number, w: number, h: number, colour: string) => {
@@ -266,7 +290,7 @@ export function sign(onto: Pixels, x: number, base: number, { text, alloy, post 
   stamp(onto, c => {
     for (const at of [left + 3, left + w - 5]) rect(c, at, top + 12, 2, post + 1, ink(alloy, "mech"));
     rect(c, left, top, w, 13, ink(alloy, "trim"));
-    rect(c, left + 1, top + 1, w - 2, 11, outline);
+    rect(c, left + 1, top + 1, w - 2, 11, board);
     write(c, text, left + 4, top + 3, ink("solar", "glowHi"));
   }, 2);
 }

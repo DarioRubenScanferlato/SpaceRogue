@@ -3,34 +3,30 @@ id: T282
 title: Generate space convenience store backdrops for shops
 epic: E8
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-A shop on the map is now the **Star Stop**: a lit glass front with stocked shelves, a roof sign, a pylon saying open 26/7, fuel pumps and a parking deck with ships from the ship generator. Each shop's seed changes the metal, the store's width, the door and who is parked. It replaces the outpost from T267.
-
-To make it visible with the shop open, **the deck summary in the lower left is now a window onto the store.** It keeps a strip with free deck cells and free cargo. The count of installed modules by type is gone from that corner at shops. Hovering or picking something covers the window as before. The space port is unchanged.
+**Redrawn from your note.** The Star Stop is bigger and seen from the station's angle, so you look down on a deep roof with its cooling units and skylights. The yard now shows what the shop sells: fuel tanks and pumps, stacked trade containers, a parts deck with the game's own module art, ammunition crates and drones, each under a sign. Colours are softened.
 
 ![Seed 58 on both tabs, then two other seeds](../../design/pictures/t282-open.png)
 
 ![Leaving: three moments, then another seed](../../design/pictures/t282-leave.png)
 
-Your ship flies off at the same size as the parked ones, so it looks smaller than it did at the old outpost.
+**What you see while shopping** is the window in the lower left: the store, a parked ship, ammunition and the pumps. The tanks, containers, parts and drones are further along the deck, behind the stock panels, and show in full as you leave.
 
 The shops were reached in a copy of the game that starts at one, not by travelling there. Other window sizes are not checked.
 
 ### Questions
 
-**Is the window worth losing the summary's module counts?** Suggested: yes.
+**Is it big enough now, and is the angle right?** Suggested: accept, or say what to change.
 
-**Do you like the name Star Stop?** Suggested: keep it, or give me another.
+**Is it enough that most of the yard shows only as you leave?** Suggested: yes. Showing it while you shop would mean shrinking the stock panels.
 
-**Is this the right look?** The art rules ask for one sample before a set. These are all one design varied by seed, so tell me what to change and it changes everywhere.
-
-Accepting this task keeps the store, its name and the window.
+Accepting this task keeps the store, its yard, its name and the window. The module counts that the window replaced stay gone.
 
 ## Goal
 
@@ -60,3 +56,5 @@ The store looks too small, and the perspective should be angled so we see more o
 ## Progress log
 - 2026-12-30, `development`. Claimed. Recorded late: the work began at about 18:49 UTC, before this entry.
 - 2026-12-30, `development`. Added src/scenes/art/shopfront.ts (seeded Star Stop store, lot and parked ships) and shopfront.test.ts, replaced the T267 outpost, made the lower left of a map shop a window onto it, and departure now uses the shop's berth. npm test and typecheck pass. Muted Chrome: seeds 58, 7 and 1629, both tabs, a hovered offer and departure, from a scenario that starts at a shop. Not checked: travelling to a shop, other window sizes.
+- 2026-12-30, `development`. Claimed for the owner note: a bigger shop seen at a steeper angle with more roof, yard goods (pump, ammo, trade containers, ship parts) and softer colours.
+- 2026-12-30, `development`. Owner note: redrew the Star Stop with a deep roof at the station's angle, added a stocked yard (fuel, trade containers, module parts, ammo, drones) and softened colours; scenery outlines are now darker shades (T272) and the scenery helper works only over each piece (drawing a shop went from over a second to about 85 ms). npm test 902 pass, typecheck clean, muted headless Chrome on seeds 58, 7 and 1629 with both tabs and departures. Not checked: travelling to a shop, other window sizes.
