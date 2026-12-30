@@ -353,3 +353,127 @@ Starting bonuses shape the whole run. Bare and fast and Gunpowder deck are offer
 > - Effect: Add two weapon-only cells. A weapon covering either one uses no ammo.
 >
 > > **Owner comment:** cool but op, can't be a starting bonus
+
+## Review batch 11: station upgrades
+
+Proposed for the station reward, beside the six upgrades in the game (T284). Like those, each takes no deck space, lasts for the run and has no drawback (D60). The trade-off is what you pass up and how you build around it. Numbers are first drafts and have not been simulated. No art and no game code until you approve an entry.
+
+### Firing chain
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Pack guns side by side for the chain, or give them shield and booster neighbours.
+- Effect: When a weapon fires, each weapon touching it on the deck gains a quarter of its charge.
+- Works with: A fast gun next to a slow cannon. Several small guns in a row.
+- Hardware: A feed belt running between two gun mounts.
+
+> **Owner comment:** _none yet_
+
+### Overvolt rails
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Power fewer guns fully, or spread energy across guns, shields and jets.
+- Effect: A weapon getting all the power it can use deals 1 more damage a shot.
+- Works with: Multishot guns, a second reactor and timed power shifts.
+- Hardware: Glowing coil rings along the bow.
+
+> **Owner comment:** _none yet_
+
+### Point-defence turret
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Take protection over more firepower at the station.
+- Effect: Every 6 seconds it shoots down the next enemy shot aimed at you.
+- Works with: Slow heavy enemies. It saves shield points for rapid fire.
+- Hardware: A small domed turret on top of the hull.
+
+> **Owner comment:** _none yet_
+
+### Charged emitters
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Energy that would have filled shields is free for guns in the opening seconds.
+- Effect: Your shields start every fight full.
+- Works with: Any rechargeable shield, most of all slow ones and the Flywheel barrier.
+- Hardware: A row of emitter spines along both flanks.
+
+> **Owner comment:** _none yet_
+
+### Prow lance
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Take a fast start over a longer-lasting benefit.
+- Effect: As every fight starts, it fires once at the first enemy ship for 6 damage, shields first.
+- Works with: Short fights and fleets, where one early hit means one gun fewer.
+- Hardware: A long spike mounted on the bow.
+
+> **Owner comment:** _none yet_
+
+### Reclaimer
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Fight more for rewards without running the tanks and magazine dry.
+- Effect: After a fight you win, you get back half the fuel and ammo you spent in it.
+- Works with: Ammo weapons, hungry reactors and routes with many fights.
+- Hardware: Two open intake scoops beside the drive.
+
+> **Owner comment:** _none yet_
+
+### Vector drive
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Spend a little more fuel to reach the stop you want.
+- Effect: You can jump to any stop one jump ahead, connected or not, for 1 more fuel.
+- Works with: Planning rest stops and shops, and changing lanes after the fork.
+- Hardware: Side thrusters on short booms.
+
+> **Owner comment:** _none yet_
+
+### Dock crane
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Cargo space for spare modules competes with fuel and goods.
+- Effect: You can move, swap and unpack modules between any two jumps, not only at ports and rest stops.
+- Works with: A packed second weapon or shield, chosen after seeing what is ahead.
+- Hardware: A folded crane arm lying along the spine.
+
+> **Owner comment:** _none yet_
+
+### Salvage boom
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Take a wider choice after every fight, or a benefit inside fights.
+- Effect: Every bonus after a fight offers four choices instead of three.
+- Works with: Builds still looking for one module or ship mod.
+- Hardware: A grappling arm with an open claw.
+
+> **Owner comment:** _none yet_
+
+### Overhaul gantry
+
+- Status: Proposed
+- Batch: 11
+- Cost: Station reward
+- Trade-off: Give deck space to one big module, or to several small ones.
+- Effect: The largest module on your deck works as if it had one more upgrade.
+- Works with: Large reactors, heavy cannons and big cargo bays.
+- Hardware: A bracing gantry clamped over the middle of the hull.
+
+> **Owner comment:** _none yet_
