@@ -3,7 +3,7 @@ id: T286
 title: Write art style rules that agents follow
 epic: E8
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -69,7 +69,7 @@ An agent asked to draw something already knows the game's art style, without bei
 
 ## Owner note
 
-With high effort, create some shared helpers and then showcase it with some examples, proposing some art that could be useful for the game. You can propose improvements to existing event scenes, generate some objects/buildings that can be added to enrich sceneries (e.g. a tower that can be added to a space station, or for a new city scenery), or you can also give me some objects that you think would fit the game.
+the perspective is off in some elements. For example, the city buildings  should be angled so we see more of the roof. The view angle should match the one of the station. You should expand the station to show all the stuff the mart would sell - a fuel pump, ammo boxes, containers for trade goods, ship parts, and so on. The colors are a tad too contrasty and saturated.
 
 ## Progress log
 

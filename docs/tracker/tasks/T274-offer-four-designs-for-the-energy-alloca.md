@@ -3,7 +3,7 @@ id: T274
 title: Offer four designs for the energy allocation bars
 epic: E9
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -91,6 +91,10 @@ You can choose one good-looking way to set energy that works the same in a fight
 
 - The review card shows the four designs in both screens with pictures, their trade-offs and a recommendation, readable without opening another page.
 - Run `npm test` and `npm run typecheck`.
+
+## Owner note
+
+A, but the bars need to be blue, both in the energy allocation and energy stored
 
 ## Progress log
 - 2026-12-30, `development`. Draw four energy control designs as study pictures under tools/art; shipped screens unchanged.

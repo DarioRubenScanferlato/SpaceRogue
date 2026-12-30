@@ -3,7 +3,7 @@ id: T281
 title: Add a theremin lead and pad transition notes to the music
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

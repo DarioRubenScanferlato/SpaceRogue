@@ -3,7 +3,7 @@ id: T277
 title: Propose a cockpit style control panel
 epic: E9
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -100,6 +100,10 @@ You can choose how the controls start to feel like the cockpit of your ship.
 
 - The review card shows the proposals with pictures, pieces, trade-offs and a recommendation, readable without opening another page.
 - Run `npm test` and `npm run typecheck`.
+
+## Owner note
+
+None of these are good, or match the visual style of the game
 
 ## Progress log
 - 2026-12-30, `development`. Draw four cockpit panel proposals as study pictures under tools/art; shipped screens unchanged.

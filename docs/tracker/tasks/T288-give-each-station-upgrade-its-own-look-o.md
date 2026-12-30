@@ -3,7 +3,7 @@ id: T288
 title: Give each station upgrade its own look on the hull
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: [T262]
 version: beta
 ---

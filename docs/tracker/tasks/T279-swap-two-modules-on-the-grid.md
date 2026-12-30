@@ -3,7 +3,7 @@ id: T279
 title: Swap two modules on the grid
 epic: E2
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

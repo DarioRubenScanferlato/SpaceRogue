@@ -3,7 +3,7 @@ id: T282
 title: Generate space convenience store backdrops for shops
 epic: E8
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -52,6 +52,10 @@ A shop on the map looks like a roadside store in space.
 - Tests show that a seed gives the same backdrop and that different seeds differ.
 - In the browser, show several seeds, both shop tabs and a departure. Include screenshots.
 - Run `npm test` and `npm run typecheck`.
+
+## Owner note
+
+The store looks too small, and the perspective should be angled so we see more of the roof. You should expand the station to show all the stuff the mart would sell - a fuel pump, ammo boxes, containers for trade goods, ship parts, and so on. The colors are a tad saturated
 
 ## Progress log
 - 2026-12-30, `development`. Claimed. Recorded late: the work began at about 18:49 UTC, before this entry.

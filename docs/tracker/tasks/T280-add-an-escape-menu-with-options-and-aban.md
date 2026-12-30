@@ -3,7 +3,7 @@ id: T280
 title: Add an Escape menu with Options and Abandon run
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---
