@@ -3,16 +3,18 @@ id: T274
 title: Offer four designs for the energy allocation bars
 epic: E9
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-Pick one of four designs for setting energy. Each picture shows the fight on the left and the ship panel's Power tab on the right, at play size, with two reactors. All show the same moment: reactor 1 is asked for 1 energy a second more than it makes and has nothing stored, one module is off with its timed-defence countdown, one is at full, one is stunned, and the panel's second reactor has no fuel. These are drawn mock-ups. The game has not changed.
+**You chose A with blue bars, and here it is.** The allocation cells and the stored-energy bar are now blue, a deeper blue than the shields' cyan so the two don't read as one. The charge bars keep their module colours, since they show a module's charge and not energy set aside or stored. **Accept this and T275 builds it.** Send it back to change the blue.
 
-**Recommendation: A, power cells.** It is the smallest change that makes both screens the same, shows every step the rules allow (no module takes more than six cells), and reaches any setting, including off, in one click.
+The four designs, as before apart from A's colour. Each picture shows the fight on the left and the ship panel's Power tab on the right, at play size, with two reactors. All show the same moment: reactor 1 is asked for 1 energy a second more than it makes and has nothing stored, one module is off with its timed-defence countdown, one is at full, one is stunned, and the panel's second reactor has no fuel. These are drawn mock-ups. The game has not changed.
+
+A is the smallest change that makes both screens the same, shows every step the rules allow (no module takes more than six cells), and reaches any setting, including off, in one click.
 
 ### A. Power cells
 
@@ -20,7 +22,7 @@ One cell for each 0.5 of energy, with an off switch. Cells the reactor can't fee
 
 - **Set it:** click a cell, or the switch for off. The mouse wheel moves one step. Same in both screens.
 - **Cost:** small. One drawing shared by both screens, replacing the slider and the − + buttons.
-- **Gives up:** the cells and the half-unit marks on the charge bar are both rows of blocks. The slant and the amber keep them apart, but check that in the pictures.
+- **Gives up:** the cells and the half-unit marks on the charge bar are both rows of blocks. The slant and the blue keep them apart, but check that in the pictures.
 
 ![A, power cells: fight and ship panel](../../design/pictures/t274-a-cells.png)
 
@@ -69,9 +71,9 @@ Nobody has clicked these: they are pictures. I did not draw a ship with more tha
 
 ### Question
 
-**Which design should T275 build?** Suggested: A, with the charge bars left as they are.
+**Is this the blue you meant?** Suggested: yes, accept.
 
-Accepting this task means choosing a design. T275 builds it.
+Accepting this task means T275 builds design A with blue energy, and the charge bars left as they are.
 
 ## Goal
 
@@ -99,3 +101,5 @@ A, but the bars need to be blue, both in the energy allocation and energy stored
 ## Progress log
 - 2026-12-30, `development`. Draw four energy control designs as study pictures under tools/art; shipped screens unchanged.
 - 2026-12-30, `development`. Added tools/art/energyStudy.mjs and four 1280x720 mock-ups (docs/design/pictures/t274-*.png); shipped screens unchanged. Recommended A. Did not draw crowded ships, Release/Overclock buttons or the two-ship layout.
+- 2026-12-30, `development`. Claimed for the owner note: redraw design A with blue allocation and stored energy.
+- 2026-12-30, `development`. Owner note: design A redrawn with blue allocation cells and a blue stored-energy bar; the other three pictures are unchanged; card asks to accept so T275 can build. npm test and typecheck pass. Pictures only, no shipped screen changed.

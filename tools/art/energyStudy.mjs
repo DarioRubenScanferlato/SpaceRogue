@@ -17,6 +17,8 @@ const c = {
   text: "#f1ead9", muted: "#acd0dc", blue: "#6ec7ff", amber: "#ffb03a", red: "#ff6a4e",
   good: "#7bedce", bad: "#ffae85", heat: "#ff7a2f", charge: "#27edff",
   weapon: "#ff414d", shield: "#27edff", thrusters: "#4fe3b4",
+  // The owner's colour for energy, allocated and stored (T274). Deeper than the shields' cyan.
+  energy: "#3f8cff", energyLit: "#b4d4ff", energyText: "#8fc0ff",
 };
 
 /** The one moment every design shows. A setting step is 0.5 energy a second. */
@@ -71,8 +73,8 @@ function cells(x, y, m, [w, h]) {
     const lit = i < steps(m.set);
     const blocked = m.limit !== undefined && i >= steps(m.limit);
     const shape = `M${left + 4} ${y} h${w} l-4 ${h} h-${w} z`;
-    const fill = blocked ? hatch : lit ? (unable(m) ? "#5d5a50" : c.amber) : c.track;
-    s += `<path d="${shape}" fill="${fill}" stroke="${blocked ? c.bad : lit && !unable(m) ? "#ffd79a" : "#2b6272"}" stroke-width="1"/>`;
+    const fill = blocked ? hatch : lit ? (unable(m) ? "#56606e" : c.energy) : c.track;
+    s += `<path d="${shape}" fill="${fill}" stroke="${blocked ? c.bad : lit && !unable(m) ? c.energyLit : "#2b6272"}" stroke-width="1"/>`;
   }
   return s;
 }
@@ -81,10 +83,10 @@ const statusOf = (m) => (m.stun ? `Stunned ${m.stun}s` : m.nofuel ? "No fuel" : 
 
 function designA() {
   const fightControl = (m, y) =>
-    text(584, y, `${m.set}/s`, 16, unable(m) ? c.muted : "#ffd79a", end) + cells(436, y + 20, m, [15, 20]) +
+    text(584, y, `${m.set}/s`, 16, unable(m) ? c.muted : c.energyText, end) + cells(436, y + 20, m, [15, 20]) +
     (m.timing ? underline(462, y + 44, 108, m) : "");
   const panelControl = (m, y) => cells(984, y + 6, m, [18, 28]);
-  return { fight: rows(fightControl), panel: panel(panelControl) };
+  return { fight: rows(fightControl, 436, c.energy), panel: panel(panelControl) };
 }
 
 // ---------------------------------------------------------------- C: switch keys
@@ -112,13 +114,13 @@ function designC() {
 
 // ---------------------------------------------------------------- the two screens, as rows
 /** The fight's own layout: reactors above, then a row a module. The control sits where the slider is today. */
-function rows(control, clip = 436) {
+function rows(control, clip = 436, stored = c.amber) {
   let s = "";
   [R1, R2].forEach((r, i) => {
     const y = 176 + i * 52;
     s += text(24, y, `${i + 1}. ${r.name}`, 15) + text(176, y, `${signed(net(r))}/s`, 15, net(r) < 0 ? c.bad : c.good) +
       text(584, y, `${r.stored} of ${r.cap} stored`, 14, c.muted, end) + rect(24, y + 22, 560, 10, c.track) +
-      rect(24, y + 22, (560 * r.stored) / r.cap, 10, c.amber) +
+      rect(24, y + 22, (560 * r.stored) / r.cap, 10, stored) +
       (r.stored === 0 && net(r) < 0 ? rect(24, y + 22, 560, 10, hatch) + text(232, y, "asked more than it makes: empty", 13, c.bad) : "");
   });
   [...R1.modules.map((m) => [m, 1]), ...R2.modules.map((m) => [m, 2])].forEach(([m, reactor], i) => {
