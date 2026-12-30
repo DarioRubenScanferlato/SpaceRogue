@@ -10,23 +10,31 @@ version: beta
 
 ## Review brief
 
-**Redrawn from your note.** The Star Stop is bigger and seen from the station's angle, so you look down on a deep roof with its cooling units and skylights. The yard now shows what the shop sells: fuel tanks and pumps, stacked trade containers, a parts deck with the game's own module art, ammunition crates and drones, each under a sign. Colours are softened.
+**Does the yard feel like part of the store now?** I recommend keeping this layout. A raised loading dock links the store to the workshop doors. Angled ramps meet the parking bays. The crane carries a trade container, the drone rack has an attendant, and twin fuel lines lead to the pumps. The stock itself identifies each area, so I removed the row of category signs.
 
-![Seed 58 on both tabs, then two other seeds](../../design/pictures/t282-open.png)
+**Accepting keeps the new yard.** The shop window still favours the store and the first parked ship. The full freight deck shows on departure. The space port stays unchanged.
 
-![Leaving: three moments, then another seed](../../design/pictures/t282-leave.png)
+### Leaving the shop
 
-**What you see while shopping** is the window in the lower left: the store, a parked ship, ammunition and the pumps. The tanks, containers, parts and drones are further along the deck, behind the stock panels, and show in full as you leave.
+**Seed 58** shows the junction between the tanks, pump lines and loading ramps.
 
-The shops were reached in a copy of the game that starts at one, not by travelling there. Other window sizes are not checked.
+![Seed 58 leaving the store](../../design/pictures/t282-leave.png)
 
-### Questions
+**Seed 7** shows the ship in flight with a busier lot.
 
-**Is it big enough now, and is the angle right?** Suggested: accept, or say what to change.
+![Seed 7 flying over the yard](../../design/pictures/t282-7fly.png)
 
-**Is it enough that most of the yard shows only as you leave?** Suggested: yes. Showing it while you shop would mean shrinking the stock panels.
+**Seed 46** shows another layout.
 
-Accepting this task keeps the store, its yard, its name and the window. The module counts that the window replaced stay gone.
+![Seed 46 departure](../../design/pictures/t282-46leaving.png)
+
+### With the shop open
+
+![Seed 58 Outfit](../../design/pictures/t282-open.png)
+
+![Seed 58 Goods](../../design/pictures/t282-58goods.png)
+
+In Chrome I picked the first ship and bonus, took the first two events and visited the shop on jump three. For seed 58 take Drift trader and Auction pod, choosing Leave at both. Switch tabs and leave to see the yard for 3.5 seconds. Checked 1280 × 720 only.
 
 ## Goal
 
@@ -51,7 +59,7 @@ A shop on the map looks like a roadside store in space.
 
 ## Owner note
 
-The store looks too small, and the perspective should be angled so we see more of the roof. You should expand the station to show all the stuff the mart would sell - a fuel pump, ammo boxes, containers for trade goods, ship parts, and so on. The colors are a tad saturated
+This is going in the right direction, but the various merchandise areas are just floating there, they're not integrated oranically into their surroundings. Also, everything being placed at right angles seems unnatural. Commit what you have right now, and see if you can improve it further
 
 ## Progress log
 - 2026-12-30, `development`. Claimed. Recorded late: the work began at about 18:49 UTC, before this entry.
@@ -59,3 +67,5 @@ The store looks too small, and the perspective should be angled so we see more o
 - 2026-12-30, `development`. Claimed for the owner note: a bigger shop seen at a steeper angle with more roof, yard goods (pump, ammo, trade containers, ship parts) and softer colours.
 - 2026-12-30, `development`. Owner note: redrew the Star Stop with a deep roof at the station's angle, added a stocked yard (fuel, trade containers, module parts, ammo, drones) and softened colours; scenery outlines are now darker shades (T272) and the scenery helper works only over each piece (drawing a shop went from over a second to about 85 ms). npm test 902 pass, typecheck clean, muted headless Chrome on seeds 58, 7 and 1629 with both tabs and departures. Not checked: travelling to a shop, other window sizes.
 - 2026-12-30, `development`. The T286 helper changes altered the yard a little (clear decks, pumps with hoses); `t282-open.png` and `t282-leave.png` recaptured, seeds 58, 7 and 1629.
+- 2026-12-30, `development`. Integrate merchandise into the deck and vary the approach angles. Previous yard is committed at f2f9281.
+- 2026-12-30, `development`. Rebuilt the yard around a freight crane, shared dock, workshop, ramps and fuel lines. Muted Chrome took normal routes to shops on seeds 58, 7 and 46, used both tabs and watched departure back to travel. 1280 × 720 only. Typecheck and all 906 tests passed, including repeated seeds. Review the dock on departure.

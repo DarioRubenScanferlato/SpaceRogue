@@ -79,10 +79,14 @@ export function shopfront(seed: number): Pixels {
   }
   // Painted bays, open towards the front.
   for (const [bx, by] of [[10, 274], [228, 272], [334, 262], [428, 262], [526, 262]] as const) {
-    plate(bx, by, 2, 54, 5, "trim", alloy);
-    plate(bx + 80, by, 2, 54, 5, "trim", alloy);
-    plate(bx, by, 14, 2, 5, "trim", alloy);
-    plate(bx + 68, by, 14, 2, 5, "trim", alloy);
+    const lean = bx < shopBerth.x ? 1 : -1;
+    const offset = Math.round(27 * 0.26) * lean;
+    for (let j = 0; j < 54; j++) {
+      const dx = Math.round(j * 0.26) * lean - offset;
+      for (const edge of [bx, bx + 80]) plate(edge + dx, by + j, 2, 1, 5, "trim", alloy);
+    }
+    plate(bx - offset, by, 14, 2, 5, "trim", alloy);
+    plate(bx + 68 - offset, by, 14, 2, 5, "trim", alloy);
   }
   for (let i = 8; i < 628; i += 14) {
     plate(i, 338, 7, 4, 5, "trim", alloy);
@@ -90,14 +94,102 @@ export function shopfront(seed: number): Pixels {
   }
   bake(c);
 
-  // The trade yard behind the bays, from the back: fuel tanks, goods, ship parts, ammunition and drones.
-  cylinder(c, 232, 236, { r: layout.tank, h: 34, alloy, stripe: true, ladder: true });
-  cylinder(c, 262, 248, { r: layout.tank - 3, h: 24, alloy, stripe: true });
-  sign(c, 247, 196, { text: "FUEL", alloy: "solar", post: 4 });
-  containers(c, 386, 244, ["copper", "glacial", "verdant"], 30);
-  containers(c, 420, 250, ["harbor", "copper"], 30);
-  containers(c, 452, 244, ["polar"], 30);
-  sign(c, 430, 208, { text: "TRADE", alloy: "solar", post: 4 });
+  // Follow the rear of the dock with a service building. The loading apron
+  // projects beyond its doors, with ramps down to the different berths.
+  block(c, 207, 217, { w: 138, d: 32, h: 21, alloy, windows: true });
+  block(c, 374, 211, { w: 254, d: 32, h: 29, alloy, stripe: true });
+  // Roof vents and sawtooth skylights above the workshop doors.
+  for (const [left, base] of [[266, 187], [508, 174], [583, 174]] as const) {
+    block(c, left, base, { w: 25, d: 13, h: 6, alloy, bare: true });
+    for (let i = 3; i < 22; i += 3) fill(c, left + i, base - 16, 2, 8, hex("mech"));
+    for (let i = 0; i < 3; i++) {
+      const at = left - 36 + i * 11;
+      fill(c, at, base - 12, 10, 11, hex("deep"));
+      fill(c, at + 1, base - 12, 8, 8, hex("glass"));
+      fill(c, at + 1, base - 12, 8, 2, hex("glassHi"));
+    }
+  }
+  for (const [left, width] of [[386, 70], [489, 74], [580, 37]] as const) {
+    fill(c, left, 184, width, 27, hex("deep"));
+    for (let dy = 0; dy < 13; dy += 3) {
+      fill(c, left + 2, 184 + dy, width - 4, 2, hex("shadow"));
+    }
+    fill(c, left + 3, 197, width - 6, 1, lamp("glow"));
+    for (const edge of [left, left + width - 3]) fill(c, edge, 187, 3, 24, hex("trim"));
+  }
+
+  // The leading edge steps around the freight stacks. Shade the vertical
+  // face separately so that the platform has height even on a dark deck.
+  for (let i = 208; i < 632; i++) {
+    const lip = 252 - Math.max(0, 16 - Math.floor(Math.abs(i - 416) / 4))
+      - Math.max(0, i - 612) - Math.max(0, 228 - i);
+    fill(c, i, 210, 1, lip - 210, hex(i % 23 ? "shadow" : "mech"));
+    fill(c, i, lip, 1, 10, hex("deep"));
+    fill(c, i, lip, 1, 1, hex("light"));
+    fill(c, i, lip + 1, 1, 3, hex(i % 13 < 2 ? "mech" : "mid"));
+    if (i % 19 < 4) fill(c, i, lip + 4, 1, 2, lamp("glow"));
+  }
+  for (const [start, base, lean] of [[278, 246, 1], [391, 230, -1], [466, 239, -1], [594, 241, 1]] as const) {
+    for (let j = 0; j < 24; j++) {
+      const at = start + Math.round(j * lean * 0.65);
+      fill(c, at, base + j, 26, 1, hex(j % 4 ? "mech" : "mid"));
+      for (const edge of [at, at + 23]) {
+        fill(c, edge, base + j, 3, 1, hex("deep"));
+        fill(c, edge, base + j, 2, 1, j % 8 < 4 ? lamp("trim") : hex("mid"));
+      }
+    }
+  }
+
+  // A transfer track runs from the pump aisle to the freight ramp.
+  for (let j = 0; j < 42; j++) {
+    const at = 306 + Math.round(j * 1.65);
+    fill(c, at, 296 - j, 16, 1, hex("deep"));
+    fill(c, at + 2, 296 - j, 12, 1, hex("shadow"));
+    if (j % 9 < 4) fill(c, at + 7, 296 - j, 3, 1, hex("trim"));
+  }
+
+  // Fuel lines turn out from the tanks and run to the pumps beside the shop.
+  for (const offset of [0, 6]) {
+    for (let dy = 0; dy < 61; dy++) {
+      const at = 217 + offset - Math.round(Math.max(0, dy - 31) * 0.96);
+      fill(c, at, 234 + dy, 6, 1, hex("deep"));
+      fill(c, at + 1, 234 + dy, 3, 1, dy % 13 < 2 ? lamp("trim") : hex("mid"));
+      set(c, at + 1, 234 + dy, hex("light"));
+    }
+  }
+  cylinder(c, 233, 232, { r: layout.tank, h: 34, alloy, stripe: true, ladder: true });
+  cylinder(c, 257, 246, { r: layout.tank - 3, h: 24, alloy, stripe: true });
+  block(c, 292, 241, { w: 46, h: 6, d: 28, alloy, bare: true });
+  for (const [dx, dy] of [[309, 215], [327, 215], [301, 229], [319, 229]] as const) drone(c, dx, dy, "polar");
+  figure(c, 288, 245, "polar");
+
+  // A loading crane cantilevers over the freight. Its two cables end at
+  // opposite corners of the container being unloaded.
+  const hook = 403 + Math.floor(random() * 12);
+  block(c, 453, 233, { w: 24, h: 13, d: 18, alloy, stripe: true });
+  for (let j = 0; j < 52; j++) {
+    const at = 461 - Math.floor(j / 4);
+    fill(c, at, 207 - j, 10, 1, hex("deep"));
+    fill(c, at + 1, 207 - j, 6, 1, lamp(j % 12 < 2 ? "shadow" : "trim"));
+    set(c, at + 1, 207 - j, lamp("light"));
+  }
+  for (let i = hook - 14; i < 473; i++) {
+    const y = 154 + Math.floor((i - 460) / 3);
+    fill(c, i, y, 1, 9, hex("deep"));
+    fill(c, i, y, 1, 2, lamp("light"));
+    fill(c, i, y + 6, 1, 2, lamp("trim"));
+    set(c, i, y + 2 + Math.abs(i % 8 - 4), lamp("trim"));
+  }
+  fill(c, hook - 14, 154 + Math.floor((hook - 474) / 3), 3, 2, lamp("glowHi"));
+  for (const i of [hook - 10, hook + 10]) {
+    const y = 162 + Math.floor((i - 460) / 3);
+    fill(c, i, y, 1, 190 - y, hex("metal"));
+  }
+  containers(c, hook - 14, 204, ["copper"], 28);
+  containers(c, 423, 230, ["harbor", "copper"], 26);
+  containers(c, 386, 225, ["glacial"], 26);
+  containers(c, 408, 237, ["verdant"], 24);
+  figure(c, 449, 238, "solar");
   block(c, 480, 252, { w: 92, h: 6, d: 46, alloy, bare: true });
   const shelf: [Pixels, number, number][] = [
     [installedSprite(startingWeapons[0], 0, seed), 484, 224], [installedSprite(portShields[0]!, 0, seed), 516, 220],
@@ -105,12 +197,8 @@ export function shopfront(seed: number): Pixels {
     [installedSprite(startingWeapons[1]!, 0, seed), 534, 248],
   ];
   for (const [sprite, at, base] of shelf) partPallet(c, at, base, sprite, alloy);
-  sign(c, 526, 202, { text: "PARTS", alloy: "solar", post: 4 });
-  for (const [at, base] of [[582, 226], [600, 226], [582, 244], [600, 244], [618, 236]] as const) ammoBox(c, at, base, "verdant");
-  sign(c, 604, 208, { text: "AMMO", alloy: "solar", post: 4 });
-  block(c, 290, 244, { w: 40, h: 6, d: 26, alloy, bare: true });
-  for (const [dx, dy] of [[300, 224], [318, 224], [300, 236], [318, 236]] as const) drone(c, dx, dy, "polar");
-  sign(c, 310, 200, { text: "DRONES", alloy: "solar", post: 4 });
+  for (const [at, base] of [[580, 218], [598, 218], [576, 236], [594, 236], [613, 227]] as const) ammoBox(c, at, base, "verdant");
+  figure(c, 574, 246, "polar");
 
   // The store: a deep roof over a short wall.
   block(c, x, front, { w: width, h: wall, d: roof, alloy });
@@ -196,13 +284,15 @@ export function shopfront(seed: number): Pixels {
   block(c, x + width - 66, front + 40, { w: 56, h: 4, d: 14, alloy, bare: true });
   for (const at of [x + width - 60, x + width - 36]) fuelPump(c, at, front + 34, "harbor");
   sign(c, x + width - 2, front + 38, { text: "FUEL", alloy: "solar", post: 6 });
+  block(c, x + 86, front + 44, { w: 46, h: 4, d: 36, alloy, bare: true });
   ammoBox(c, x + 92, front + 22, "verdant");
-  ammoBox(c, x + 110, front + 22, "verdant");
+  ammoBox(c, x + 110, front + 19, "verdant");
   ammoBox(c, x + 100, front + 38, "verdant");
   containers(c, x + 70, front + 44, ["copper"], 18);
   figure(c, x + 134, front + 34, "polar");
 
   // The pylon: a mast, the name again and the hours.
+  block(c, 352, 253, { w: 21, h: 5, d: 12, alloy, bare: true });
   fill(c, 358, 156, 9, 92, hex("deep"));
   fill(c, 359, 156, 3, 91, hex("metal"));
   fill(c, 362, 156, 4, 91, hex("shadow"));
