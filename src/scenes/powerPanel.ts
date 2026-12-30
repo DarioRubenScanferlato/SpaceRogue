@@ -9,9 +9,25 @@ const amount = (n: number) => Number(n.toFixed(2));
 const sign = (n: number) => amount(n) > 0 ? "+" : "";
 const tint = (n: number) => amount(n) < 0 ? "#ffae85" : "#7bedce";
 
+/** T292. Keep the scene visible through the surface and all controls fully opaque. */
+export function powerGlass(scene: Scene, x: number, y: number, w: number, h: number, surface: "panel" | "stat" | "reactor") {
+  const panel = surface === "panel";
+  const [color, alpha, light] = panel ? [0x041623, 0.815, 0.07] as const
+    : surface === "stat" ? [0x021420, 0.85, 0.042] as const : [0x144159, 0.75, 0.03] as const;
+  const face = scene.add.rectangle(x, y, w, h, color, alpha).setOrigin(0).setStrokeStyle(1, 0x437087);
+  const shine = scene.add.graphics();
+  shine.fillGradientStyle(0x9fe5ff, 0x9fe5ff, 0x9fe5ff, 0x9fe5ff, light, 0.018, 0, 0.005)
+    .fillRect(x + 1, y + 1, w - 2, h - 2);
+  shine.fillStyle(0xc3eeff, panel ? 0.72 : 0.46).fillRect(x + 1, y + 1, w - 2, 1);
+  shine.fillStyle(0xbdeaff, 0.19).fillRect(x + 1, y + 2, 1, h - 4);
+  shine.fillStyle(0x010b13, 0.8).fillRect(x + 1, y + h - 2, w - 2, 1);
+  if (panel) shine.fillStyle(0xc5efff, 0.04).fillTriangle(x + 2, y + 2, x + w * 0.58, y + 2, x + 2, y + 85);
+  return face;
+}
+
 /** A separate page keeps the power controls in the same place as cargo grows. */
 export function drawPowerPanel(
-  scene: Scene, run: RunState, page: number,
+  scene: Scene, run: RunState, page: number, glass: boolean,
   edit: ((uid: number, rate: number) => void) | undefined, turn: (page: number) => void,
 ) {
   const active = run.stage.name === "battle" && run.stage.battle.outcome !== "won" ? run.stage.battle : undefined;
@@ -23,7 +39,8 @@ export function drawPowerPanel(
   const label = (x: number, y: number, text: string) => addText(scene, x, y, text, 13, colors.mutedText);
   label(690, 136, active ? "COMBAT SNAPSHOT" : "NEXT FIGHT");
   const stat = (x: number, title: string, value: string, color = colors.text) => {
-    scene.add.rectangle(x, 163, 148, 65, 0x081f2b).setOrigin(0);
+    if (glass) powerGlass(scene, x, 163, 148, 65, "stat");
+    else scene.add.rectangle(x, 163, 148, 65, 0x081f2b).setOrigin(0);
     label(x + 12, 170, title);
     addText(scene, x + 12, 189, value, 23, color);
   };
@@ -36,7 +53,8 @@ export function drawPowerPanel(
   const perPage = 8;
   flows.forEach(({ reactor, users, net, produced }, index) => {
     const header = (y: number) => {
-      scene.add.rectangle(690, y, 460, 36, 0x133b49).setOrigin(0);
+      if (glass) powerGlass(scene, 690, y, 460, 36, "reactor");
+      else scene.add.rectangle(690, y, 460, 36, 0x133b49).setOrigin(0);
       const title = addText(scene, 700, y + 8, `R${index + 1}   ${reactor.name}`, 15, "#92dbf9");
       if (title.width > 156) title.setScale(156 / title.width);
       label(flows.length === 1 ? 1140 : 952, y + 10, `${amount(reactor.energy)} / ${reactor.energyCap} stored`).setOrigin(1, 0);

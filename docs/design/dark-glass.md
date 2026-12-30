@@ -6,6 +6,8 @@ T264 · Browser study, 30 December 2026 · [Six pairs at play size](../tracker/t
 
 ![Power panel over the brighter port in the prototype](pictures/t264-modal-bright-glass.png)
 
+The [T292 trial](../tracker/tasks/T292-try-dark-glass-on-power-at-the-space-por.md#review-brief) applies the panel and wells at the space port. It retains the existing allocation controls. Map shops, Inventory and combat keep their previous surfaces.
+
 ## How to draw it
 
 Let the scene show through one large surface. Put small numbers and controls on darker patches. Keep labels, ship art, icons and the inside of a meter opaque. Apply alpha to each background fill individually so it never fades its children.

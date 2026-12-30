@@ -5,8 +5,8 @@ import { moduleInspection, onDeck, outlineLinks } from "./moduleInspection";
 import type { GameObjects, Scene } from "phaser";
 import { sellPrice } from "../game/port";
 import { Rejected } from "../game/rejected";
-import { drawPowerPanel } from "./powerPanel";
-import { applyAction, type RunAction, type RunState } from "../game/run";
+import { drawPowerPanel, powerGlass } from "./powerPanel";
+import { applyAction, currentNode, type RunAction, type RunState } from "../game/run";
 import { swapSpots, baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
 import { runConfig } from "./runConfig";
 import { deckPosition, drawGrid } from "./shipView";
@@ -43,10 +43,22 @@ export function openShipPanel(
   const before = scene.children.list.length;
   const docked = !!change && (place === "port" || place === "rest");
   const canDrop = !!change && (run.stage.name !== "battle" || run.stage.battle.outcome === "won");
+  const glass = !!view.power && (place === "port" || place === "bonus") && currentNode(run).kind !== "shop";
+  // drawBackground keeps the sky and yard at -10 and -9. Remember only visible controls,
+  // so switching tabs never reveals a hidden tooltip or a dismissed card.
+  const hidden: { visible: boolean }[] = [];
+  if (glass) for (const part of scene.children.list) {
+    if ("depth" in part && typeof part.depth === "number" && part.depth > -9 &&
+        "visible" in part && part.visible === true) {
+      hidden.push(part as { visible: boolean });
+      part.visible = false;
+    }
+  }
   let parts: GameObjects.GameObject[] = [];
   const shut = () => {
     parts.forEach((part) => part.destroy());
     parts = [];
+    for (const part of hidden.splice(0)) part.visible = true;
   };
   const leave = () => {
     shut();
@@ -74,9 +86,10 @@ export function openShipPanel(
   };
 
   // Everything behind is out of reach while the panel is open.
-  const shade = scene.add.rectangle(0, 0, viewport.width, viewport.height, 0x02070d, 0.75).setOrigin(0).setInteractive();
+  const shade = scene.add.rectangle(0, 0, viewport.width, viewport.height, glass ? 0x010812 : 0x02070d, glass ? 0.38 : 0.75).setOrigin(0).setInteractive();
   closesOnEscape(shade, leave, 2);
-  scene.add.rectangle(100, 72, 1080, 600, colors.panel).setOrigin(0).setStrokeStyle(2, 0x6893aa).setInteractive();
+  if (glass) powerGlass(scene, 100, 72, 1080, 600, "panel").setInteractive();
+  else scene.add.rectangle(100, 72, 1080, 600, colors.panel).setOrigin(0).setStrokeStyle(2, 0x6893aa).setInteractive();
   addText(scene, 124, 88, ship.design.name, 24);
   const rule = docked ? "Click a module, then a cell to move it or another module to swap." : canDrop
     ? "Modules move only at a port or rest stop." : "View only here.";
@@ -221,7 +234,7 @@ export function openShipPanel(
     else discard(1040, line, `item:${uid}`, "Discard", { type: "dumpItem", uid });
   });
   if (view.power) {
-    drawPowerPanel(scene, run, view.page ?? 0, change && ((uid, energyPerSecond) =>
+    drawPowerPanel(scene, run, view.page ?? 0, glass, change && ((uid, energyPerSecond) =>
       act({ type: "planPower", uid, energyPerSecond }, { power: true, page: view.page })),
     page => redraw({ power: true, page }));
   } else {
