@@ -3,7 +3,7 @@ id: T287
 title: Develop on the development branch and merge to main on request
 epic: E7
 kind: build
-status: in_progress
+status: done
 depends_on: []
 version: beta
 ---
@@ -27,3 +27,4 @@ version: beta
 ## Progress log
 
 - 2026-12-30, `main`. Started.
+- 2026-12-30, `development`. Rule in `AGENTS.md`, guard in `tools/tracker/git.ts` (test failed first), tracker README updated. `npm test` 872 pass, typecheck and build clean. Created and pushed `development` from the setup commit, which is also on `main`. Not checked: a save through the running progress page.
