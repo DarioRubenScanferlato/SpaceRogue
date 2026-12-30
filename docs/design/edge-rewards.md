@@ -24,6 +24,24 @@ Choices the implementation made where D60 and D61 were silent:
 
 The same upgrades can turn up between stations, from the Moonlighting welder (T285): pay 45 credits, or hold the torch for an even chance at it against 6 hull. The upgrade on offer is named and shown on the ship first.
 
+## How they look (T288)
+
+The owner: two rewards "resulted in the same-looking wings or thrusters". Each reward now has its own shape, drawn in `src/scenes/art/rewardShapes.ts` and placed by `shipParts.ts`:
+
+| Reward | Shape |
+| --- | --- |
+| Trim fins | Two thin blades swept aft |
+| Salvage welder | A jointed arm reaching forward, its torch alight |
+| Reactive plating | Separate bolted armour bricks in two courses |
+| Long barrels | Twin rails running far forward |
+| Exhaust feed | Two extra nozzles on elbowed pipes, and a wider stern bell |
+| Auxiliary coil | A wound ring around a bright core |
+| Outrigger battery | A gun pod held out on struts |
+| Keel bunker | A fat saddle tank strapped down |
+| Vane reactor | A comb of radiator vanes |
+
+A shape takes the free place nearest its own that is under no deck cell, since a fight paints over those, and clear of the other rewards. So it can move when the deck grows. The cells a module gets and every effect are as before.
+
 ## Choosing
 
 Preview shows the ship as it will be, with any new cells in green. Confirm or cancel. Cancelling and skipping change nothing. The same ship and choice always give the same result, so there is nothing to place or rotate at this step.

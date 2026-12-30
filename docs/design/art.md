@@ -28,7 +28,7 @@ Clicking a hover target pins its details until an outside click. Moving across a
 
 Dark sockets mark the playable cells, in a shallow recess in the plating. The armour belts follow the hull's own outline.
 
-**Player hulls grow (T258).** A starter wears a neutral primer, with one engine bell and no wings, turrets or greebles. Its hull and cockpit are the seed's. Station rewards add components, drawn by `src/scenes/art/shipParts.ts` around the cells they brought. The first reward paints the new hardware and a stripe in the seed's colours, and the second paints the whole ship. A component's equipment shows only while its module is installed.
+**Player hulls grow (T258).** A starter wears a neutral primer, with one engine bell and no wings, turrets or greebles. Its hull and cockpit are the seed's. Station rewards add components, drawn by `src/scenes/art/shipParts.ts` around the cells they brought, each in its reward's own shape (T288, [the list](edge-rewards.md#how-they-look-t288)). The first reward paints the new hardware and a stripe in the seed's colours, and the second paints the whole ship. A component's equipment shows only while its module is installed.
 
 **Starting silhouettes (T266).** Starters draw from the generator's nine hulls and four of their own: Hammerhead, Dumbbell, Ziggurat and Teardrop. Enemies and the ship lab keep the nine.
 

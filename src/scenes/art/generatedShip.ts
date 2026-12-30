@@ -3,7 +3,7 @@
 import { type Genes, HullRng as Rng, pressureHull, starterGenes, GRID_W, GRID_H, MID, clamp, hashString } from "../../game/hull";
 import { playerFrame } from "../../game/frame";
 import { cellsOf, type Ship, type ShipDesign } from "../../game/ship";
-import { drawParts, type Gear } from "./shipParts";
+import { drawParts, type Gear, type Placed } from "./shipParts";
 import { type Palette, M, SHADE, PALETTES, materialColor } from "./shipPalettes";
 import { canvas, set, type Pixels } from "./pixels";
 
@@ -58,12 +58,30 @@ export const paintLevel = (design: ShipDesign) => Math.min(2, (design.parts ?? [
 export function gearOf(ship: Pick<Ship, "installed">): Gear {
   const gear: Gear = {};
   for (const { module } of ship.installed) {
-    if (module.fitting) gear[module.fitting] = (gear[module.fitting] ?? 0) + 1;
+    if (module.fitting) gear[module.id] = (gear[module.id] ?? 0) + 1;
   }
   return gear;
 }
 
 type Player = Pick<Ship, "design" | "installed">;
+
+/** Where the hull's station rewards sit, for checking that none hides another. */
+export function rewardPlaces(ship: Player): Placed[] {
+  const seed = ship.design.deck!.seed;
+  return drawParts({ put() {}, jet() {} }, playerFrame(seed), ship.design.parts ?? [], ship.design.deck!.pitch, gearOf(ship), underDeck(ship.design));
+}
+
+/** The pixels under the deck's cells, counted in rows out from the axis on either side. */
+function underDeck({ grid, deck }: ShipDesign): (x: number, d: number) => boolean {
+  const covered = new Set<string>();
+  for (const cell of cellsOf(grid)) {
+    for (let y = 0; y < deck!.pitch; y++) for (let x = 0; x < deck!.pitch; x++) {
+      const row = deck!.y + cell.y * deck!.pitch + y;
+      covered.add(`${deck!.x + cell.x * deck!.pitch + x},${row < MID ? MID - 1 - row : row - MID}`);
+    }
+  }
+  return (x, d) => covered.has(`${x},${d}`);
+}
 
 /** A player's ship: the seed's hull, plain, with whatever its stations and ports have grown on it. */
 export const playerSprite = (ship: Player): Pixels => build(ship.design.deck!.seed, undefined, ship).image;
@@ -287,7 +305,7 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
         painted.add((MID - 1 - d) * GRID_W + x).add((MID + d) * GRID_W + x);
       },
       jet(x, d) { thrust.push({ x, y: MID - 1 - d, len: 6 }, { x, y: MID + d, len: 6 }); },
-    }, playerFrame(seed), player.design.parts ?? [], deck!.pitch, gearOf(player));
+    }, playerFrame(seed), player.design.parts ?? [], deck!.pitch, gearOf(player), underDeck(player.design));
   } else {
     const driveRng = new Rng((seedNum ^ hashString("drive" + genes.drive + size.toFixed(2))) >>> 0);
     const hullAtTail = Math.max(1, hullHW[tailX] || Math.round(baseHW * 0.6));

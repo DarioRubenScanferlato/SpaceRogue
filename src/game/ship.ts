@@ -106,6 +106,8 @@ export type Fitting = "mount" | "wing" | "drive" | "pod";
  * pixels, so they stay put when the grid grows up or left. The drawing shapes it around them. */
 export interface Part {
   kind: Fitting;
+  /** The station reward it came with, which decides its shape (T288). A port's pod has none. */
+  from?: string;
   cells: readonly Cell[];
   /** A perk's component: it brought no deck cells, and its equipment can't leave. */
   fixed?: true;
