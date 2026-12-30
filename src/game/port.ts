@@ -31,6 +31,9 @@ import {
   type Weapon,
   baseModule,
   canUpgrade,
+  swapSpots,
+  type InstalledModule,
+  type Position,
 } from "./ship";
 
 export interface PortConfig {
@@ -152,6 +155,8 @@ export type PortAction =
   | { type: "sellModule"; uid: number }
   | { type: "placeModule"; uid: number; x: number; y: number; rotation: Rotation }
   | { type: "stowModule"; uid: number }
+  /** Two installed modules trade places (T279). */
+  | { type: "swapModules"; uid: number; other: number }
   /** Plugs an installed module into a reactor. */
   | { type: "assignReactor"; uid: number; reactorUid: number }
   /** Leaves a removed module behind, for nothing. */
@@ -321,6 +326,8 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
   switch (action.type) {
     case "placeModule":
       return withShip(state, placeModule(ship, action));
+    case "swapModules":
+      return withShip(state, swapModules(ship, action.uid, action.other));
     case "stowModule": {
       const installed = ship.installed.find((candidate) => candidate.uid === action.uid);
       if (!installed) throw new Rejected("That module isn't on the grid");
@@ -648,6 +655,30 @@ export function placeModule(ship: Ship, { uid, x, y, rotation }: { uid: number; 
       : [...ship.installed, placed],
     stowed: ship.stowed.filter((other) => other.uid !== uid),
   };
+}
+
+/**
+ * Two installed modules trade places (T279). Each takes a spot that covers some of the other's old cells,
+ * turned or spread into free cells where the shapes differ. Upgrades, reactors and power settings stay.
+ */
+export function swapModules(ship: Ship, uid: number, other: number): Ship {
+  if (uid === other) throw new Rejected("Choose another module to swap with");
+  const first = ship.installed.find((m) => m.uid === uid);
+  const second = ship.installed.find((m) => m.uid === other);
+  if (!first || !second) throw new Rejected("That module isn't on the grid");
+  const spots = swapSpots(ship, first, second);
+  if (!spots) {
+    // Say so when it is only the marked cells that stand in the way.
+    const { reserved, ...open } = ship.design;
+    const conflict = reserved && swapSpots({ ...ship, design: open }, first, second);
+    const rule = conflict && reserved.find((r) => [[first, conflict[0]], [second, conflict[1]]].some(([part, spot]) =>
+      (part as InstalledModule).module.type !== r.type &&
+      cellsAt((part as InstalledModule).module, (spot as Position).x, (spot as Position).y, (spot as Position).rotation).some((c) => c.x === r.x && c.y === r.y)));
+    if (rule) throw new Rejected(rule.type === "weapon" ? "W cells only accept weapons." : "T cells only accept thrusters.");
+    throw new Rejected(`${first.module.name} and ${second.module.name} can't trade places: not enough room`);
+  }
+  const moved = new Map([[uid, spots[0]], [other, spots[1]]]);
+  return { ...ship, installed: ship.installed.map((m) => ({ ...m, ...moved.get(m.uid) })) };
 }
 
 /** Without this, a player could give up the only reactor and never be able to leave. */

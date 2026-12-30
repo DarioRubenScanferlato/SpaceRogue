@@ -6,7 +6,7 @@ import { sellPrice } from "../game/port";
 import { Rejected } from "../game/rejected";
 import { drawPowerPanel } from "./powerPanel";
 import { applyAction, type RunAction, type RunState } from "../game/run";
-import { baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
+import { swapSpots, baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
 import { runConfig } from "./runConfig";
 import { deckPosition, drawGrid } from "./shipView";
 import { colors, viewport } from "./theme";
@@ -77,7 +77,7 @@ export function openShipPanel(
   scene.add.rectangle(0, 0, viewport.width, viewport.height, 0x02070d, 0.75).setOrigin(0).setInteractive();
   scene.add.rectangle(100, 72, 1080, 600, colors.panel).setOrigin(0).setStrokeStyle(2, 0x6893aa).setInteractive();
   addText(scene, 124, 88, ship.design.name, 24);
-  const rule = docked ? "Click a module, then a cell to move it." : canDrop
+  const rule = docked ? "Click a module, then a cell to move it or another module to swap." : canDrop
     ? "Modules move only at a port or rest stop." : "View only here.";
   addText(scene, 124, 122, rule, 14, colors.mutedText);
   addButton(scene, { x: 1070, y: 84, width: 92, height: 30 }, "Close", leave);
@@ -105,6 +105,17 @@ export function openShipPanel(
     const zone = scene.add.zone(origin.x + cell.x * origin.cell, origin.y + cell.y * origin.cell, origin.cell, origin.cell)
       .setOrigin(0).setInteractive({ useHandCursor: !!here || docked });
     if (here) inspect.bind(zone, onDeck(ship, here, origin));
+    const held = ship.installed.find((owned) => owned.uid === view.selected);
+    if (docked && held && here && here.uid !== held.uid) {
+      // Where both would end up if they traded places (T279).
+      zone.on("pointerover", () => {
+        const spots = swapSpots(ship, held, here);
+        links.clear().lineStyle(2, spots ? colors.good : 0xff5a5a);
+        const shown = spots ? [held, here].map((part, i) => cellsAt(part.module, spots[i]!.x, spots[i]!.y, spots[i]!.rotation))
+          : [coveredCells(held), coveredCells(here)];
+        for (const at of shown.flat()) links.strokeRect(origin.x + at.x * origin.cell + 2, origin.y + at.y * origin.cell + 2, origin.cell - 4, origin.cell - 4);
+      }).on("pointerout", () => links.clear());
+    }
     if (docked && chosen && (!here || here.uid === chosen.uid)) {
       const spot = { ...cell, rotation: view.rotation ?? 0 };
       zone.on("pointerover", () => {
@@ -119,7 +130,8 @@ export function openShipPanel(
       }).on("pointerout", () => { links.clear(); changes.setVisible(false); });
     }
     if (docked) zone.on("pointerdown", () => {
-      if (here && here.uid !== view.selected) redraw({ selected: here.uid, rotation: here.rotation });
+      if (here && held && here.uid !== held.uid) act({ type: "swapModules", uid: held.uid, other: here.uid });
+      else if (here && here.uid !== view.selected) redraw({ selected: here.uid, rotation: here.rotation });
       else if (chosen) {
         const action = { type: "placeModule", uid: chosen.uid, x: cell.x, y: cell.y, rotation: view.rotation ?? 0 } as const;
         act(action);
@@ -127,13 +139,14 @@ export function openShipPanel(
     });
   }
   if (chosen) {
-    addText(scene, 124, 520, `${baseModule(chosen).name} selected. The clicked cell is its top left.`, 15);
+    addText(scene, 124, 520, `${baseModule(chosen).name} selected. A clicked cell is its top left.`, 15);
     addButton(scene, { x: 124, y: 546, width: 110, height: 26 }, "Rotate",
       () => redraw({ ...view, rotation: (((view.rotation ?? 0) + 1) % 4) as Rotation, message: undefined }));
     if (ship.installed.some((owned) => owned.uid === chosen.uid)) {
       addButton(scene, { x: 244, y: 546, width: 110, height: 26 }, "Pack", () => act({ type: "stowModule", uid: chosen.uid }));
     }
     addText(scene, 370, 550, `Turned ${(view.rotation ?? 0) * 90}°`, 14, colors.mutedText);
+    addButton(scene, { x: 464, y: 546, width: 110, height: 26 }, "Let go", () => redraw({ ...view, selected: undefined, rotation: undefined, message: undefined }));
   }
   if (view.message) addText(scene, 124, 590, view.message, 15, "#ffb4b4").setWordWrapWidth(520);
 

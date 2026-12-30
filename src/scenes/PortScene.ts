@@ -15,7 +15,7 @@ import { blueprintCost, purchaseDestination, salePrice, sellPrice, type Bonus, t
 import { Rejected } from "../game/rejected";
 import type { RestStage } from "../game/rest";
 import { applyAction, currentNode, type RunAction, type RunState } from "../game/run";
-import {
+import { type InstalledModule, coveredCells, swapSpots,
   ammoSize, maxHull, baseModule, canUpgrade, cargoRoom, droneUnitSize,
   canPlace,
   cellsAt,
@@ -232,8 +232,16 @@ export class PortScene extends Scene {
       );
       if (occupant) this.modules.bind(zone, onDeck(ship, occupant, this.grid));
       if (!editable) continue;
-      // Clicking a cell picks up its module. Any other cell places the selected one there.
-      if (occupant && occupant.uid !== selected) {
+      // Clicking a module picks it up. With one picked up, another module trades places with it (T279),
+      // and any other cell is where it goes.
+      const held = ship.installed.find((installed) => installed.uid === selected);
+      if (occupant && held && occupant.uid !== selected) {
+        zone.on("pointerover", () => this.drawSwap(ship, held, occupant));
+        zone.on("pointerout", () => this.ghost.clear());
+        zone.on("pointerdown", () =>
+          this.act({ type: "swapModules", uid: held.uid, other: occupant.uid }, { selected: undefined, rotation: undefined }),
+        );
+      } else if (occupant && occupant.uid !== selected) {
         zone.on("pointerdown", () => this.select(occupant));
       } else if (chosen) {
         const rotation = this.view.rotation ?? 0;
@@ -306,6 +314,17 @@ export class PortScene extends Scene {
     }
   }
 
+  /** Where the two modules would end up, or both of them in red when they can't trade. */
+  private drawSwap(ship: Ship, held: InstalledModule, other: InstalledModule): void {
+    const { x, y, cell } = this.grid;
+    const spots = swapSpots(ship, held, other);
+    this.ghost.clear().lineStyle(3, spots ? colors.good : 0xff5a5a);
+    const shown = spots
+      ? [held, other].map((part, i) => cellsAt(part.module, spots[i]!.x, spots[i]!.y, spots[i]!.rotation))
+      : [coveredCells(held), coveredCells(other)];
+    for (const at of shown.flat()) this.ghost.strokeRect(x + at.x * cell + 4, y + at.y * cell + 4, cell - 8, cell - 8);
+  }
+
   private drawStowed(ship: Ship, editable: boolean): void {
     const taken = stowedCargo(ship);
     const x = 440;
@@ -335,7 +354,7 @@ export class PortScene extends Scene {
       return;
     }
     if (!chosen) {
-      const can = run.stage.name === "rest" ? "move it or turn it" : "move it, turn it, sell it or upgrade it";
+      const can = run.stage.name === "rest" ? "move, swap or turn it" : "move, swap, turn, sell or upgrade it";
       const hint = editable ? `Hover for stats. Click to pin a module and ${can}.` :
         (run.act ?? 1) > 1 ? "Attach one module or skip to start shopping." : "Take your free bonus to start shopping.";
       addText(this, 28, top, hint, 15, colors.mutedText).setWordWrapWidth(390);
@@ -783,7 +802,7 @@ export class PortScene extends Scene {
       addButton(this, { x: x + 12, y: 218, width: columnWidth - 24, height: 34 }, button, () => this.act(action), this.allowed(action));
     });
     if (rested) addText(this, shopLeft, 280, describeRest(rested), 17, "#9be8b0");
-    addText(this, shopLeft, 320, "You can also move and turn your modules.", 14, colors.mutedText);
+    addText(this, shopLeft, 320, "You can also move, turn and swap your modules.", 14, colors.mutedText);
     addText(this, shopLeft, 352, "Click SHIP in the top bar to discard ship mods or unload cargo.", 15, "#80d9ee");
     this.drawLeave("Move on");
   }

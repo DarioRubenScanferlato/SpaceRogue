@@ -129,7 +129,7 @@ Taking a module the ship already has, installed or packed, upgrades that one by 
 
 ## Changing the ship
 
-While docked, the player can move, rotate, remove and sell modules.
+While docked, the player can move, rotate, remove and sell modules. With one picked up, clicking another swaps them (T279): each takes a spot over the other's old cells, turning or using free cells beside it if the shapes differ, and nothing changes if either can't fit.
 
 - Modules and ship mods sell for half their list price, rounded down. In shops, sell owned ship mods from Outfit or the ship panel (T183). Rest sites and fight rewards use the ship panel for discards. A starting module lists at 10.
 - A change can leave too little cargo space or hull. It has to be put right before leaving the port, shop or rest stop. Cargo can be thrown away for that.

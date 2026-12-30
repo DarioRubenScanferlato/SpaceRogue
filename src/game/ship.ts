@@ -491,6 +491,37 @@ export function firstPlacement(ship: Ship, module: Module): Position | undefined
   return fallback;
 }
 
+/**
+ * Where two modules would go if they traded places, or nothing if they can't. Most of the other's old
+ * cells covered wins, then keeping the way each is turned, then the nearest corner.
+ */
+export function swapSpots(ship: Ship, first: InstalledModule, second: InstalledModule): [Position, Position] | undefined {
+  const rest = new Set(ship.installed.filter((m) => m.uid !== first.uid && m.uid !== second.uid).flatMap(coveredCells).map(key));
+  const options = (mover: InstalledModule, into: InstalledModule) => {
+    const target = new Set(coveredCells(into).map(key));
+    return [...placements(ship.design, mover.module)]
+      .filter(({ cells }) => !cells.some((c) => rest.has(c)) && cells.some((c) => target.has(c)))
+      .map(({ spot, cells }) => {
+        // A turn that leaves the shape as it was isn't one: the module keeps facing as before.
+        const same = rotate(mover.module.shape, spot.rotation).join("/") === rotate(mover.module.shape, mover.rotation).join("/");
+        return {
+          spot: same ? { ...spot, rotation: mover.rotation } : spot, cells,
+          score: cells.filter((c) => target.has(c)).length * 1000 - Number(!same) * 100 -
+            Math.abs(spot.x - into.x) - Math.abs(spot.y - into.y),
+        };
+      });
+  };
+  const seconds = options(second, first);
+  let best: { score: number; spots: [Position, Position] } | undefined;
+  for (const a of options(first, second)) {
+    for (const b of seconds) {
+      if (a.score + b.score <= (best?.score ?? -Infinity) || b.cells.some((c) => a.cells.includes(c))) continue;
+      best = { score: a.score + b.score, spots: [a.spot, b.spot] };
+    }
+  }
+  return best?.spots;
+}
+
 export function hasRoomFor(ship: Ship, module: Module): boolean {
   return firstPlacement(ship, module) !== undefined;
 }
