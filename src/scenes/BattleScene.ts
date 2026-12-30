@@ -346,6 +346,22 @@ export class BattleScene extends Scene {
     this.labels.get(key)?.setText(text);
   }
 
+  /** A side's effects and defences, on its hull bar, where no name or number can run into them (T290). */
+  private statusChip(key: string, x: number, side: "left" | "right", color = heatColor): void {
+    this.label(key, x - 3, 97, 14, color).setOrigin(side === "left" ? 0 : 1, 0.5)
+      .setBackgroundColor("#101b2a").setPadding(6, 0).setDepth(1).setVisible(false);
+  }
+
+  /** Shrinks a ship's name only if its numbers would otherwise reach it. */
+  private fitName(name: string, numbers: string): void {
+    const title = this.labels.get(name), figures = this.labels.get(numbers);
+    if (title && figures) title.setScale(Math.min(1, (figures.x - figures.width - 12 - title.x) / title.width));
+  }
+
+  private writeStatus(key: string, text: string): void {
+    this.labels.get(key)?.setText(text).setVisible(!!text);
+  }
+
   private spend(id: Consumable["id"], good?: string, target?: string): void {
     const message = this.labels.get("message")!;
     message.setScale(1).setColor("#ffb4b4");
@@ -532,9 +548,10 @@ export class BattleScene extends Scene {
   }
 
   private drawPlayer(ship: Ship, battle: BattleState): void {
-    addText(this, player.x, 62, ship.design.name, 19);
+    this.label("playerName", player.x, 62, 19).setText(ship.design.name);
+    this.statusChip("defence", player.x + 6, "left", colors.text);
     this.label("hull", player.x + player.width, 64, 16).setOrigin(1, 0);
-    this.label("overheat", player.x + player.width - 220, 64, 16, heatColor).setOrigin(1, 0);
+    this.statusChip("overheat", player.x + player.width, "right");
     // An extended grid is drawn smaller, to stay above the reactors.
     const { x, y, cell: own } = this.playerGrid(ship);
     this.inspection = moduleInspection(this, 346, 119, 328);
@@ -790,9 +807,9 @@ export class BattleScene extends Scene {
   private drawEnemy(battle: BattleState): void {
     if (battle.escorts) return this.drawFleet(battle);
     const { name, challenge, weapons } = battle.enemy;
-    addText(this, enemy.x, 62, `${name}, challenge ${challenge}`, 19);
+    this.label("enemyName", enemy.x, 62, 19).setText(`${name}, challenge ${challenge}`);
     this.label("enemyHull", enemy.x + enemy.width, 64, 16).setOrigin(1, 0);
-    this.label("enemyHeat", enemy.x + enemy.width - 220, 64, 16, heatColor).setOrigin(1, 0);
+    this.statusChip("enemyHeat", enemy.x + enemy.width, "right");
     const { frame } = battle.enemy;
     const room = 144 + this.extra;
     const zoom = Math.min({ Light: 3, Line: 4, Heavy: 5 }[lookOfEnemy(battle.enemy).size], Math.floor(room / GRID_H));
@@ -884,21 +901,23 @@ export class BattleScene extends Scene {
     const shieldMax = maxShield(battle);
     const points = shieldPoints(battle);
     if (shieldMax > 0) bar(player.x, 108, player.width, 7, points / shieldMax, moduleStyles.shield.color);
-    const dodge = battle.passiveEvasion || battle.boosters || battle.devices.some(d => d.evasion) ? `Evasion ${Math.round(evasionOf(battle) * 100)}%    ` : "";
+    const dodge = battle.passiveEvasion || battle.boosters || battle.devices.some(d => d.evasion) ? `Evasion ${Math.round(evasionOf(battle) * 100)}%` : "";
     const shields = shieldMax > 0 || points > 0 ? `Shield ${points}/${shieldMax}    ` : "";
-    const plates = battle.reactive ? `Plating ${battle.reactive.points}/${battle.reactive.cap}    ` : "";
-    this.write("hull", `${dodge}${shields}${plates}Hull ${Math.max(0, battle.hull)}/${battle.maxHull}`);
+    const plates = battle.reactive ? `Plating ${battle.reactive.points}/${battle.reactive.cap}` : "";
+    this.writeStatus("defence", [dodge, plates].filter(Boolean).join("  •  "));
+    this.write("hull", `${shields}Hull ${Math.max(0, battle.hull)}/${battle.maxHull}`);
+    this.fitName("playerName", "hull");
     const effects = (side: { heat: number; vulnerableLeft?: number; weakLeft?: number }) => [
       side.weakLeft ? `Weak ${(side.weakLeft * stepSeconds).toFixed(1)}s` : "",
       side.heat ? `Overheat ×${side.heat}` : "",
       side.vulnerableLeft ? `Vulnerable ${(side.vulnerableLeft * stepSeconds).toFixed(1)}s` : "",
     ].filter(Boolean).join(" • ");
-    this.write("overheat", effects(battle));
+    this.writeStatus("overheat", effects(battle));
     if (battle.escorts) {
       this.updateFleet(battle, effects);
     } else {
       this.shields.enemies[0]?.set(battle.enemy.shieldPoints, !!battle.enemy.shieldStatus?.stunLeft);
-      this.write("enemyHeat", effects(battle.enemy));
+      this.writeStatus("enemyHeat", effects(battle.enemy));
       bar(enemy.x, 88, enemy.width, 18, battle.enemy.hull / battle.enemy.maxHull, 0xff6a4e);
       // What it does changes below half hull, so it is written again as the fight goes.
       if (battle.enemy.turned && battle.enemy.note && this.tips.behaviour) {
@@ -969,6 +988,7 @@ export class BattleScene extends Scene {
       if (screen > 0) bar(enemy.x, 108, enemy.width, 7, battle.enemy.shieldPoints / screen, moduleStyles.shield.color);
       const screened = screen > 0 ? `Shield ${battle.enemy.shieldPoints}/${screen}    ` : "";
       this.write("enemyHull", `${screened}Hull ${Math.max(0, battle.enemy.hull)}/${battle.enemy.maxHull}`);
+      this.fitName("enemyName", "enemyHull");
     }
 
     battle.reactors.forEach((reactor, index) => {
