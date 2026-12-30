@@ -32,6 +32,15 @@ Ranked by what each costs if left alone.
 - **Confidence:** high. Searched `src/` and `tools/`.
 - **Fix:** delete it. **S**
 
+### F4. Recut hull is missing from the in-game events catalogue
+
+Found during T285, after the rest of this review.
+
+- **Where:** `src/content/docs.test.ts`, the list that writes `docs/content/events-in-game.md`. `recutEvent` is not in it, and its effect has no description there.
+- **What goes wrong:** the catalogue of events in the game leaves one out.
+- **Confidence:** high.
+- **Fix:** add the event and a line for the `recut` effect. **S**
+
 ## Improvement ideas
 
 Ranked the same way. None of these is broken today.

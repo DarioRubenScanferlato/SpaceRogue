@@ -3,6 +3,7 @@ import { encounterEnemy, encounterFleet } from "./variants";
 import { createBattle } from "./battle";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
+import { attachPerk } from "./refit";
 import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets, usable } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
@@ -40,7 +41,9 @@ export type EventEffect =
   | { kind: "refit"; good: TradeGood; units: number }
   | { kind: "cabins"; guarded: boolean }
   /** Fight beside a ship under attack. It joins if it survives the win. */
-  | { kind: "rescue" };
+  | { kind: "rescue" }
+  /** One of the ship upgrades, shown before the choice (T285). */
+  | { kind: "perk" };
 
 export interface EventOutcome {
   /** Its chance, against the other outcomes of the choice. */
@@ -134,6 +137,7 @@ export function whyNot(state: RunState, ship: Ship, choice: EventChoice, terms: 
       if (state.escort) return `${state.escort.name} already flies with you`;
       if (!terms.enemyId) return "Nobody to fight";
     }
+    if (effect.kind === "perk" && !terms.perk) return "You have every upgrade";
     if (effect.kind === "cabins") {
       if (!terms.mods?.length) return "You carry every ship mod";
       if (!canCarry(ship, state, terms.mods)) return `No room for what ${terms.mods[0]!.name} takes`;
@@ -275,6 +279,10 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
         }
         break;
       }
+      case "perk":
+        ship = attachPerk(ship, terms.perk!);
+        result.gained = `${terms.perk!.name} fitted`;
+        break;
       case "tuning":
         ship = { ...ship, buffs: [...ship.buffs, effect] };
         result.tuning = effect;

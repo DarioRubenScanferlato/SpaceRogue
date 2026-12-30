@@ -3,7 +3,7 @@ import { perks } from "./perks";
 import { baseModule, canUpgrade, cellsOf, type Shape } from "../game/ship";
 import type { EventChoice } from "../game/event";
 import { betaRun } from "./run";
-import { courierEvents, escortEvent, events, lastingEvents } from "./events";
+import { courierEvents, escortEvent, events, lastingEvents, upgradeEvent } from "./events";
 import { startingModules } from "./modules";
 import { describeEffect, moduleNotes, moduleStats } from "../scenes/stats";
 import { enemyExamples } from "./wikiFleet";
@@ -36,6 +36,7 @@ function terms(choice: EventChoice): string {
         case "refit": return `upgrade one module for ${effect.units} ${effect.good.name.toLowerCase()}`;
         case "cabins": return effect.guarded ? "win a fight for a ship mod" : "a ship mod";
         case "rescue": return "fight beside them; if they survive the win they escort you until the next act";
+        case "perk": return "one of the [station upgrades](ship-upgrades.md) you don't have, shown first";
         default: throw Error("Missing event description");
       }
     });
@@ -166,7 +167,7 @@ it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", 
 });
 
 it("keeps docs/content/events-in-game.md in step with src/content/events.ts", async () => {
-  const entries = [...events, ...courierEvents, ...lastingEvents, escortEvent].map((event) =>
+  const entries = [...events, ...courierEvents, ...lastingEvents, escortEvent, upgradeEvent].map((event) =>
     [
       `## ${event.name}`,
       event.situation,

@@ -6,7 +6,7 @@ import { actReport, compare, seedMargin } from "./campaignReport";
 it.each([
   [17, 0, "dealer"],
   [17, 0, "blockade"],
-  [7, 1, "smugglers"],
+  [19, 1, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);
   expect(result).toMatchObject({ end: "win", jumps: 48 });
@@ -16,7 +16,7 @@ it.each([
 
 it("distinguishes a fatal station fight from a clear and from running out of fuel", () => {
   expect(campaign(4, 0, "Cautious", "blockade")).toMatchObject({ end: "hull", jumps: 16 });
-  expect(campaign(105, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 27 });
+  expect(campaign(3, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 11 });
 });
 
 it("replays both routes for each ship and applies the same mod to every offer", () => {

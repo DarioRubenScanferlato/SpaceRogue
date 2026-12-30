@@ -71,6 +71,19 @@ export const recutEvent: GameEvent = {
   ],
 };
 
+/** T285, awaiting the owner's review. It has no picture of its own until the entry is approved. */
+export const upgradeEvent: GameEvent = {
+  id: "moonlighting-welder",
+  name: "Moonlighting welder",
+  situation: "A welder has one upgrade left on her tug. Part of the last ship is still attached to it.",
+  choices: [
+    deal("Pay 45 credits", "She counts them twice, then welds with the visor up.", { creditCost: 45 }, { kind: "perk" }),
+    risk("Hold the torch", {}, 50, "The seam holds. She asks if you’ve done this before. You have not.", [{ kind: "perk" }],
+      "The torch finds a fuel line. She keeps the part and you keep the hole.", [damage(6)]),
+    deal("Move along", "She covers the part with a tarp shaped exactly like it.", {}),
+  ],
+};
+
 export const events: NonEmpty<GameEvent> = [
   {
     id: "silent-freighter",

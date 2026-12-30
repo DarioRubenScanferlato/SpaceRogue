@@ -9,7 +9,8 @@ import { shopModule } from "./shopModule";
 import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
 import { runConfig } from "./runConfig";
-import { escortEvent } from "../content/events";
+import { escortEvent, upgradeEvent } from "../content/events";
+import { attachPerk } from "../game/refit";
 import {
   eventById,
   tradePrice,
@@ -21,7 +22,7 @@ import {
   type GameEvent,
 } from "../game/event";
 import { applyAction, type RunAction, type RunState } from "../game/run";
-import { drawBackground, eventTexture } from "./art/textures";
+import { drawBackground, eventTexture, hullTexture } from "./art/textures";
 import { drawShipStatus } from "./shipStatus";
 import { colors, viewport } from "./theme";
 import { addDescription, addButton, addText } from "./ui";
@@ -57,12 +58,18 @@ export class EventScene extends Scene {
     drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
     if (stage.result?.recuts && stage.ship.hull > 0) return this.drawRecut(stage, stage.result.recuts);
     // A proposed event gets no picture of its own until the owner approves it.
-    if (event.id !== escortEvent.id) {
+    if (event.id === upgradeEvent.id) {
+      // Until then it shows your ship: with the upgrade while it is on offer, and as it is after.
+      const { ship, terms, result } = stage;
+      this.add.image(middle, 190, hullTexture(this, !result && terms?.perk ? attachPerk(ship, terms.perk) : ship)).setScale(5);
+    } else if (event.id !== escortEvent.id) {
       const picture = this.add.image(middle, 184, eventTexture(this, event.id));
       picture.setScale(400 / picture.width);
     }
     addText(this, middle, 322, event.name, 28).setOrigin(0.5);
     addDescription(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
+    const offered = !stage.result && stage.terms?.perk;
+    if (offered) addText(this, middle, 388, `${offered.name}, shown on your ship: ${offered.description}`, 15, gain).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
     else if (this.refitting !== undefined) this.drawRefit(stage, this.refitting);
     else this.drawChoices(stage, event);
@@ -82,7 +89,8 @@ export class EventScene extends Scene {
   /** Each choice with its terms. One that can't be paid for says why. */
   private drawChoices(stage: EventStage, event: GameEvent): void {
     event.choices.forEach((choice, index) => {
-      const y = 380 + index * (event.choices.length === 4 ? 83 : 98);
+      // Room for the line naming an upgrade on offer.
+      const y = (stage.terms?.perk ? 406 : 380) + index * (event.choices.length === 4 ? 83 : 98);
       const reason = whyNot(this.run, stage.ship, choice, stage.terms);
       this.add.rectangle(area.x, y, area.width, 80, colors.panel).setOrigin(0);
       this.drawTerms(y, choice, stage.terms);
@@ -215,6 +223,7 @@ export function describeTerm(effect: EventEffect, terms?: EventTerms): Part {
     }
     case "rescue": return { text: "Fight beside them. If they live, they escort you this act", color: gain };
     case "cutModule": return { text: "A common or uncommon module", color: gain };
+    case "perk": return { text: terms?.perk?.name ?? "A ship upgrade", color: gain };
     case "refit": return { text: `One upgrade for ${effect.units} ${effect.good.name.toLowerCase()}`, color: gain };
     case "cabins": {
       const enemy = runConfig.enemies.find((candidate) => candidate.id === terms?.enemyId);

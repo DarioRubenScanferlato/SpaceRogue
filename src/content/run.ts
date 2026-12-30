@@ -2,7 +2,7 @@ import type { ActConfig, RunConfig } from "../game/run";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, escortEvent, events, lastingEvents, recutEvent } from "./events";
+import { courierEvents, escortEvent, events, lastingEvents, recutEvent, upgradeEvent } from "./events";
 import { betaWeapons, heirloomGun, plasmaSpark } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
@@ -36,7 +36,7 @@ export const defaultRun: RunConfig = {
 };
 
 const betaLayers = 15; // The sixteenth jump is the station.
-const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent]);
+const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent, upgradeEvent]);
 
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",

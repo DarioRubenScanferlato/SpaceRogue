@@ -365,6 +365,15 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 > **Owner comment:** _none yet_
 
+### Moonlighting welder
+
+- Status: In game
+- Cost: Not sold
+- Trade-off: Spend the credits you would shop with, or risk 6 hull, for an upgrade between stations.
+- Situation and choices: A welder has one station upgrade on her tug, named before you choose (T285). Pay 45 credits to have it fitted. Or hold the torch for free: half the time it is fitted, half the time you lose 6 hull and get nothing. Or move along. A ship with every upgrade can only move along. No picture until approved.
+
+> **Owner comment:** _none yet_
+
 ## Review batch 09
 
 ### The last bus

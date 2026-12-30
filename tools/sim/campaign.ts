@@ -98,7 +98,9 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
   avoidElites = false,
   /** Station rewards to give the ship before Acts 2 and 3, by module or upgrade id, whatever was
    * offered. Anything else takes nothing. For matched comparisons (T262). */
-  rewards?: readonly string[]): Attempt {
+  rewards?: readonly string[],
+  /** A study's own answer to an event, or undefined for the usual cautious one. */
+  answer?: (state: RunState) => number | undefined): Attempt {
   let state = createRun(mod === undefined ? config : { ...config, starterItems: false }, seed);
   if (state.stage.name !== "pickShip") throw Error("Missing offers");
   state = applyAction(config, state, { type: "pickShip", designId: state.stage.offers[pick]!.design.id });
@@ -198,7 +200,7 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
         const choices = eventById({ ...config, ...pool }, stage.eventId).choices;
         const safe = choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
           c.outcomes.every(o => o.effects.every(e => e.kind !== "battle" && e.kind !== "damage" && e.kind !== "delivery" && e.kind !== "rescue")));
-        const index = safe >= 0 ? safe : choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms));
+        const index = answer?.(state) ?? (safe >= 0 ? safe : choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms)));
         state = act({ type: "choose", index });
         break;
       }

@@ -2,7 +2,7 @@ import type { RunMap } from "./map";
 import { alreadyOwned, addItem, draw, usable } from "./port";
 import { Rng } from "./rng";
 import type { RunConfig, RunState } from "./run";
-import { baseModule, canUpgrade, cargoOverflow, maxHull, type Hold, type Item, type Module, type Ship } from "./ship";
+import { baseModule, canUpgrade, cargoOverflow, maxHull, type Hold, type Item, type Module, type Perk, type Ship } from "./ship";
 
 /** What an encounter offers on this visit, drawn on arrival so the player sees it before choosing. */
 export interface EventTerms {
@@ -20,6 +20,8 @@ export interface EventTerms {
   refit?: number[];
   /** Decides who the rescued ship is. */
   rescue?: number;
+  /** The ship upgrade on offer, never one the ship has. */
+  perk?: Perk;
 }
 
 /** True if the ship can still fly from `from` to `to`, or is there. */
@@ -39,7 +41,7 @@ export function reaches(map: RunMap, from: string, to: string): boolean {
 export function eventTerms(config: RunConfig, state: RunState, ship: Ship, eventId: string): EventTerms | undefined {
   const event = config.events.find((candidate) => candidate.id === eventId);
   const kinds = new Set(event?.choices.flatMap((choice) => choice.outcomes).flatMap((outcome) => outcome.effects).map((effect) => effect.kind));
-  if (!["passenger", "trade", "cutModule", "refit", "cabins", "rescue"].some((kind) => kinds.has(kind as never))) return;
+  if (!["passenger", "trade", "cutModule", "refit", "cabins", "rescue", "perk"].some((kind) => kinds.has(kind as never))) return;
   // A generator of its own, so meeting one doesn't change what the rest of the run rolls.
   const rng = new Rng(state.rngState ^ 0x210);
   const terms: EventTerms = {};
@@ -57,6 +59,9 @@ export function eventTerms(config: RunConfig, state: RunState, ship: Ship, event
   }
   if (kinds.has("cutModule")) terms.wreck = offered(config.port.modules.filter((module) => !config.scarceModules?.includes(module.id)));
   if (kinds.has("cabins")) terms.mods = draw(spare, 1, rng);
+  if (kinds.has("perk")) {
+    terms.perk = draw((config.port.perks ?? []).filter((perk) => !ship.perks?.some((held) => held.id === perk.id)), 1, rng)[0];
+  }
   if (kinds.has("rescue")) terms.rescue = rng.int(0, 999);
   if (kinds.has("cabins") || kinds.has("rescue")) {
     const rating = Math.max(...config.fightRatings);

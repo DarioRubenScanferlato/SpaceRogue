@@ -8,6 +8,9 @@ try {
   if (process.argv.includes("--perks")) {
     const { perkReport } = await server.ssrLoadModule("/tools/sim/perks.ts");
     console.log(perkReport());
+  } else if (process.argv.includes("--welder")) {
+    const { welderReport } = await server.ssrLoadModule("/tools/sim/welder.ts");
+    console.log(welderReport());
   } else if (process.argv.includes("--plasma")) {
     const { plasmaReport } = await server.ssrLoadModule("/tools/sim/plasma.ts");
     console.log(plasmaReport());

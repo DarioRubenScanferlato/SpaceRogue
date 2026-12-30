@@ -22,6 +22,8 @@ Choices the implementation made where D60 and D61 were silent:
 - Every fuel burnt in a fight counts for the Exhaust feed, by reactors, fuel thrusters or a vent. The Overheat goes on the ship the first gun is aimed at, through its shields.
 - Money counts when an action leaves the player with more than before, up to full hull. Change below 25 is kept. A full hull banks nothing but the change.
 
+The same upgrades can turn up between stations, from the Moonlighting welder (T285): pay 45 credits, or hold the torch for an even chance at it against 6 hull. The upgrade on offer is named and shown on the ship first.
+
 ## Choosing
 
 Preview shows the ship as it will be, with any new cells in green. Confirm or cancel. Cancelling and skipping change nothing. The same ship and choice always give the same result, so there is nothing to place or rotate at this step.
