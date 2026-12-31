@@ -1,7 +1,9 @@
 import type { Scene } from "phaser";
-import { allocationLimit, allocationStep, energyFlow, maxAllocation, powered } from "../game/battle";
+import { allocationLimit, canBurst, energyFlow, maxAllocation, powered, stepSeconds } from "../game/battle";
 import { openingPower, type RunState } from "../game/run";
+import { bindPowerControl, cellWidthFor, drawPowerControl } from "./powerCells";
 import { runConfig } from "./runConfig";
+import { timingHint } from "./timingHint";
 import { colors } from "./theme";
 import { addButton, addText } from "./ui";
 
@@ -76,24 +78,29 @@ export function drawPowerPanel(
         addText(scene, 966, y + 7, `${amount(rate)}/s`, 16, colors.mutedText).setOrigin(1, 0);
         if (!max) return;
         const value = part.allocation;
-        const width = 196 * value / max;
-        scene.add.rectangle(700, y + 31, 196, 3, 0x244a59).setOrigin(0);
-        if (width) scene.add.rectangle(700, y + 31, width, 3, colors.route).setOrigin(0);
-        addText(scene, 1070, y + 6, `${value}/s`, 17, "#9edfff").setOrigin(0.5, 0);
+        const stunned = part.stunLeft ?? 0;
+        const cell = cellWidthFor(max, 166, 18);
+        drawPowerControl(scene.add.graphics(), 984, y + 4, cell, 28, {
+          max, value, limit, unable: !!stunned || (reactor.energy < 1e-9 && produced === 0),
+        });
+        // A fight's panel only shows: what is stopping a module, or its timed defence.
+        if (active) {
+          const state = stunned ? `Stunned ${(stunned * stepSeconds).toFixed(1)}s` :
+            ("points" in part || "upkeep" in part) && canBurst(part) ? timingHint(part).short : "";
+          addText(scene, 700, y + 27, state, 11, stunned ? "#ff7a2f" : "#8fe0b4");
+        }
         if (!edit || active) return;
-        const button = (x: number, text: string, target: number) => {
-          const enabled = target >= 0 && target <= limit;
-          addButton(scene, { x, y: y + 2, width: 36, height: 30 }, text,
-            () => { if (enabled) edit(uid, target); }, enabled);
-        };
-        button(990, "−", value - allocationStep);
-        button(1114, "+", value + allocationStep);
+        bindPowerControl(scene, 984, y + 4, cell, 28, max, () => value, (target) => {
+          // As much of what was asked as the reactor can feed.
+          const given = Math.min(target, limit);
+          if (given !== value) edit(uid, given);
+        });
       });
     }
   });
   label(700, 241, "MODULE");
   label(966, 241, "DRAW").setOrigin(1, 0);
-  label(1070, 241, "ALLOCATION").setOrigin(0.5, 0);
+  label(984, 241, "ALLOCATION");
   const pages = Math.ceil(rows.length / perPage);
   rows.slice(page * perPage, (page + 1) * perPage).forEach((draw, index) => draw(266 + index * 42));
   if (pages > 1) addButton(scene, { x: 930, y: 614, width: 220, height: 28 }, `Next page  ${page + 1} / ${pages}`,

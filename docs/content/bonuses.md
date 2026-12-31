@@ -374,6 +374,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Overvolt rails
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Power fewer guns fully, or spread energy across guns, shields and jets.
@@ -400,6 +402,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Point-defence turret
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Take protection over more firepower at the station.

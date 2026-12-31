@@ -4,7 +4,7 @@
 
 The home screen (T184) shows New Game, Tutorial and Options in that order. Options is disabled. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
 
-Tutorial (T185) uses the regular beta rules with seed 1629 (moved by T270). The suggested route is Quoin of Charter, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a power slider ends guidance and the run continues. New Game and restarts have no guidance.
+Tutorial (T185) uses the regular beta rules with seed 1629 (moved by T270). The suggested route is Quoin of Charter, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a module’s power ends guidance and the run continues. New Game and restarts have no guidance.
 
 A run starts with three steps, in this order:
 

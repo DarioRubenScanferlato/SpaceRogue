@@ -6,19 +6,18 @@ import { drawRunSummary } from "./runSummary";
 import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
 import { GRID_H, GRID_W } from "../game/hull";
-import { Scene, type GameObjects, type Input } from "phaser";
-import { chargeSegments, litOfCell } from "./chargeSegments";
+import { Scene, type GameObjects } from "phaser";
+import { litOfCell } from "./chargeSegments";
+import { bindPowerControl, cellWidthFor, controlWidth, drawPowerControl, energyCells } from "./powerCells";
 import { runConfig } from "./runConfig";
 import { tip } from "./tips";
 import { blackoutWarning,
   opponents,
   canBurst,
   defenceSteps,
-  jetBonus,
   shieldMultiplier,
   volleyCost,
   allocationLimit,
-  allocationStep,
   energyFlow,
   evasionOf,
   maxAllocation,
@@ -50,6 +49,7 @@ import { fly, type Flight } from "./flight";
 import { paintDamage } from "./damage";
 import { ShieldView } from "./shieldView";
 import { describeSupply } from "./supplies";
+import { timingHint } from "./timingHint";
 import { allyTexture, chartTexture, rewardTexture, itemTexture, moduleTexture } from "./art/textures";
 import { lookOf } from "./art/shots";
 import { burnPuff, explode, fire } from "./effects";
@@ -73,23 +73,6 @@ const player = { x: 24, width: 560 };
 const enemy = { x: 696, width: 560 };
 /** Overheat damage and the stacks still on a hull. */
 const heatColor = "#ff7a2f";
-/** A timed defence's state: a few words for its row, and the rule behind them for its card. */
-function timingHint(part: BattleShield | BattleDevice): { short: string; long: string } {
-  const shield = "points" in part;
-  const reward = shield ? `×${shieldMultiplier} charge` : `+${Math.round(jetBonus * 100)}% dodge (60% cap)`;
-  const prize = shield ? `×${shieldMultiplier}` : `+${Math.round(jetBonus * 100)}% dodge`;
-  const duration = defenceSteps * stepSeconds;
-  const say = (short: string, long = short) => ({ short, long });
-  if ("upkeep" in part && part.allocation && part.allocation < part.upkeep) return say(`Needs ${part.upkeep}/s`, `Needs ${part.upkeep}/s · set to zero to reset`);
-  if (part.stunLeft) return say("Stunned", "Stunned · timing continues");
-  if ("upkeep" in part && part.burstSteps && part.allocation && !part.running) return say("No thrust", "No thrust · check reactor power");
-  if (!part.allocation && part.restSteps === defenceSteps) return say(`${prize} ready`, `Ready · power up for ${reward} · ${duration}s`);
-  if (part.allocation && part.restSteps === defenceSteps) return say(`${prize} ready`, `Ready · ${reward} for ${duration}s`);
-  if (part.allocation && (part.burstSteps ?? 0) > 1) return say(`${prize} · ${((part.burstSteps! - 1) * stepSeconds).toFixed(1)}s left`);
-  const left = (defenceSteps - (part.restSteps ?? 0)) * stepSeconds;
-  return say(`${prize} in ${left.toFixed(1)}s`, `${part.allocation ? "Cut power" : "Off"} ${left.toFixed(1)}s → ${reward} for ${duration}s`);
-}
-
 function shieldReadout(shield: BattleShield, battle: BattleState) {
   if (typeof shield.restores === "object") {
     const { minCooldown, points, decaySeconds } = shield.restores;
@@ -122,8 +105,10 @@ function shieldReadout(shield: BattleShield, battle: BattleState) {
   return { short, text, progress: shield.restores === "never" ? Number(shield.points > 0) : progress };
 }
 
-/** The energy sliders, from the left edge of the player's side. */
-const slider = { x: 424, width: 90 };
+/** Where a module's power cells start, from the left edge of the player's side, and the room they have. */
+const controlAt = { x: 412, room: 148 };
+/** Charge bars that are marked in energy, short of the control. */
+const trackWidth = 338;
 /** Where a Plasma gun's Release button sits, in place of the end of its charge bar. */
 const releaseAt = { x: 228, width: 122 };
 
@@ -161,8 +146,7 @@ export class BattleScene extends Scene {
   /** The height shots cross at. */
   private lane = 196;
   private rowHeight = 62;
-  /** The slider being dragged, and the reactor whose balance is being looked at. */
-  private dragged?: number;
+  /** The reactor whose balance is being looked at. */
   private hovered?: number;
   private tooltip!: GameObjects.Graphics;
   /** The chip after each module's name, which opens its card. */
@@ -196,7 +180,6 @@ export class BattleScene extends Scene {
     this.resultParts = [];
     this.leaving = new Set();
     this.sorting = false;
-    this.dragged = undefined;
     this.hovered = undefined;
   }
 
@@ -222,8 +205,8 @@ export class BattleScene extends Scene {
     this.drawAlly(battle);
     this.drawEnemy(battle);
     this.powerHint = tutorial.step === "power" && rows > 0
-      ? hint(this, 305, this.weaponTop - 43, "Change a blue power slider ↓",
-        "Drag left to free power. Drag right to give it to a module. Keep your gun powered to shoot. Press Space to start or pause.", true)
+      ? hint(this, 305, this.weaponTop - 43, "Change a module's power ↓",
+        "Click a cell to set it, or the switch for off. The wheel moves one step. Keep your gun powered to shoot. Press Space to start or pause.", true)
       : undefined;
     addButton(this, { x: 24, y: 660, width: 130, height: 40 }, "", () => this.toggle());
     this.label("pause", 89, 680, 16).setOrigin(0.5);
@@ -274,12 +257,6 @@ export class BattleScene extends Scene {
       if (event.code === "Space") this.toggle();
       if (event.key === "1" || event.key === "2" || event.key === "4") this.changeSpeed(Number(event.key));
     });
-    this.input.on("pointermove", (pointer: Input.Pointer) => {
-      if (this.dragged !== undefined && pointer.isDown) this.slide(this.dragged, pointer.worldX);
-    });
-    this.input.on("pointerup", () => {
-      this.dragged = undefined;
-    });
     this.redraw();
   }
 
@@ -301,19 +278,6 @@ export class BattleScene extends Scene {
   private showDamage?: (lost: number) => void;
   /** Charge shown over each module of the ship, and where those modules are (T260). */
   private deckCharge?: { paint: GameObjects.Graphics; cells: Map<number, { x: number; y: number }[]>; left: number; top: number; cell: number };
-
-  /** A bar marked off in half units of energy, lit as far as the charge has built (T260). */
-  private chargeBar(x: number, y: number, width: number, cost: number, charge: number): void {
-    for (const { from, size, lit } of chargeSegments(cost, charge)) {
-      const left = x + width * from;
-      // A gap between marks, thinner when there are many.
-      const span = Math.max(1, width * size - (width * size > 6 ? 2 : 1));
-      this.bars.fillStyle(colors.track).fillRect(left, y, span, 12);
-      if (!lit) continue;
-      this.bars.fillStyle(0x8fdcff, 0.22).fillRect(left - 1, y - 2, span * lit + 2, 16);
-      this.bars.fillStyle(0x8fdcff).fillRect(left, y, span * lit, 12);
-    }
-  }
 
   /** The same charge, faintly over the module on the ship. */
   private chargeModule(uid: number, fraction: number): void {
@@ -460,18 +424,14 @@ export class BattleScene extends Scene {
     this.redraw();
   }
 
-  /** Gives a module the energy its slider points at, or as much of it as its reactor has to spare. */
-  private slide(uid: number, pointerX: number): void {
+  /** Gives a module the energy asked for, or as much of it as its reactor has to spare. */
+  private setPower(uid: number, asked: number): void {
     const { battle } = this.stage();
-    if (battle.outcome) return;
-    const module = [...battle.weapons, ...battle.shields, ...battle.devices, ...(battle.workshops ?? [])].find((candidate) => candidate.uid === uid)!;
+    if (battle.outcome || this.choosing) return;
+    const module = this.powered(uid);
     const reactor = battle.reactors.find((candidate) => candidate.uid === module.reactorUid)!;
-    const part = Math.max(0, Math.min(1, (pointerX - player.x - slider.x) / slider.width));
-    const asked = Math.round((part * maxAllocation(module)) / allocationStep) * allocationStep;
-    const most = allocationLimit(battle, reactor, module);
-    const given = Math.min(asked, most);
-    const short = `No spare energy in ${reactor.name}`;
-    this.write("message", given < asked ? short : "");
+    const given = Math.min(asked, allocationLimit(battle, reactor, module));
+    this.write("message", given < asked ? `No spare energy in ${reactor.name}` : "");
     if (given === module.allocation) return;
     try {
       this.run = applyAction(runConfig, this.run, { type: "allocate", uid, energyPerSecond: given });
@@ -677,7 +637,7 @@ export class BattleScene extends Scene {
     this.label(`title${module.uid}`, player.x, y, 16).setText(plug ? `${title} (reactor ${number})` : title);
     this.moduleChips.set(module.uid, addText(this, player.x, y - 1, " ? ", 14).setBackgroundColor("#154256").setPadding(3, 2));
     this.label(`effect${module.uid}`, player.x + 332, y, 13, heatColor);
-    this.label(`charge${module.uid}`, player.x + ("points" in module ? 188 : 360), y + 24, 13, colors.mutedText);
+    this.label(`charge${module.uid}`, player.x + ("points" in module ? 188 : trackWidth + 8), y + 24, 13, colors.mutedText);
     if (("points" in module || "upkeep" in module) && canBurst(module)) {
       const compact = this.rowHeight < 57;
       const offset = !compact && "overclock" in module && module.overclock ? 200 : 0;
@@ -695,13 +655,29 @@ export class BattleScene extends Scene {
       if (!("points" in module)) addText(this, player.x + 420, y + 6, "Needs no energy", 14, colors.mutedText);
       return;
     }
-    // A little wider than the track, so both ends are easy to hit.
-    const area = this.add.zone(player.x + slider.x - 10, y, slider.width + 20, 32).setOrigin(0);
-    area.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Input.Pointer) => {
-      this.dragged = module.uid;
-      this.slide(module.uid, pointer.worldX);
-    });
-    this.label(`allocation${module.uid}`, player.x + slider.x + slider.width + 16, y + 16, 15).setOrigin(0, 0.5);
+    const { x, top, cell, height } = this.control(module, row);
+    bindPowerControl(this, x, top, cell, height, maxAllocation(module),
+      () => this.powered(module.uid).allocation, (rate) => this.setPower(module.uid, rate));
+    // A crowded ship has no room above the cells, so the rate sits beside them.
+    const beside = this.rowHeight < 44;
+    this.label(`allocation${module.uid}`, beside ? x - 8 : player.x + player.width, beside ? top + height / 2 : y, beside ? 13 : 16)
+      .setOrigin(1, beside ? 0.5 : 0);
+  }
+
+  /** Where a module's power switch and cells are drawn. */
+  private control(module: BattleWeapon | BattleShield | BattleDevice | BattleWorkshop, row: number) {
+    const y = this.weaponTop + row * this.rowHeight;
+    const cell = cellWidthFor(maxAllocation(module), controlAt.room, 15);
+    const compact = this.rowHeight < 44;
+    return {
+      x: player.x + controlAt.x, top: y + (compact ? 3 : 20), cell,
+      height: compact ? Math.min(20, Math.floor(this.rowHeight) - 8) : 18,
+    };
+  }
+
+  private powered(uid: number) {
+    const { battle } = this.stage();
+    return [...battle.weapons, ...battle.shields, ...battle.devices, ...(battle.workshops ?? [])].find((part) => part.uid === uid)!;
   }
 
   private aim(aim: "hull" | "drone", droneIndex?: number, enemyIndex = 0): void {
@@ -992,7 +968,7 @@ export class BattleScene extends Scene {
     }
 
     battle.reactors.forEach((reactor, index) => {
-      bar(player.x, 308 + this.extra + index * 46, player.width, 12, reactor.energy / reactor.energyCap, colors.fuel);
+      energyCells(bars, player.x, 308 + this.extra + index * 46, player.width, 12, reactor.energyCap, reactor.energy);
       const wear = reactor.wear ? `−1 hull in ${(reactor.wear.remaining * stepSeconds).toFixed(1)}s of output` : "";
       this.write(`limits${reactor.uid}`, [limits(reactor), wear].filter(Boolean).join(" · "));
       this.write(`reactor${reactor.uid}`, `${reactor.energy.toFixed(1)} of ${reactor.energyCap} stored`);
@@ -1009,11 +985,11 @@ export class BattleScene extends Scene {
           .setColor(selected ? "#ffd76a" : weapon.targetDrone ? "#76e5ec" : colors.text);
       }
       const full = weapon.energyPerShot || weapon.cooldownSteps;
-      const track = weapon.release ? releaseAt.x - 8 : 350;
+      const track = weapon.release ? releaseAt.x - 8 : trackWidth;
       const top = this.weaponTop + 26 + index * this.rowHeight;
       // A gun that only waits has no energy to mark off.
       if (weapon.energyPerShot) {
-        this.chargeBar(player.x, top, track, weapon.energyPerShot, weapon.charge);
+        energyCells(bars, player.x, top, track, 12, weapon.energyPerShot, weapon.charge);
         this.chargeModule(weapon.uid, weapon.charge / weapon.energyPerShot);
       } else bar(player.x, top, track, 12, weapon.charge / full, 0xff6a4e);
       if (weapon.release) {
@@ -1038,7 +1014,7 @@ export class BattleScene extends Scene {
       if (cost) this.chargeModule(shield.uid, progress);
       if (this.rowHeight >= 57 || !canBurst(shield)) {
         const top = this.weaponTop + 26 + row * this.rowHeight;
-        if (cost) this.chargeBar(player.x, top, 178, cost, progress * cost);
+        if (cost) energyCells(bars, player.x, top, 178, 12, cost, progress * cost);
         else bar(player.x, top, 178, 12, progress, color);
       }
       const title = this.labels.get(`title${shield.uid}`)!;
@@ -1062,22 +1038,22 @@ export class BattleScene extends Scene {
         const top = this.weaponTop + 26 + row * this.rowHeight;
         // Only a launch is paid for in stored charge. A flying drone runs on upkeep and time.
         if (!active && launchEnergy) {
-          this.chargeBar(player.x, top, 350, launchEnergy, charge);
+          energyCells(bars, player.x, top, trackWidth, 12, launchEnergy, charge);
           this.chargeModule(drive.uid, charge / launchEnergy);
-        } else bar(player.x, top, 350, 12, fraction, moduleStyles.dronePort.color);
+        } else bar(player.x, top, trackWidth, 12, fraction, moduleStyles.dronePort.color);
         this.write(`charge${drive.uid}`, `${drive.upkeep}/s`);
         this.write(`allocation${drive.uid}`, `${drive.allocation}/s`);
         return;
       }
       // Before the first step nothing has been paid yet.
       const on = drive.running || (battle.step === 0 && drive.allocation >= drive.upkeep);
-      if (this.rowHeight >= 57 || !canBurst(drive)) bar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, 12, on ? 1 : 0, moduleStyles.thrusters.color);
+      if (this.rowHeight >= 57 || !canBurst(drive)) energyCells(bars, player.x, this.weaponTop + 26 + row * this.rowHeight, trackWidth, 12, drive.upkeep, on ? drive.upkeep : 0);
       this.write(`charge${drive.uid}`, on ? "on" : "off");
       this.write(`allocation${drive.uid}`, `${drive.allocation}/s`);
     });
     (battle.workshops ?? []).forEach((shop, index) => {
       const row = battle.weapons.length + battle.shields.length + battle.devices.length + index;
-      this.chargeBar(player.x, this.weaponTop + 26 + row * this.rowHeight, 350, shop.energyPerShot, shop.charge);
+      energyCells(bars, player.x, this.weaponTop + 26 + row * this.rowHeight, trackWidth, 12, shop.energyPerShot, shop.charge);
       this.chargeModule(shop.uid, shop.charge / shop.energyPerShot);
       this.write(`charge${shop.uid}`, shop.left === 0 ? "done" : `${shop.charge.toFixed(1)}/${shop.energyPerShot}`);
       this.write(`allocation${shop.uid}`, `${shop.allocation}/s`);
@@ -1105,20 +1081,25 @@ export class BattleScene extends Scene {
       this.write(`overclock${uid}`, mode.pending === undefined ? `Overclock ${state(mode.on)}` : `Overclock ${state(mode.pending)} next charge`);
     }
 
-    // Each slider: its track, a mark at each setting, and the knob.
+    // Each module's off switch and power cells, with the countdown of a timed defence under them.
     [...battle.weapons, ...battle.shields, ...battle.devices, ...(battle.workshops ?? [])].forEach((module, row) => {
       this.write(`effect${module.uid}`, moduleStatus(module));
       if ("energyPerShot" in module && module.energyPerShot === 0) return;
-      const x = player.x + slider.x;
-      const y = this.weaponTop + 16 + row * this.rowHeight;
-      const most = maxAllocation(module);
-      const at = x + (slider.width * module.allocation) / most;
-      bars.fillStyle(colors.track).fillRect(x, y - 3, slider.width, 6);
-      bars.fillStyle(colors.fuel).fillRect(x, y - 3, at - x, 6);
-      for (let value = 0; value <= most; value += allocationStep) {
-        bars.fillStyle(colors.upgrade).fillRect(x + (slider.width * value) / most - 1, y - 7, 2, 14);
+      const { x, top, cell, height } = this.control(module, row);
+      const reactor = battle.reactors.find((candidate) => candidate.uid === module.reactorUid)!;
+      const dry = reactor.energy < 1e-9 && energyFlow(battle, reactor).produced === 0;
+      const unable = !!module.stunLeft || dry;
+      const max = maxAllocation(module);
+      drawPowerControl(bars, x, top, cell, height, {
+        max, value: module.allocation, limit: allocationLimit(battle, reactor, module), unable,
+      });
+      this.labels.get(`allocation${module.uid}`)?.setColor(unable ? colors.mutedText : "#8fdcff");
+      if (("points" in module || "upkeep" in module) && canBurst(module) && this.rowHeight >= 57) {
+        const wait = module.allocation ? module.burstSteps ?? 0 : defenceSteps - (module.restSteps ?? 0);
+        const width = controlWidth(max, cell);
+        bars.fillStyle(colors.track).fillRect(x, top + height + 4, width, 3);
+        bars.fillStyle(0x7bedce).fillRect(x, top + height + 4, width * Math.max(0, Math.min(1, wait / defenceSteps)), 3);
       }
-      bars.fillStyle(colors.route).fillCircle(at, y, 8);
     });
     this.drawTooltip(battle);
 

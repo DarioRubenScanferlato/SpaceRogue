@@ -54,7 +54,11 @@ Each gun shows time to impact. Warnings brighten for the last two seconds. Some 
 
 **Timed defences (T223, beta playtest).** Set a powered shield or powered evasion drive to zero for two battle seconds. Its row counts down until ready. Restoring allocation starts two seconds of bonus. A shield triples the charge bought by each unit of energy. A drive adds 35 percentage points of evasion while its upkeep is paid, with the usual 60% total cap. Free charge, passive fins, fuel boosters and shields with no energy draw gain nothing.
 
-Pause to move sliders. Only simulated steps count. Cutting power again ends the burst. A partial setting starts the timer too, so give jets their full upkeep. Stun and power shortages waste time in the window. Keep shields on through rapid volleys, use a long windup to reset, or risk the jets against a piercing shot. Releasing power after a hit leaves more for the gun during an exposed core. [Matched results](opening-study.md#timed-defences-t223).
+Pause to change power. Only simulated steps count. Cutting power again ends the burst. A partial setting starts the timer too, so give jets their full upkeep. Stun and power shortages waste time in the window. Keep shields on through rapid volleys, use a long windup to reset, or risk the jets against a piercing shot. Releasing power after a hit leaves more for the gun during an exposed core. [Matched results](opening-study.md#timed-defences-t223).
+
+## Setting power (T274, T275)
+
+Energy is drawn as blue rectangles, light when full and dark when empty (owner, T274). Each is half a unit: stored energy, a module's charge and its power setting all use them. A module has an off switch and one cell for each 0.5 of energy a second it can use. Click a cell to set that rate, or turn the wheel for one step. Cells its reactor can't feed are striped. A stunned or dry module keeps its setting with a faded switch. The fight and the Power tab draw the same control.
 
 ## Overheat
 

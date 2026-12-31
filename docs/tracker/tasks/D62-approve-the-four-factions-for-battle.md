@@ -3,7 +3,7 @@ id: D62
 title: Approve the four factions for battle
 epic: E7
 kind: decision
-status: todo
+status: done
 depends_on: [T272]
 version: beta
 ---
@@ -24,3 +24,5 @@ Should all four factions go into battles as written? You closed T272 and noted �
 Yes, all four as written, with the bonuses simulated before the numbers settle. You can also name the ones to build, or set verdicts on the entries and answer “as marked”.
 
 ## Decision
+
+Yes, approved
