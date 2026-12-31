@@ -1,6 +1,42 @@
 # Characters who talk (T224)
 
-An investigation. Nothing here is built, and no character is drawn or approved. Prices and terms were read on 2026-12-30.
+An investigation, with what has since been built from it. The portrait generator now exists ([below](#what-is-built-t298)), but the game doesn't show it yet, and no named character is approved. Prices and terms were read on 2026-12-30.
+
+## What is built (T298)
+
+Code draws animated portraits of humans and of one alien race, The Long Table, from a seed. They are 96 px art in four brightness steps of one colour. Each character has calm, pleased, wary and alarmed faces, and every one of them idles (a blink and a slow bob) and talks.
+
+![Two humans and two of The Long Table idling and talking through the four expressions](pictures/t298-talking.png)
+
+![Humans, seeds 1 to 16 as they come](pictures/t298-humans.png)
+
+![The Long Table, seeds 1 to 16 as they come](pictures/t298-aliens.png)
+
+![Six chosen seeds across the four expressions, at rest and with the mouth open](pictures/t298-expressions.png)
+
+**Browse more.** Run `npm run dev` and open <http://localhost:5173/tools/characters/>. Step through seeds or type one, switch between humans and The Long Table, pick an expression, press Talk to type a line, and switch between amber and green. The page isn't part of the published build. `node tools/art/render.mjs tools/characters/sheets.ts` redraws the four pictures above.
+
+**Use it.** `src/scenes/art/character.ts` is the whole interface. Nothing keeps time: the caller passes it.
+
+```ts
+const who = character(seed, "human"); // or "long table"
+const pose = poseAt(who, now, "wary", talkingMouth(line, msSinceTheLineBegan));
+const pixels = toPixels(who.draw(pose), tints.amber); // or tints.green, or any "rrggbb"
+```
+
+A pose is an expression, one of four mouth shapes, one of three eyelid positions and a bob. Each is drawn the first time it is asked for and then kept.
+
+**The Long Table, not Omnigrasp.** A gourmet race can carry a mood in its tasting feelers, head crest and side frills as well as its face, so an expression changes the outline. Omnigrasp's arms and freight would mostly fall outside a head and shoulders.
+
+**How well the faces work.** At 4× they read as faces at once, and eyes, brows and mouth tell the four expressions apart. The limits:
+
+- Humans all look straight ahead and are built the same way, so they can look related. Hair, headwear and kit set them apart far more than faces do.
+- Age shows mostly as grey hair and a few lines.
+- Dark skin with black hair is the dimmest portrait. It stays readable, with less detail than a fair face.
+- White and fair hair can show as flat bright shapes, and a headwrap can read as hair with a band.
+- The Long Table hold up better than the humans. Their weak points are a crowded nose, feelers and mouth, and feelers that cross the cheeks when pleased or alarmed.
+
+The rest of this page is the study as it was written before the generator.
 
 ## The look: a monochrome terminal
 

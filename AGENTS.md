@@ -159,6 +159,7 @@ Needs Node 22.12 or later.
 - Serve the build: `npm run preview`
 - Publish: a push to `main` tests, builds and deploys the game to GitHub Pages (`.github/workflows/pages.yml`). Only on the owner's request ([Branches](#tracking-progress))
 - Progress page: `npm run tracker`. [Content approvals](http://localhost:5180/#/approvals) lists pending entries across catalogues (T261). [In game](http://localhost:5180/#/ingame) rates everything the game holds, to find what to replace (T271).
+- Talking characters (T298): `npm run dev`, then http://localhost:5173/tools/characters/ to browse seeds and watch them idle and talk. It is not in the published build. `node tools/art/render.mjs tools/characters/sheets.ts` redraws the pictures in [characters](docs/design/characters.md#what-is-built-t298).
 - Get your session tag with `npm run --silent cost -- --session`. `npm run cost` fills in `docs/tracker/costs.md` from Claude Code and Codex logs on this machine
 - Simulate three beta acts and rank ship mods: `npm run --silent sim -- --campaign` ranks mods and `npm run --silent sim -- --recovery` compares the four recovery scenarios in [the campaign study](docs/design/recovery-study.md).
 - Compare single enemies, pairs and trios on matched starts (T199) with `npm run sim -- --formations`, and support ships (T200) with `npm run sim -- --support`, and the rescued escort (T201) with `npm run sim -- --escort`.

@@ -3,10 +3,36 @@ id: T298
 title: Generate animated pixel art talking characters
 epic: E8
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: v1
 ---
+
+## Review brief
+
+Code now draws animated talking characters from a seed: humans and The Long Table, in amber or green. Each has calm, pleased, wary and alarmed faces that blink, bob and talk. Nothing shows them in the game yet. The dialog screen, named characters and events are later work.
+
+![Two humans and two of The Long Table idling and talking](../../design/pictures/t298-talking.png)
+
+![Humans, seeds 1 to 16 as they come](../../design/pictures/t298-humans.png)
+
+![The Long Table, seeds 1 to 16 as they come](../../design/pictures/t298-aliens.png)
+
+![Six chosen seeds across the four expressions](../../design/pictures/t298-expressions.png)
+
+**Watch them move.** Run `npm run dev` and open <http://localhost:5173/tools/characters/>. Use the arrow keys or the seed field for more characters, and Space to talk.
+
+**Trade-offs.** The faces read and the expressions are clear, but the humans look related: hair, headwear and kit set them apart more than faces do. Age is faint, dark skin with black hair is the dimmest portrait, and white hair can look flat. The Long Table hold up better. [More on the limits](../../design/characters.md#what-is-built-t298).
+
+**Not checked.** The portraits have only been seen on this page, not inside a dialog screen. Green was checked less than amber. Not every seed has been looked at.
+
+**Open questions.**
+
+1. Are the human faces good enough to use? Suggested: yes, for event characters. Choose the seed by eye for anyone who returns, and keep helmets and hats common.
+2. Should a named character be a seed you pick, or a description (hair, headwear, age) the code follows? Suggested: a seed you pick, until one character can't be found that way.
+3. Amber or green? Suggested: amber for everyone, keeping green for a later use such as a distress channel.
+
+Accepting means this generator and The Long Table's look are what dialogs will use. It approves no named character.
 
 ## Goal
 
@@ -30,3 +56,8 @@ Dialogs can show animated pixel art characters that the game generates, starting
 - Tests show that the same seed gives the same frames.
 - The review brief shows at least 12 of each and an animation, and says how to browse more seeds and watch them move.
 - Checked in the browser. `npm test` and `npm run typecheck` pass.
+
+## Progress log
+
+- 2026-12-31: started on `development`. An agent at high reasoning effort builds it, as the requirements ask.
+- 2026-12-31: built the generator (`src/scenes/art/portrait.ts`, `humanPortrait.ts`, `alienPortrait.ts`, `character.ts`, with tests), the browsing page and picture script (`tools/characters/`), four pictures and the review brief. The Long Table is the alien race. Checked the page in muted headless Chrome: idle and talking animate, both races, the four expressions and both colours switch. 1,500 seeds of each race stay inside the canvas. Not checked: inside a dialog screen (none exists), and by ear (there is no sound).
