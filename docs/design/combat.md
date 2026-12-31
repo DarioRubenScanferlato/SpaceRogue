@@ -277,3 +277,14 @@ The last energy setting you give each module is kept for the run and opens the n
 **Planning the opening (T252).** Click the ship, then Power. The panel previews the next combat roll without advancing it. Output, draw and balance use the same calculation as the reactor in combat. Draw is the current request, which can be below the slider setting for an idle workshop or a drive below upkeep. Each reactor has its own reserve and its own limit. A surplus on one cannot cover a shortfall on another.
 
 Use the half-unit controls between battles. A stored charge allows explicit settings above generation. Planning an excess also saves other active settings on that reactor so they stay in place. Otherwise untouched modules use the normal opening allocation. An empty store limits new demand to generation. A refit that makes a preference too high limits it to sustainable power for that opening and keeps the original preference. The preview reflects the current ship, cargo and event charge. They can change before combat. In a fight the panel shows a read-only snapshot.
+
+## Echo barrel (T301)
+
+It charges like any gun, then fires a copy of the last volley another of your guns fired, at its own target.
+
+- The copy takes the damage and shots as they left the gun, with their effects, such as piercing, Overheat or Slow. A Foundry twin's two volleys are both copied.
+- It pays that volley's ammo again, and waits, charged, while there isn't enough.
+- Until something else has fired in the fight, it holds its charge.
+- Ship mods and grafts apply to its shots as to any others. Boosters beside it change its charge and ammo, not the damage it copies.
+- It can't be fused, upgraded or chosen for the vow.
+

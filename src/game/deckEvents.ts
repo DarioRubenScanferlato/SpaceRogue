@@ -34,7 +34,8 @@ export function weldPairs(ship: Ship, hold: Hold, weld: Weld, offer?: Module, li
 /** Fitted weapons whose vow leaves room in the hold for every other one. */
 export function vowable(ship: Ship, hold: Hold): number[] {
   if (ship.vow !== undefined) return [];
-  return ship.installed.filter((owned) => owned.module.type === "weapon" && owned.loan === undefined
+  // An Echo barrel on its own has nothing to repeat.
+  return ship.installed.filter((owned) => owned.module.type === "weapon" && !owned.module.echo && owned.loan === undefined
     && cargoOverflow(vow(ship, owned.uid), hold) <= cargoOverflow(ship, hold)).map(({ uid }) => uid);
 }
 

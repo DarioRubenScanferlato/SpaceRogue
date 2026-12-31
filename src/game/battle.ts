@@ -193,9 +193,19 @@ export interface BattleWeapon extends Charging, ShotTraits {
   jumps?: readonly { uid: number; steps: number }[];
   /** A fused gun's other volley, which follows the first. */
   second?: Barrel;
+  /** Repeats the last volley another gun fired. */
+  echo?: true;
   /** Grafts: each volley also hits what isn't aimed at, and a kill repairs. */
   splinter?: true;
   killRepair?: number;
+}
+
+/** A volley as it was fired, kept for an Echo barrel. */
+export interface Echoed {
+  /** The gun that fired it. */
+  from: string;
+  barrel: Barrel;
+  second?: Barrel;
 }
 
 /** What one of a fused gun's two volleys brings with it. */
@@ -398,6 +408,8 @@ export interface BattleState {
   hull: number;
   maxHull: number;
   reactors: BattleReactor[];
+  /** The last volley a gun other than an Echo barrel fired. */
+  lastVolley?: Echoed;
   weapons: BattleWeapon[];
   shields: BattleShield[];
   devices: BattleDevice[];
@@ -652,6 +664,7 @@ function preparePower(
         ...(module.grows && { grows: true, kills: 0 }),
         ramp: 0,
         ...(module.second && { second: barrelOf(module.second) }),
+        ...(module.echo && { echo: true as const }),
         ...(module.graft === "splinter" && { splinter: true as const }),
         ...(module.graft === "leech" && { killRepair: graftRepair }),
       });
@@ -1874,6 +1887,8 @@ function playerFires(state: BattleState, events: BattleEvent[]): void {
 function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEvent[]): void {
   const charged = weapon.energyPerShot === 0 ? weapon.cooldownSteps : weapon.energyPerShot;
   if (weapon.stunLeft || (weapon.release ? !weapon.releasing : weapon.charge < charged - epsilon)) return;
+  // An Echo barrel holds its charge until there is something to repeat.
+  if (weapon.echo && !takeEcho(state, weapon)) return;
   const volley = volleyOf(weapon);
   delete weapon.releasing;
   const cost = volleyCost(state, weapon);
@@ -1901,8 +1916,32 @@ function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEve
     enemyIndex: weapon.enemyIndex ?? 0,
     ...(weapon.targetDrone && weapon.droneIndex !== undefined && { droneIndex: weapon.droneIndex }),
   };
+  if (!weapon.echo) state.lastVolley = echoOf(weapon, ramped, shots, volley.overheat);
   splinter(state, weapon, events);
   playerShot(state, weapon, events);
+}
+
+/** What was fired: the damage and shots it left with, so ramps and full stores aren't counted twice. */
+function echoOf(weapon: BattleWeapon, damage: number, shots: number, overheat: number | undefined): Echoed {
+  const { ammoPerShot, trait, firstHit, leech, slow, stun, brownout, vulnerableSeconds, weakSeconds, piercing, second } = weapon;
+  const settled = trait?.kind === "ramp" || trait?.kind === "extraShotAtFullEnergy" ? undefined : trait;
+  return {
+    from: weapon.name,
+    barrel: { name: weapon.name, damage, shots, ammoPerShot, trait: settled, firstHit, leech, slow, stun, brownout,
+      vulnerableSeconds, weakSeconds, overheat, piercing, ramp: 0 },
+    ...(second && { second: { ...second, ramp: 0 } }),
+  };
+}
+
+/** Loads the Echo barrel with the last volley, under its own name. */
+function takeEcho(state: BattleState, weapon: BattleWeapon): boolean {
+  const last = state.lastVolley;
+  if (!last) return false;
+  const { name } = weapon;
+  Object.assign(weapon, last.barrel, { name });
+  if (last.second) weapon.second = { ...last.second, name };
+  else delete weapon.second;
+  return true;
 }
 
 /** A Splinter graft: half the volley's damage at once on every ship and drone that isn't aimed at. */

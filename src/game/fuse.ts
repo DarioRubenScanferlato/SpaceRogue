@@ -6,7 +6,7 @@ export const fusedId = "fused-gun";
 
 /** Guns a foundry can join. Held charges, growing guns, lone guns and twins don't share a trigger. A borrowed gun isn't yours to cut up. */
 function fusable({ module, loan }: InstalledModule): boolean {
-  return module.type === "weapon" && loan === undefined && !module.release && !module.grows && !module.loneFactor && !module.barrels;
+  return module.type === "weapon" && loan === undefined && !module.release && !module.grows && !module.loneFactor && !module.barrels && !module.echo;
 }
 
 /** Every two fitted guns that can become one, the one with more cells first. */

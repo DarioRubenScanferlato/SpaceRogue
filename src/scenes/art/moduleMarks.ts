@@ -43,6 +43,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   backdraft: ["orange", "**+./.**+/**+./.**+"],
   "last-gun": ["red", "####/#**#/#**#/####"],
   "blood-lance": ["red", "..+./.**./****/.**."],
+  "echo-barrel": ["cyan", "**../..**/**../..**"],
   "heirloom-gun": ["yellow", ".+*./..*./..*./.###"],
 
   // Cargo bays

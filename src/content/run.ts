@@ -44,7 +44,7 @@ const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, esc
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
   "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
   "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper",
-  "cowards-core", "blood-lance"];
+  "cowards-core", "blood-lance", "echo-barrel"];
 
 // D37: ordinary enemies of each later act in thirds, weakest first. Ranked by `npm run sim -- --ratings`:
 // enemy wins, then hull taken from the fleets entering that act.

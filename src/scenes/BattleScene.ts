@@ -376,7 +376,7 @@ export class BattleScene extends Scene {
       this.add.rectangle(640, y + 36, 636, 72, 0x102f40).setStrokeStyle(1, colors.connection);
       const sprite = this.add.image(370, y + 36, moduleTexture(this, module));
       sprite.setScale(Math.min(1, 72 / sprite.width, 56 / sprite.height));
-      const detail = module.type === "weapon" ?
+      const detail = module.type === "weapon" && !module.echo ?
         `${module.shots} × ${module.damage} damage · ${module.cooldownSeconds}s · ${module.energyPerShot} energy` +
           (module.piercing ? " · pierces" : module.overheat ? ` · +${module.overheat} heat` : "") :
         module.type === "shield" ? `${module.capacity} shield · restores 1 every ${module.restoreSeconds}s` : moduleNotes(module);
@@ -1007,12 +1007,17 @@ export class BattleScene extends Scene {
     });
 
     battle.weapons.forEach((weapon, index) => {
+      // What an Echo barrel would repeat goes in its title.
+      const echoing = !weapon.echo ? "" : battle.lastVolley ? `   ·   repeats ${battle.lastVolley.from}` : "   ·   waits for another gun";
       if (battle.escorts || this.droneIcons.size) {
         const selected = this.aiming === weapon.uid;
         const aim = battle.escorts ? `${"ABC"[weapon.enemyIndex ?? 0]} ${weapon.targetDrone ? "drone" : "hull"}` : weapon.droneIndex === undefined ? "Hull" :
           this.droneIcons.size > 1 ? `Drone ${weapon.droneIndex + 1}` : "Drone";
-        this.labels.get(`title${weapon.uid}`)!.setText(`${weapon.name}  →  ${aim}${selected ? "   ·   Select target" : ""}`)
+        this.labels.get(`title${weapon.uid}`)!.setText(`${weapon.name}  →  ${aim}${selected ? "   ·   Select target" : echoing}`)
           .setColor(selected ? "#ffd76a" : weapon.targetDrone ? "#76e5ec" : colors.text);
+      } else if (weapon.echo) {
+        const number = battle.reactors.findIndex((reactor) => reactor.uid === weapon.reactorUid) + 1;
+        this.write(`title${weapon.uid}`, `${weapon.name}${battle.reactors.length > 1 ? ` (reactor ${number})` : ""}${echoing}`);
       }
       const full = weapon.energyPerShot || weapon.cooldownSteps;
       const track = weapon.release ? releaseAt.x - 8 : trackWidth;

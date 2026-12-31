@@ -48,6 +48,12 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
       ];
     case "weapon": {
       const perSecond = (amount: number) => Math.round((amount / module.cooldownSeconds) * 100) / 100;
+      // An Echo barrel has no damage of its own to show.
+      if (module.echo) return [
+        { label: "Cooldown", value: module.cooldownSeconds, text: `${module.cooldownSeconds} s`, isCost: true },
+        { label: "Energy used/s", value: perSecond(module.energyPerShot), text: `${perSecond(module.energyPerShot)}`, isCost: true },
+        cells,
+      ];
       // A ramping weapon shows its first and best numbers, with the bar at its best.
       const ramp = module.trait?.kind === "ramp" ? module.trait : undefined;
       // An upgrade raises the first hit, and the ramp's limit stays where it is.
@@ -138,6 +144,9 @@ export function moduleNotes(module: Module): string {
     }
   }
   const notes = "effects" in module ? (module.effects ?? []).map(describeEffect) : [];
+  if (module.type === "weapon" && module.echo) {
+    notes.push("Repeats the last volley another gun fired, and pays its ammo. Waits, charged, until there is one. Damage boosts beside it do nothing");
+  }
   notes.push(...gunMarks(module));
   if (module.type === "weapon" && module.slow) {
     const { target, seconds } = module.slow;

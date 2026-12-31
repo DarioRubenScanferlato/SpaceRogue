@@ -607,7 +607,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Echo barrel
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10

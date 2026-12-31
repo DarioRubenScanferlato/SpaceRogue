@@ -120,7 +120,7 @@ it("gives every eligible beta module two distinct mechanical refits on the origi
     // The T270 and T294 modules have no reviewed refits yet.
     const fixed = module.type === "booster" || module.type === "dronePort" ||
       ["sensor-mast", "backdraft", "last-gun", "welding-plant", "feed-hopper",
-        "cowards-core", "bounce-screen", "jumper-cables", "blood-lance"].includes(module.id);
+        "cowards-core", "bounce-screen", "jumper-cables", "blood-lance", "echo-barrel"].includes(module.id);
     let last = module;
     for (const upgrades of [1, 2]) {
       const current = baseModule({ module, uid: 1, upgrades });

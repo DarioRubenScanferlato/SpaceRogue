@@ -115,7 +115,7 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
       bars.fillStyle(colors.track).fillRect(122, top + 6, w, 5);
       bars.fillStyle(s.isCost ? colors.cost : colors.good).fillRect(122, top + 6, w * Math.min(1, s.value / (s.max || 1)), 5);
     });
-    const volley = module.type === "weapon"
+    const volley = module.type === "weapon" && !module.echo
       ? `Per volley   •   ${module.shots} × ${module.damage}${module.firstHit ? " + " + module.firstHit : ""} damage   /   ${module.ammoPerShot ? module.ammoPerShot + " ammo" : module.energyPerShot + " energy"}` : "";
     description = [volley, moduleNotes(module), subject.note].filter(Boolean).join("\n");
     note.setY(68 + stats.length * 23);

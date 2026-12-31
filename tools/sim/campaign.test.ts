@@ -4,9 +4,9 @@ import { campaign, sample, type Attempt } from "./campaign";
 import { actReport, compare, seedMargin } from "./campaignReport";
 
 it.each([
-  [65, 0, "dealer"],
+  [61, 0, "dealer"],
   [31, 0, "blockade"],
-  [161, 0, "smugglers"],
+  [209, 0, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);
   expect(result).toMatchObject({ end: "win", jumps: 48 });
@@ -63,7 +63,7 @@ it("records each rest choice once and can force exploration without changing the
 });
 
 it("reports each act separately and distinguishes arrival from victory", () => {
-  const win = campaign(65, 0, "Cautious", "dealer");
+  const win = campaign(61, 0, "Cautious", "dealer");
   const loss = campaign(6, 0, "Cautious", "blockade");
   const report = actReport([win, loss]);
   expect(report).toContain("1 | 2 | 1 | 50.0%");

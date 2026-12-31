@@ -213,6 +213,8 @@ export interface Weapon extends ModuleBase {
   release?: "damage" | "shots";
   /** The two guns a fused one was made of, kept whole so that each keeps its own numbers (T296). */
   barrels?: readonly [Weapon, Weapon];
+  /** Fires whatever another of your guns fired last, and pays its ammo (T301). */
+  echo?: true;
   /** A fused gun's other volley, which follows the first. */
   second?: Weapon;
   /** Set on the ship's copy: what the run has done to this gun. */
