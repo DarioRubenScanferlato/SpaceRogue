@@ -3,7 +3,7 @@ id: T275
 title: Build the chosen energy bars in combat and the ship panel
 epic: E9
 kind: build
-status: todo
+status: in_progress
 depends_on: [T274]
 version: beta
 ---
@@ -23,3 +23,7 @@ Setting energy looks and works the same in a fight and in the ship panel.
 
 - In the browser, set power in a fight and in the Power tab: zero, part, full, a shortfall and two reactors. Include screenshots of both screens.
 - Run `npm test` and `npm run typecheck`.
+
+## Progress log
+
+- 2026-12-31, `development`. Claimed. Building design A, the power cells the owner picked on T274.

@@ -3,7 +3,7 @@ id: T274
 title: Offer four designs for the energy allocation bars
 epic: E9
 kind: build
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
@@ -99,3 +99,4 @@ implement A
 - 2026-12-30, `development`. Owner note: design A redrawn with blue allocation cells and a blue stored-energy bar; the other three pictures are unchanged; card asks to accept so T275 can build. npm test and typecheck pass. Pictures only, no shipped screen changed.
 - 2026-12-30, `development`. Revise all four studies to use matching blue rectangular cells for charge, storage and allocation.
 - 2026-12-30, `development`. All four 1280 × 720 Chrome studies now use the same half-unit rectangles for allocation, storage and charge. Updated defence timers and review card. Typecheck and 906 tests passed. Static designs only. Review A before T275.
+- 2026-12-31, `development`. The owner picked design A (“implement A”). The four studies and recommendation are on the card, so this task is closed. T275 builds it. No pictures or code changed. npm test 914 pass, typecheck clean.
