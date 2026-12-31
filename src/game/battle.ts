@@ -166,6 +166,7 @@ export interface Charging extends Powered {
 
 export interface BattleWeapon extends Charging, ShotTraits {
   release?: "damage" | "shots";
+  leech?: number;
   /** Released and due to fire on the next step. */
   releasing?: boolean;
   baseCooldownSeconds: number;
@@ -604,6 +605,7 @@ function preparePower(
         ...(module.overheat && { overheat: module.overheat }),
         ...(module.piercing && { piercing: true }),
         ...(module.release && { release: module.release }),
+        ...(module.leech && { leech: module.leech }),
         charge: (module.openingCharge ?? 0) * (module.energyPerShot || steps(module.cooldownSeconds)),
         ...(module.firstHit && { firstHit: module.firstHit }),
         ...(module.freeEvery && { freeEvery: module.freeEvery, volleys: 0 }),
@@ -1918,6 +1920,8 @@ function shootAt(
   enemy.shieldPoints -= up - screen.points;
   if (breaker && shielded && screen.points === 0) enemy.shieldPause = steps(breaker.pauseSeconds);
   events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
+  // Only what got past the shields counts as hull damage.
+  if (weapon.leech && taken.damage > taken.absorbed) state.hull = Math.min(state.maxHull, state.hull + weapon.leech);
   if (enemy.hull <= 0) {
     if (weapon.grows) grow(weapon);
     destroyed(state, enemy);

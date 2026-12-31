@@ -154,3 +154,8 @@ export const heirloomGun: Weapon = {
   type: "weapon", id: "heirloom-gun", name: "Heirloom gun", price: 12, shape: ["#"],
   damage: 1, shots: 1, cooldownSeconds: 5, energyPerShot: 2.5, ammoPerShot: 0, grows: true,
 };
+
+export const bloodLance: Weapon = {
+  type: "weapon", id: "blood-lance", name: "Blood lance", price: 42, shape: ["###"],
+  damage: 4, shots: 1, cooldownSeconds: 6, energyPerShot: 15, ammoPerShot: 0, leech: 1,
+};

@@ -623,7 +623,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Blood lance
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10

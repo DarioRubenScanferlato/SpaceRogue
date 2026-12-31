@@ -4,7 +4,7 @@ import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./en
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
 import { courierEvents, escortEvent, events, lastingEvents, recutEvent, upgradeEvent } from "./events";
-import { betaWeapons, heirloomGun, plasmaSpark } from "./modules/weapons";
+import { betaWeapons, heirloomGun, plasmaSpark, bloodLance } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
 import { cowardsCore, overdriveCore, weldingPlant } from "./modules/reactors";
@@ -43,7 +43,7 @@ const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, esc
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
   "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
   "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper",
-  "cowards-core"];
+  "cowards-core", "blood-lance"];
 
 // D37: ordinary enemies of each later act in thirds, weakest first. Ranked by `npm run sim -- --ratings`:
 // enemy wins, then hull taken from the fleets entering that act.
@@ -127,7 +127,7 @@ export const betaRun: RunConfig = {
     consumables,
     items: betaItems,
     modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper,
-      cowardsCore, bounceScreen, jumperCables],
+      cowardsCore, bounceScreen, jumperCables, bloodLance],
     bonus: { ...port.bonus, special: { chance: 0.6, heirloom: heirloomGun } },
     perks,
     prices: { ...port.prices, droneUnits: 6, repair: 3 },

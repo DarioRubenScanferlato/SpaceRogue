@@ -165,6 +165,7 @@ export function moduleNotes(module: Module): string {
     notes.push(`Brownout cuts enemy reactor output by ${reduction}/s for ${seconds}s. Hits stack independently.`);
   }
   if (module.type === "weapon" && module.trait) notes.push(describeTrait(module.trait));
+  if (module.type === "weapon" && module.leech) notes.push(`Each shot that damages a hull repairs ${module.leech} of yours`);
   if (module.type === "weapon" && module.loneFactor) notes.push("Double damage while it is the only weapon on the deck");
   if (module.type === "weapon" && module.exhaust) notes.push(`Touching a thruster, each shot adds ${module.exhaust} Overheat`);
   if (module.type === "weapon" && module.grows) notes.push("Each enemy ship it kills adds 1 damage and 1s of cooldown for the run");

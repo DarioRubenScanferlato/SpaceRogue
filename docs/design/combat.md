@@ -32,7 +32,7 @@ The listed time is for one point at full power. Divide energy per point by actua
 
 **Sharing energy.** Alpha powers the cheapest weapons first. In beta (D36), each reactor gives its assigned weapons 0.5 energy per second in seeded rounds until demand or generation runs out. Other modules retain their priority. The player can still allocate stored power manually.
 
-**Draw rates.** Avoid rates that aren't a multiple of 0.5 a second.
+**Draw rates.** Avoid rates that aren't a multiple of 0.5 a second. Where a card's energy and time give one, keep the time and round the energy up (T104, D63).
 
 **Elites (T101, D34).** Keep the first third of each sixteen-jump beta act free of elites. Scatter three or four visible elite battles on distinct steps from seven through fifteen. Keep a route to the boss that avoids them.
 

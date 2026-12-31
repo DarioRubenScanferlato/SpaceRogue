@@ -3,7 +3,7 @@ import { addText } from "./ui";
 
 // One guided opening per menu selection. Scene restarts keep the current step.
 export const tutorial: { step?: "pick" | "equip" | "leave" | "travel" | "power" } = {};
-export const tutorialSeed = 6143;
+export const tutorialSeed = 9022;
 
 export function hint(scene: Scene, x: number, y: number, action: string, detail: string, above = false) {
   const cue = addText(scene, x, y, action + "   ·   ?", 16, "#ffdf89")

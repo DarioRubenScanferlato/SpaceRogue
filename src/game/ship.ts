@@ -169,6 +169,8 @@ export interface Brownout {
 }
 
 export interface Weapon extends ModuleBase {
+  /** Hull repaired by each of its shots that damages an enemy hull. */
+  leech?: number;
   /** Damage is multiplied by this while no other weapon is on the deck. */
   loneFactor?: number;
   /** Overheat stacks a shot adds while the weapon touches a thruster. */

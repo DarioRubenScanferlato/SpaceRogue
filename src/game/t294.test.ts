@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cowardsCore } from "../content/modules/reactors";
 import { bounceScreen } from "../content/modules/shields";
 import { jumperCables } from "../content/modules/utilities";
+import { bloodLance } from "../content/modules/weapons";
 import { betaRun, scarceModules } from "../content/run";
 import { createBattle, powerUp, stepBattle, type BattleState, type Enemy, type EnemyWeapon } from "./battle";
 import { buildShip, type InstalledModule, type Module, type Ship, type Weapon } from "./ship";
@@ -31,11 +32,11 @@ function primed(state: BattleState): BattleState {
   return state;
 }
 
-it("sells all three at beta ports, with the Rare reactor held scarce", () => {
+it("sells all four at beta ports, with the Rare ones held scarce", () => {
   const sold = betaRun.port.modules;
-  expect(sold).toEqual(expect.arrayContaining([cowardsCore, bounceScreen, jumperCables]));
-  expect([cowardsCore.price, bounceScreen.price, jumperCables.price]).toEqual([34, 26, 24]);
-  expect(scarceModules).toContain("cowards-core");
+  expect(sold).toEqual(expect.arrayContaining([cowardsCore, bounceScreen, jumperCables, bloodLance]));
+  expect([cowardsCore.price, bounceScreen.price, jumperCables.price, bloodLance.price]).toEqual([34, 26, 24, 42]);
+  expect(scarceModules).toEqual(expect.arrayContaining(["cowards-core", "blood-lance"]));
   expect(scarceModules).not.toContain("bounce-screen");
 });
 
@@ -130,5 +131,32 @@ describe("Jumper cables", () => {
     ship.installed = ship.installed.filter((owned) => owned.module !== jumperCables);
     ship.stowed.push({ uid: 20, module: jumperCables, upgrades: 0 });
     expect(fight(ship).weapons.every((gun) => !gun.jumps)).toBe(true);
+  });
+});
+
+describe("Blood lance", () => {
+  const due = (enemy: Partial<Enemy> = {}, hull = 10) => {
+    const battle = fight({ ...fit([reactor, 0, 0], [bloodLance, 2, 0]), hull }, { ...dummy, weapons: [claw], ...enemy });
+    battle.weapons[0]!.charge = bloodLance.energyPerShot;
+    return battle;
+  };
+
+  it("repairs 1 hull for a shot that damages the enemy hull", () => {
+    const after = step(due());
+    expect(after.enemy.hull).toBe(96);
+    expect(after.hull).toBe(11);
+  });
+
+  it("repairs nothing for a shot a shield holds whole, and never past the maximum", () => {
+    const held = due();
+    held.enemy.shieldPoints = 4;
+    held.enemy.shields = { capacity: 4, restoreSeconds: 100 };
+    expect(step(held).enemy.hull).toBe(100);
+    expect(step(held).hull).toBe(10);
+    expect(step(due({}, 30)).hull).toBe(30);
+  });
+
+  it("repairs nothing for a miss", () => {
+    expect(step(due({ evasion: 1 })).hull).toBe(10);
   });
 });
