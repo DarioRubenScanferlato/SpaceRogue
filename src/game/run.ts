@@ -388,7 +388,7 @@ function resolveAction(config: RunConfig, state: RunState, action: RunAction): R
         ammoVolleys: battle.breech?.volleys,
         // Running from the rescue leaves the other ship to it.
         escort: battle.ally && battle.ally.hull <= 0 ? undefined : state.escort,
-        stage: { name: "travel", ship: { ...withKills(ship, battle), hull: battle.hull } },
+        stage: { name: "travel", ship: { ...afterFight(ship, battle), hull: battle.hull } },
       }, battle.damageTaken ?? 0);
     }
     case "leaveBattle":
@@ -516,6 +516,19 @@ function payForPads(state: RunState, stage: BattleStage, battle: BattleState): R
 }
 
 /** What a gun learned in the fight stays with it. */
+/** What a fight changes on the ship for good: kills, Scar tissue's growth and a switch that has gone off. */
+function afterFight(ship: Ship, battle: BattleState): Ship {
+  let after = withKills(ship, battle);
+  if (battle.scarred) after = { ...after, buffs: [...after.buffs, { kind: "maxHull", amount: battle.scarred }] };
+  if (battle.switched) {
+    const used = (item: Item) => item.effects.some(effect => effect.kind === "deadMan");
+    after = { ...after,
+      spent: [...(after.spent ?? []), ...after.items.filter(({ item }) => used(item)).map(({ item }) => item.id)],
+      items: after.items.filter(({ item }) => !used(item)) };
+  }
+  return after;
+}
+
 function withKills(ship: Ship, battle: BattleState): Ship {
   const made = new Map(battle.weapons.flatMap((weapon) => (weapon.kills ? [[weapon.uid, weapon.kills] as const] : [])));
   if (!made.size) return ship;
@@ -544,6 +557,10 @@ export interface BattleReport {
   bounty: number;
   /** Credits the enemy's faction took for hits on the hull (T273). */
   billed?: number;
+  /** Maximum hull Scar tissue grew in the fight. */
+  scarred?: number;
+  /** A Dead man's switch saved the ship and is spent. */
+  switched?: true;
   /** Reward fuel that goes into the cargo bays. */
   fuel: number;
   /** Reward fuel there is no room for. */
@@ -570,7 +587,8 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
   const recovered = battle.outcome === "won" && marked && offerable(ship, marked) &&
     (upgradeTargets(ship, marked).length > 0 ||
       cargoRoom(ship, supplies, "other") >= cellsOf(marked.shape).length * cargoPerModuleCell) ? marked : undefined;
-  const loadedShip = recovered ? claimModule(ship, recovered).ship : ship;
+  const kept = afterFight(ship, battle);
+  const loadedShip = recovered ? claimModule(kept, recovered).ship : kept;
   // What doesn't fit is lost. Fuel is loaded first, then ammo, then trade goods.
   let hold: Hold = supplies;
   const room = (kind: "fuel" | "ammo" | "other", units: number, size = 1) =>
@@ -603,6 +621,8 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
       offer: left.map((prize) => ({ prize, reason: whyNotTake({ ...loadedShip, hull: battle.hull + mods.repair }, carried, prize) })),
     }),
     hullLost: ship.hull - Math.max(0, battle.hull),
+    ...(battle.scarred && { scarred: battle.scarred }),
+    ...(battle.switched && { switched: true as const }),
     fuelBurnt: state.fuel - battle.fuel - (dumped?.fuel ?? 0),
     ammoUsed: state.ammo - battle.ammo - (dumped?.ammo ?? 0),
     ...(recovered && { recovered }),
@@ -667,7 +687,7 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
   const next = config.laterActs?.[act - 1];
   if (boss && (!next || battle.outcome !== "won")) throw new Rejected("The run is over");
   if (battle.outcome === "lost") throw new Rejected("Your ship was destroyed. The run is over");
-  let after: Ship = { ...withKills(ship, battle), hull: battle.hull + (repair ?? 0) };
+  let after: Ship = { ...afterFight(ship, battle), hull: battle.hull + (repair ?? 0) };
   // The pick belongs to the chosen module, or to the recovered one when no module is chosen.
   const picksPrize = take !== undefined && offer?.[take]?.prize.kind === "module";
   const limit = config.port.maxUpgrades;

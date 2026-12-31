@@ -135,6 +135,8 @@ export class BattleScene extends Scene {
   private allyImage?: GameObjects.Image;
   private finished = false;
   private resultParts: GameObjects.GameObject[] = [];
+  /** When each notice still on screen will be gone. */
+  private notices: number[] = [];
   /** The supplies of a reward the player has chosen to leave. */
   private leaving = new Set<string>();
   private sorting = false;
@@ -1149,6 +1151,12 @@ export class BattleScene extends Scene {
       this.float(own ? this.guns.player + 34 : gunX - 34, `-${event.damage} overheat`, heatColor, 0);
     }
     if (event.type === "mend") return this.float(gunX - 34, `+${event.amount} hull`, "#88e7da", 0);
+    // A sentence takes longer to read than a number, so it holds still first.
+    if (event.type === "notice") {
+      // One hit can raise two, so a later one is written above the earlier.
+      this.notices = [...this.notices.filter(until => until > this.time.now), this.time.now + 1800];
+      return this.float(this.guns.player + 90, event.text, "#ffd76a", 1100, (this.notices.length - 1) * 34);
+    }
     if (event.type !== "shot") return;
     const mine = event.by === "player";
     const atAlly = !mine && event.ally === true;
@@ -1233,10 +1241,16 @@ export class BattleScene extends Scene {
     const report = battleReport(this.run, [...this.leaving]);
     if (this.sorting) return this.drawSorting(report);
     const title = { won: onward ? `Act ${act} complete` : boss ? `Victory • Act ${act} complete` : "You won", lost: "Your ship was destroyed", draw: "Neither side can hurt the other. Awkward." }[outcome];
-    const spent = [`Hull lost ${report.hullLost}`, `Fuel burnt ${report.fuelBurnt}`];
+    const spent = [report.hullLost < 0 ? `Hull gained ${-report.hullLost}` : `Hull lost ${report.hullLost}`, `Fuel burnt ${report.fuelBurnt}`];
     if (report.ammoUsed > 0) spent.push(`Ammo used ${report.ammoUsed}`);
     const bill = report.billed && !lost ? `${this.stage().battle.enemy.faction?.short ?? "They"} billed you ${report.billed} credits` : "";
-    if (bill) spent.push(bill);
+    // What changed besides supplies, said on the choice screen too, which lists none of them.
+    const changed = lost ? [] : [
+      ...(bill ? [bill] : []),
+      ...(report.scarred ? [`Scar tissue: +${report.scarred} maximum hull`] : []),
+      ...(report.switched ? ["Dead man’s switch spent"] : []),
+    ];
+    spent.push(...changed);
     const goods = (entries: typeof report.goods) => entries.map(({ good, units }) => `${units} ${good.name.toLowerCase()}`);
     const rewards = [
       ...(report.recovered ? [copyTargets(this.stage().ship, report.recovered).length
@@ -1274,8 +1288,8 @@ export class BattleScene extends Scene {
       const summary = line(paid, 18);
       summary.setScale(Math.min(1, 600 / summary.width));
       y += 32;
-    } else if (bill) {
-      line(bill, 17, "#ffb4b4");
+    } else if (changed.length) {
+      line(changed.join("    "), 17, "#ffb4b4");
       y += 32;
     }
     if (extended && report.stake) {

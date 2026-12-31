@@ -3,7 +3,7 @@ id: T273
 title: Put the approved factions into battles
 epic: E7
 kind: build
-status: in_review
+status: done
 depends_on: [T272, D62]
 version: beta
 ---

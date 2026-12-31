@@ -756,7 +756,7 @@ export function addModule(ship: Ship, module: Module): Ship {
 }
 
 export function alreadyOwned(ship: Ship, item: Item): boolean {
-  return !!item.unique && ship.items.some(owned => owned.item.id === item.id);
+  return !!ship.spent?.includes(item.id) || (!!item.unique && ship.items.some(owned => owned.item.id === item.id));
 }
 
 function claimItem(ship: Ship, item: Item, hold: Hold): Ship {

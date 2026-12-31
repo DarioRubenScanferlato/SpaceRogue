@@ -349,6 +349,16 @@ export interface BattleState {
   focus?: number;
   vulnerableFactor?: number;
   rngState: number;
+  /** A Dead man's switch waiting for the hit that would destroy the ship, and whether it has gone off. */
+  deadMan?: true;
+  switched?: true;
+  /** Scar tissue waiting for the hull to drop below half, and the maximum hull it has grown. */
+  scar?: { maxHull: number; repair: number };
+  scarred?: number;
+  /** An Overflow coil's spare energy, saved up towards its next damage. */
+  overflow?: { per: number; damage: number; stored: number };
+  /** The part of a full charge each kill gives every weapon. */
+  chain?: number;
   /** Credits an enemy faction can still take for hits on the hull, and has taken. */
   bill?: { left: number; charged: number };
   plating?: number;
@@ -405,6 +415,8 @@ export type BattleEvent =
   | { type: "overheat"; enemyIndex?: number; on: "player" | "enemy"; damage: number }
   /** A support ship restored an ally's hull. `enemyIndex` is the ship that was repaired. */
   | { type: "mend"; enemyIndex: number; amount: number }
+  /** A ship mod of the player's went off. */
+  | { type: "notice"; enemyIndex?: undefined; text: string }
   | { type: "ended"; outcome: Outcome };
 
 const steps = (seconds: number) => Math.max(1, Math.round(seconds / stepSeconds));
@@ -819,6 +831,7 @@ function slot(state: BattleState, enemy: EnemyState) {
 }
 
 function destroyed(state: BattleState, enemy: EnemyState): void {
+  chain(state);
   const ships = opponents(state);
   const next = ships.findIndex(ship => ship.hull > 0);
   if (next < 0) {
@@ -939,6 +952,9 @@ export function createBattle(
   const gels = effects.filter(e => e.kind === "gel");
   const focus = effects.reduce((n, e) => n + (e.kind === "focus" ? e.bonus : 0), 0);
   const charts = effects.find(e => e.kind === "charts");
+  const scar = effects.find(e => e.kind === "scar");
+  const overflow = effects.find(e => e.kind === "overflow");
+  const chained = effects.reduce((sum, e) => sum + (e.kind === "chain" ? e.fraction : 0), 0);
   const reclaim = effects.find(e => e.kind === "reclaim");
   const feed = ship.installed.map(baseModule).find((module) => module.type === "cargoBay" && module.feed);
   const itemised = [enemy, ...escorts].map(one => one.faction?.rule).find(rule => rule?.kind === "itemised");
@@ -961,6 +977,10 @@ export function createBattle(
     ...(focus && { focus }),
     ...(charts && { vulnerableFactor: charts.factor }),
     ...(reclaim && { reclaimSteps: steps(reclaim.seconds) }),
+    ...(effects.some(e => e.kind === "deadMan") && { deadMan: true as const }),
+    ...(scar?.kind === "scar" && { scar: { maxHull: scar.maxHull, repair: scar.repair } }),
+    ...(overflow?.kind === "overflow" && { overflow: { per: overflow.per, damage: overflow.damage, stored: 0 } }),
+    ...(chained && { chain: chained }),
     ...opening,
     ...(feed?.type === "cargoBay" && { feed: feed.feed }),
     ...(passiveEvasion > 0 && { passiveEvasion }),
@@ -1194,6 +1214,7 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     ...(state.gel && { gel: { ...state.gel } }),
     ...(state.reactive && { reactive: { ...state.reactive } }),
     ...(state.bill && { bill: { ...state.bill } }),
+    ...(state.overflow && { overflow: { ...state.overflow } }),
     reactors: state.reactors.map((reactor) => ({ ...reactor })),
     weapons: state.weapons.map((weapon) => ({ ...weapon })),
     shields: state.shields.map((shield) => ({ ...shield, ...(shield.overclock && { overclock: { ...shield.overclock } }) })),
@@ -1212,6 +1233,7 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     surge(next, reactor);
     power(next, reactor);
   }
+  spill(next, events);
   for (const weapon of next.weapons) {
     if (weapon.energyPerShot > 0) continue;
     // A full enough magazine loads ammo weapons faster.
@@ -1234,9 +1256,7 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
   emergencies(next);
   // Everything that burns fuel in a step has burnt it by now.
   if (next.fuelHeat && !next.outcome && next.fuel < state.fuel) {
-    const ships = opponents(next);
-    const aimed = next.weapons.map((weapon) => ships[weapon.enemyIndex ?? 0]).find((enemy) => enemy && enemy.hull > 0)
-      ?? ships.find((enemy) => enemy.hull > 0);
+    const aimed = aimedAt(next);
     if (aimed) addHeat(aimed, (state.fuel - next.fuel) * next.fuelHeat);
   }
 
@@ -1278,11 +1298,21 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     if (weak[i] && side.weakLeft && --side.weakLeft === 0) delete side.weakLeft;
   }
   for (const module of stunned) if (--module.stunLeft! === 0) delete module.stunLeft;
+  // Judged on the whole step, after whatever repaired the ship in it.
+  if (next.scar && next.outcome !== "lost" && state.hull * 2 >= state.maxHull && next.hull * 2 < next.maxHull) {
+    const { maxHull: grown, repair } = next.scar;
+    delete next.scar;
+    next.scarred = grown;
+    next.maxHull += grown;
+    next.hull = Math.min(next.maxHull, next.hull + repair);
+    events.push({ type: "notice", text: `Scar tissue: +${grown} maximum hull` });
+  }
   const stuck = ships.every(enemy => enemy.hull <= 0 || (enemy.heat === 0 && (!enemy.weapons.some(w => armed(w) && !w.mends) ||
     (enemy.reactor.energyPerSecond === 0 && !enemy.weapons.some(w => !w.mends && Number.isFinite(enemyShotSeconds(enemy, w)))))));
   const inFlight = next.weapons.some(w => w.volley) || ships.some(e => e.hull > 0 && e.weapons.some(w => w.volley));
   const allyCanHurt = !!next.ally?.hull && opponents(next).some(e => e.hull > 0 && next.ally!.weapon.damage > (e.plating ?? 0));
-  if (!next.outcome && stuck && !inFlight && !allyCanHurt && !next.weapons.some((weapon) => canEverFire(next, weapon)) && !canStrike(next)) {
+  const spilling = !!next.overflow && next.reactors.some((r) => outputRate(r) > 0 && (r.fuelLeft > epsilon || next.fuel > 0));
+  if (!next.outcome && stuck && !inFlight && !allyCanHurt && !spilling && !next.weapons.some((weapon) => canEverFire(next, weapon)) && !canStrike(next)) {
     next.outcome = "draw";
   }
   if (next.outcome) {
@@ -1300,6 +1330,46 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     events.push({ type: "ended", outcome: next.outcome });
   }
   return { state: next, events };
+}
+
+/** The ship the first gun is on, or else the first still afloat. */
+function aimedAt(state: BattleState): EnemyState | undefined {
+  const ships = opponents(state);
+  return state.weapons.map((weapon) => ships[weapon.enemyIndex ?? 0]).find((enemy) => enemy && enemy.hull > 0)
+    ?? ships.find((enemy) => enemy.hull > 0);
+}
+
+/** An Overflow coil's saved energy strikes the ship aimed at. Its shields take it first, and it can't miss. */
+function spill(state: BattleState, events: BattleEvent[]): void {
+  const coil = state.overflow;
+  while (coil && !state.outcome && coil.stored >= coil.per - epsilon) {
+    coil.stored -= coil.per;
+    const enemy = aimedAt(state);
+    if (!enemy) return;
+    const up = enemyScreen(enemy);
+    const screen = { points: up };
+    const taken = hit(state, enemy, [screen], enemy.plating ?? 0, coil.damage, {});
+    enemy.shieldPoints -= up - screen.points;
+    events.push({ type: "shot", ...slot(state, enemy), by: "player", name: "Overflow coil",
+      damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
+    if (enemy.hull <= 0) destroyed(state, enemy);
+  }
+}
+
+/** Called when enemy damage lands. A Dead man's switch turns the last of it into 1 hull and loaded guns.
+ * Returns whether it just went off. */
+function struck(state: BattleState, events: BattleEvent[]): boolean {
+  if (state.hull > 0) return false;
+  if (!state.deadMan) {
+    state.outcome = "lost";
+    return false;
+  }
+  delete state.deadMan;
+  state.switched = true;
+  state.hull = 1;
+  for (const gun of state.weapons) gun.charge = gun.energyPerShot || gun.cooldownSteps;
+  events.push({ type: "notice", text: "Dead man’s switch!" });
+  return true;
 }
 
 /** A Coward's core raises its output as the hull drops below half, and drops it again on repairs. */
@@ -1367,16 +1437,20 @@ function power(state: BattleState, reactor: BattleReactor): void {
   const supplied = upkeep + charged;
   // It makes no more than the store has room for, and burns fuel only for what it makes.
   const made = Math.max(0, Math.min(canMake, reactor.energyCap - reactor.energy + supplied));
-  if (made > reactor.fuelLeft + epsilon) {
+  // An Overflow coil keeps the reactor running flat out while the store is full.
+  const spare = state.overflow ? Math.max(0, canMake - made) : 0;
+  const burnt = made + spare;
+  if (state.overflow) state.overflow.stored += spare;
+  if (burnt > reactor.fuelLeft + epsilon) {
     state.fuel -= 1;
     reactor.fuelLeft += reactor.energyPerFuel;
   }
-  if (reactor.wear && made > epsilon) {
+  if (reactor.wear && burnt > epsilon) {
     const { every, remaining } = reactor.wear;
     if (remaining === 1 && state.hull > 0 && --state.hull === 0) state.outcome = "lost";
     reactor.wear = { every, remaining: remaining === 1 ? every : remaining - 1 };
   }
-  reactor.fuelLeft -= made;
+  reactor.fuelLeft -= burnt;
   reactor.energy = Math.max(0, reactor.energy + made - supplied);
 }
 
@@ -1690,10 +1764,8 @@ function overheat(state: BattleState, on: "player" | "enemy", events: BattleEven
   if (on === "player") state.damageTaken = (state.damageTaken ?? 0) + damage;
   target.hull -= damage;
   events.push({ type: "overheat", on, damage, ...(on === "enemy" && slot(state, enemy)) });
-  if (target.hull <= 0) {
-    if (on === "player") state.outcome = "lost";
-    else destroyed(state, enemy);
-  }
+  if (on === "player") struck(state, events);
+  else if (target.hull <= 0) destroyed(state, enemy);
 }
 
 /** Anything that stops damage before the hull. */
@@ -1806,14 +1878,24 @@ function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEve
   playerShot(state, weapon, events);
 }
 
-/** A second of charge is what a gun gains in a second at full power. A stunned or released gun takes none. */
+/** A second of charge is what a gun gains in a second at full power. */
 function jump(state: BattleState, from: BattleWeapon): void {
   for (const { uid, steps: gained } of from.jumps ?? []) {
     const gun = state.weapons.find((weapon) => weapon.uid === uid)!;
-    if (gun.stunLeft || gun.releasing) continue;
-    const full = gun.energyPerShot || gun.cooldownSteps;
-    gun.charge = Math.min(full, gun.charge + (full / gun.cooldownSteps) * gained);
+    load(gun, ((gun.energyPerShot || gun.cooldownSteps) / gun.cooldownSteps) * gained);
   }
+}
+
+/** Chain reaction: every kill loads every gun part of the way. */
+function chain(state: BattleState): void {
+  if (!state.chain) return;
+  for (const gun of state.weapons) load(gun, (gun.energyPerShot || gun.cooldownSteps) * state.chain);
+}
+
+/** Charge that comes from elsewhere. A stunned or released gun takes none. */
+function load(gun: BattleWeapon, charge: number): void {
+  if (gun.stunLeft || gun.releasing) return;
+  gun.charge = Math.min(gun.energyPerShot || gun.cooldownSteps, gun.charge + charge);
 }
 
 /** The shields that a slow gun's volley feeds get their points once it has all left. */
@@ -1879,6 +1961,7 @@ function shootAt(
     target.droneHull! -= dealt;
     events.push({ ...event, damage: dealt, droneHit: true, droneIndex: enemy.weapons.indexOf(target) });
     if (!target.droneHull) {
+      chain(state);
       target.charge = 0;
       target.cooldownSteps = steps(target.launch!.seconds);
       // Guns aimed here, this volley's later shots included, take the next live drone, or the hull (T255).
@@ -2108,10 +2191,9 @@ function enemyShot(state: BattleState, enemy: EnemyState, weapon: EnemyState["we
     state.bill.charged += amount;
   }
   events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
-  if (state.hull <= 0) {
-    state.outcome = "lost";
-    return;
-  }
+  // The rest of the volley that set it off goes nowhere, or a second pellet would undo it at once.
+  if (struck(state, events)) delete weapon.volley;
+  if (state.outcome) return;
   if (state.counterclaim && through > 0) {
     enemy.hull -= through;
     events.push({ type: "shot", ...slot(state, enemy), by: "player", name: "Counterclaim", damage: through });
@@ -2168,7 +2250,7 @@ function shieldsAnswer(
     if (shield.weakens && took > 0) enemy.weakLeft = (enemy.weakLeft ?? 0) + steps(shield.weakens);
     if (shield.siphon && reactor) reactor.energy = Math.min(reactor.energyCap, reactor.energy + shield.siphon * took);
     // The whole shot, so nothing went to another shield.
-    if (shield.mirror && took === damage) {
+    if (shield.mirror && took === damage && enemy.hull > 0) {
       enemy.hull -= shield.mirror;
       events.push({ type: "shot", ...slot(state, enemy), by: "player", name: shield.name, damage: shield.mirror });
       if (enemy.hull <= 0) destroyed(state, enemy);

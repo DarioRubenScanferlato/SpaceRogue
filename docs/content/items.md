@@ -1501,7 +1501,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Scar tissue
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 3
 - Batch: 10
@@ -1532,7 +1532,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Chain reaction
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 3
 - Batch: 10
@@ -1625,7 +1625,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Dead man’s switch
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -1640,7 +1640,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 
 ### Overflow coil
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10

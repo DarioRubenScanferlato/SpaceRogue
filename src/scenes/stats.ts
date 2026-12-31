@@ -231,6 +231,10 @@ export function describeEffect(effect: Effect): string {
     case "tuning": return effect.output
       ? `First reactor +${effect.output}/s · all burn fuel ${Math.round((1 / effect.fuelFactor - 1) * 100)}% faster`
       : `First reactor ${effect.capacity} storage · this run`;
+    case "deadMan": return "Once a run, a killing hit leaves you at 1 hull with your weapons charged";
+    case "scar": return `The first time each fight your hull drops below half: +${effect.maxHull} maximum hull for the run, and repair ${effect.repair}`;
+    case "overflow": return `While storage is full the reactor keeps burning, and every ${effect.per} spare energy deals ${effect.damage} damage`;
+    case "chain": return `Destroying a ship or drone adds ${effect.fraction === 0.5 ? "half" : `${effect.fraction * 100}% of`} a charge to all your weapons`;
     case "maxHull":
       return `${signed(effect.amount)} maximum hull`;
     case "jumper":

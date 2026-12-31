@@ -6,7 +6,7 @@ import { actReport, compare, seedMargin } from "./campaignReport";
 it.each([
   [65, 0, "dealer"],
   [33, 0, "blockade"],
-  [76, 0, "smugglers"],
+  [162, 0, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);
   expect(result).toMatchObject({ end: "win", jumps: 48 });

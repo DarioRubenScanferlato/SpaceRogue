@@ -60,6 +60,14 @@ export type Effect =
   | { kind: "shieldRate"; factor: number }
   /** When a weapon next to it fires, every other weapon next to it gains this much charge. */
   | { kind: "jumper"; seconds: number }
+  /** Once a run, the hit that would destroy the ship leaves it at 1 hull and loads its weapons. */
+  | { kind: "deadMan" }
+  /** Once a fight, when the hull drops below half: maximum hull for the run, and repairs. */
+  | { kind: "scar"; maxHull: number; repair: number }
+  /** A reactor runs on while its store is full, and every `per` spare energy deals `damage`. */
+  | { kind: "overflow"; per: number; damage: number }
+  /** Each ship or drone destroyed gives every weapon `fraction` of a full charge. */
+  | { kind: "chain"; fraction: number }
   /** Added to every shield module's cap. */
   | { kind: "shieldCapacity"; amount: number }
   /** Maximum hull for each installed module of at least `cells` cells, up to `max`. */
@@ -404,6 +412,8 @@ export interface Ship {
   items: { uid: number; item: Item }[];
   /** Permanent effects that can't be sold. */
   buffs: Effect[];
+  /** Ship mods used up for the run, which shops no longer offer. */
+  spent?: readonly string[];
   /** Station upgrades taken instead of a module. */
   perks?: readonly Perk[];
   /** Plans that turn Scrap into a module, once each. */

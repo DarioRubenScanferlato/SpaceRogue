@@ -257,6 +257,15 @@ A faction ship draws its fittings from its own seed, so two ships of one class i
 
 **Jumper cables** link the weapons beside them. When one fires, each other one gains the charge it would gain in 1 second at full power, at no energy. A gun can't go over full, and a stunned or released one gains nothing. Two cables touching the same guns add up.
 
+## Ship mods that change a fight (T295)
+
+Four owner-rated ship mods, one of each per ship. Exact values are in `src/content/port.ts`.
+
+- **Dead man’s switch** catches a killing enemy shot or Overheat: the ship stays on 1 hull and every gun is loaded. It does not catch the hull a reactor burns. The rest of the volley that set it off goes nowhere. It works once a run and is then gone.
+- **Overflow coil** keeps the reactor running, and burning fuel, while storage is full. This deliberately breaks the usual rule (T295). The saved energy strikes the ship the first gun is aimed at. Shields take it first, plating reduces it, and it can't miss.
+- **Chain reaction** adds half a charge to every gun when a ship or drone is destroyed. A stunned or releasing gun takes none.
+- **Scar tissue** works on the first drop from half hull or more to below half in each fight. The extra maximum hull lasts for the run.
+
 ## Plasma guns (D58, T245)
 
 A Plasma gun charges from its reactor like other energy guns but doesn't fire by itself. Press Release, at any point from 4 stored energy, including while paused. Damage, or the number of shots for Plasma scatter, scales with the store and rounds down. Overheat scales the same way. A full store stops drawing energy and waits. Without power or while stunned the gun keeps its store, and a stunned gun can't be released. The store is lost when the fight ends. The balance is in [plasma-study.md](plasma-study.md).
