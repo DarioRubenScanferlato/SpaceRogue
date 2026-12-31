@@ -1,4 +1,5 @@
 import type { ActConfig, RunConfig } from "../game/run";
+import { factions } from "./factions";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
@@ -114,6 +115,7 @@ export const betaRun: RunConfig = {
   },
   events: betaEvents,
   scarceModules,
+  factions,
   fightChoices: true,
   transitionRepair: 0.5,
   spreadWeaponPower: true,

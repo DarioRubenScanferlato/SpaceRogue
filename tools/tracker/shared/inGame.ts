@@ -19,7 +19,7 @@ import { parseEntries, removeEntry, type Entry } from "./wiki.ts";
 export const ratingsPath = "docs/content/in-game-ratings.md";
 
 export const contentKinds = [
-  "Module", "Ship mod", "Consumable", "Station upgrade", "Enemy", "Boss", "Event", "Bonus", "Trade good",
+  "Module", "Ship mod", "Consumable", "Station upgrade", "Enemy", "Faction", "Boss", "Event", "Bonus", "Trade good",
 ] as const;
 export type ContentKind = (typeof contentKinds)[number];
 
@@ -94,7 +94,10 @@ function enemyItems(): InGameItem[] {
     const [, ship] = supportFleet(lead, role);
     return { kind: "Enemy", name: ship.name, picture: "docs/content/enemies.md", about: ship.note ?? "Support ship." };
   });
-  return [...listed.filter(item => item.kind === "Enemy"), ...support, ...listed.filter(item => item.kind === "Boss")];
+  const factions = (betaRun.factions ?? []).map((faction): InGameItem => ({
+    kind: "Faction", name: faction.name, picture: "docs/content/factions.md", about: `${faction.bonus}. ${faction.sentence}`,
+  }));
+  return [...listed.filter(item => item.kind === "Enemy"), ...support, ...factions, ...listed.filter(item => item.kind === "Boss")];
 }
 
 /** Everything in the game, grouped by kind in the order of `contentKinds`. */
@@ -136,7 +139,7 @@ export function inGameContent(): InGameItem[] {
 /** The hand-written catalogues that may already hold an "In game" entry for a thing of this kind. */
 function cataloguesFor(kind: ContentKind, paths: Iterable<string>): string[] {
   const named: Partial<Record<ContentKind, string[]>> = {
-    "Ship mod": ["items"], Consumable: ["items"], Enemy: ["enemies"], Boss: ["bosses", "enemies"],
+    "Ship mod": ["items"], Consumable: ["items"], Enemy: ["enemies"], Faction: ["factions"], Boss: ["bosses", "enemies"],
     Event: ["events"], Bonus: ["bonuses"], "Trade good": ["trade-goods"],
   };
   if (kind === "Module") return [...paths].filter(path => /^docs\/content\/modules\/(?!README)[\w-]+\.md$/.test(path));

@@ -1,6 +1,7 @@
 import { recycleNow } from "./salvage";
 import { encounterEnemy, encounterFleet } from "./variants";
 import { createBattle } from "./battle";
+import { joinFaction } from "./factions";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
 import { attachPerk } from "./refit";
@@ -400,9 +401,12 @@ export const battleSeed = (rng: Rng) => rng.int(0, 2 ** 31 - 1);
 /** Opens a battle, using up a charge an event left. */
 export function startBattle(config: RunConfig, state: RunState, ship: Ship, enemy: RunConfig["enemies"][number]): RunState {
   const node = state.map[state.currentNodeId]!;
-  const [listed, ...escorts] = node.enemySeed !== undefined && node.kind === "battle" && node.encounter === enemy.id
+  // An ordinary map encounter. Guards, event fights and stations share templates, but fly for no one.
+  const mapped = node.kind === "battle" && node.encounter === enemy.id;
+  const fleet = mapped && node.enemySeed !== undefined
     ? encounterFleet(enemy, { ...node, enemySeed: node.enemySeed })
     : [encounterEnemy(enemy, `${JSON.stringify(state.map)} ${state.currentNodeId}`)] as const;
+  const [listed, ...escorts] = mapped ? joinFaction(config.factions, fleet) : fleet;
   // Where the win offers a choice, that is the whole pay (T218). Only bosses still pay their listed reward.
   const choosing = config.fightChoices && node.kind !== "boss";
   const foe = choosing ? { ...listed, rewards: { credits: 0, fuel: 0, ...(listed.rewards.offer && { offer: listed.rewards.offer }) } } : listed;

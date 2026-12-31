@@ -5,7 +5,7 @@ import { renderScale } from "./theme";
 import { drawRunSummary } from "./runSummary";
 import { itemIcon } from "./itemInspection";
 import { moduleInspection, onDeck } from "./moduleInspection";
-import { GRID_H, GRID_W } from "../game/hull";
+import { GRID_H } from "../game/hull";
 import { Scene, type GameObjects } from "phaser";
 import { litOfCell } from "./chargeSegments";
 import { bindPowerControl, cellWidthFor, controlWidth, drawPowerControl, energyCells } from "./powerCells";
@@ -36,6 +36,7 @@ import { blackoutWarning,
   type BattleWorkshop,
   releaseBlocked,
   volleyOf,
+ haste,
 } from "../game/battle";
 import { Rejected } from "../game/rejected";
 import type { Prize } from "../game/event";
@@ -151,7 +152,7 @@ export class BattleScene extends Scene {
   private tooltip!: GameObjects.Graphics;
   /** The chip after each module's name, which opens its card. */
   private moduleChips = new Map<number, GameObjects.Text>();
-  private tips: Partial<Record<"shield" | "behaviour" | "aiming", ReturnType<typeof tip>>> = {};
+  private tips: Partial<Record<"shield" | "behaviour" | "aiming" | "plating", ReturnType<typeof tip>>> = {};
   /** The facing edges of the two ships, which shots travel between. */
   private guns = { player: 0, enemy: 0 };
   /** The middle of each ship, where it blows up. */
@@ -707,10 +708,12 @@ export class BattleScene extends Scene {
     addText(this, enemy.x, 62, `${title}   ·   Challenge ${battle.enemy.challenge}`, 19);
     this.tips.aiming = tip(this, enemy.x, 86, { above: false });
     this.label("orders", enemy.x + 92, 89, 15, "#ffd76a");
+    if (battle.enemy.faction) this.label("faction", enemy.x, 301, 13, "#ffd76a").setWordWrapWidth(enemy.width);
     this.fleetImages = ships.map((ship, i) => {
       const x = enemy.x + (i + 0.5) * width;
       const zoom = ship.frame?.support ? 1 : 2;
-      const image = drawEnemyShip(this, ship, x - GRID_W * zoom / 2, this.lane - GRID_H * zoom / 2, zoom);
+      const image = drawEnemyShip(this, ship, x, this.lane, zoom);
+      image.setPosition(x - image.width * zoom / 2, this.lane - image.height * zoom / 2);
       // Slimmer in a group, so that neighbours' shells stay apart.
       if (ship.shields) this.shields.enemies[i] = this.shieldRound(image, 0.6);
       this.label(`tag${i}`, x, this.lane - 60, 15).setOrigin(0.5).setBackgroundColor("#071923");
@@ -759,6 +762,7 @@ export class BattleScene extends Scene {
         opening > 1 ? `CORE OPEN +50%  ${((opening - 1) * stepSeconds).toFixed(1)}s` : "",
         effects(ship), limits(reactor), moduleStatus(ship.shieldStatus),
         ship.plating ? `Plating ${ship.plating}` : "",
+        ship.unarmoured ? "Armour off, guns faster" : "",
         ship.evasion ? `Evasion ${Math.round(ship.evasion * 100)}%` : "",
         ship.shields && !opening && ship.shieldPoints < ship.shields.capacity
           ? ship.shieldPause ? "Shield paused" : `Shield charging ${Math.floor(ship.shieldCharge * stepSeconds * 100 / ship.shields.restoreSeconds)}%` : "",
@@ -780,6 +784,20 @@ export class BattleScene extends Scene {
     });
   }
 
+  /** The faction's bonus in a sentence, with where it stands now (T273). */
+  private writeFaction(battle: BattleState): void {
+    const { faction } = battle.enemy;
+    if (!faction) return;
+    const { rule } = faction;
+    const faster = Math.round((haste(battle.enemy) - 1) * 100);
+    const off = rule.kind === "paradeArmour" && !!battle.enemy.unarmoured && !battle.escorts;
+    const now = rule.kind === "momentum" && faster ? ` Now ${faster}% faster.`
+      : rule.kind === "itemised" && battle.bill?.charged ? ` Billed ${battle.bill.charged} so far.` : "";
+    this.write("faction", off ? `${faction.bonus} is off: their guns now reload ${faster}% faster.` : `${faction.bonus}: ${faction.sentence}${now}`);
+    const { plating } = battle.enemy;
+    this.tips.plating?.set(plating ? `Plating ${plating}` : "", `Takes ${plating} off each hit.`);
+  }
+
   private drawEnemy(battle: BattleState): void {
     if (battle.escorts) return this.drawFleet(battle);
     const { name, challenge, weapons } = battle.enemy;
@@ -788,13 +806,17 @@ export class BattleScene extends Scene {
     this.statusChip("enemyHeat", enemy.x + enemy.width, "right");
     const { frame } = battle.enemy;
     const room = 144 + this.extra;
-    const zoom = Math.min({ Light: 3, Line: 4, Heavy: 5 }[lookOfEnemy(battle.enemy).size], Math.floor(room / GRID_H));
-    const height = GRID_H * zoom;
-    const width = GRID_W * zoom;
+    const image = drawEnemyShip(this, battle.enemy, 0, 0, 1);
+    // A faction ship keeps the pixel size of the other ships, and hangs below the flight area if it must.
+    const zoom = battle.enemy.faction
+      ? Math.min(3, Math.floor(enemy.width / image.width))
+      : Math.min({ Light: 3, Line: 4, Heavy: 5 }[lookOfEnemy(battle.enemy).size], Math.floor(room / GRID_H));
+    const height = image.height * zoom;
+    const width = image.width * zoom;
     const middle = 189 + this.extra / 2;
-    const top = middle - height / 2;
+    const top = battle.enemy.faction ? Math.max(110, middle - height / 2) : middle - height / 2;
     this.guns.enemy = enemy.x + enemy.width - width;
-    const image = drawEnemyShip(this, battle.enemy, this.guns.enemy, top, zoom);
+    image.setPosition(this.guns.enemy, top).setScale(zoom);
     if (battle.enemy.shields) this.shields.enemies[0] = this.shieldRound(image);
     this.centres.enemy = { x: (this.guns.enemy + enemy.x + enemy.width) / 2, y: middle };
     if (weapons.some(w => w.launch)) {
@@ -814,9 +836,12 @@ export class BattleScene extends Scene {
     const { plating, evasion } = battle.enemy;
     const row = 340 + this.extra;
     let at = enemy.x;
-    if (frame) at += addText(this, at, row + 3, `${frame.faction} • ${frame.size}`, 14, colors.mutedText).width + 12;
+    const { faction } = battle.enemy;
+    if (frame) at += addText(this, at, row + 3, `${faction?.name ?? frame.faction} • ${frame.size}`, 14, colors.mutedText).width + 12;
     const chip = (label: string, detail: string) => { if (label) at = tip(this, at, row).set(label, detail) + 8; };
-    chip(plating ? `Plating ${plating}` : "", `Takes ${plating} off each hit.`);
+    // Parade armour comes off during the fight, so its chip is written as the fight goes.
+    const parade = faction?.rule.kind === "paradeArmour";
+    chip(plating && !parade ? `Plating ${plating}` : "", `Takes ${plating} off each hit.`);
     chip(evasion ? `Evasion ${Math.round((evasion ?? 0) * 100)}%` : "", `${Math.round((evasion ?? 0) * 100)} in 100 of your shots miss it.`);
     if (battle.enemy.note) {
       this.tips.behaviour = tip(this, at, row);
@@ -826,7 +851,9 @@ export class BattleScene extends Scene {
       this.tips.aiming = tip(this, at, row);
       at = this.tips.aiming.set("Aiming", "Click a gun, then the enemy hull or a live drone. Each gun remembers its target. Click the gun again to cancel.") + 8;
     }
+    this.tips.plating = parade ? tip(this, at, row) : undefined;
     this.label("orders", enemy.x, row + 26, 15, "#ffd76a");
+    if (faction) this.label("faction", enemy.x, row + 25, 14, "#ffd76a").setWordWrapWidth(enemy.width);
     this.tips.shield = tip(this, enemy.x, 119, { above: false });
     this.label("enemyLimits", enemy.x, 244 + this.extra, 14, heatColor);
     this.label("enemyEnergy", enemy.x, 274 + this.extra, 16, colors.mutedText);
@@ -889,6 +916,7 @@ export class BattleScene extends Scene {
       side.vulnerableLeft ? `Vulnerable ${(side.vulnerableLeft * stepSeconds).toFixed(1)}s` : "",
     ].filter(Boolean).join(" • ");
     this.writeStatus("overheat", effects(battle));
+    this.writeFaction(battle);
     if (battle.escorts) {
       this.updateFleet(battle, effects);
     } else {
@@ -1207,6 +1235,8 @@ export class BattleScene extends Scene {
     const title = { won: onward ? `Act ${act} complete` : boss ? `Victory • Act ${act} complete` : "You won", lost: "Your ship was destroyed", draw: "Neither side can hurt the other. Awkward." }[outcome];
     const spent = [`Hull lost ${report.hullLost}`, `Fuel burnt ${report.fuelBurnt}`];
     if (report.ammoUsed > 0) spent.push(`Ammo used ${report.ammoUsed}`);
+    const bill = report.billed && !lost ? `${this.stage().battle.enemy.faction?.short ?? "They"} billed you ${report.billed} credits` : "";
+    if (bill) spent.push(bill);
     const goods = (entries: typeof report.goods) => entries.map(({ good, units }) => `${units} ${good.name.toLowerCase()}`);
     const rewards = [
       ...(report.recovered ? [copyTargets(this.stage().ship, report.recovered).length
@@ -1244,7 +1274,11 @@ export class BattleScene extends Scene {
       const summary = line(paid, 18);
       summary.setScale(Math.min(1, 600 / summary.width));
       y += 32;
-    } else if (report.stake) {
+    } else if (bill) {
+      line(bill, 17, "#ffb4b4");
+      y += 32;
+    }
+    if (extended && report.stake) {
       // A fight taken for a ship mod still says whether it came aboard.
       line(report.stake.taken ? `${report.stake.item.name} is aboard` : `No room for ${report.stake.item.name}`, 17);
       y += 32;

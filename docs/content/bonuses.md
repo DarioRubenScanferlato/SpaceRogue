@@ -515,6 +515,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Overhaul gantry
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Give deck space to two big modules, or to several small ones.
@@ -542,6 +544,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Spite dynamo
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Station reward
 - Trade-off: Take power while being hit over a benefit that protects the hull.

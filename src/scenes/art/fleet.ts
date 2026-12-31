@@ -1,5 +1,6 @@
 import type { Enemy } from "../../game/battle";
 import { genesFromSeed, hashString } from "../../game/hull";
+import { factionSprite } from "./factions";
 import { Rng } from "../../game/rng";
 import type { FleetFrame } from "../../game/variants";
 import type { Pixels } from "./pixels";
@@ -47,8 +48,10 @@ export function lookOfEnemy(enemy: Pick<Enemy, "id" | "drawing" | "build" | "fra
   return { faction, seed, size: columns <= 5 ? "Light" : columns <= 7 ? "Line" : "Heavy", barrels: 1 };
 }
 
-export function fleetSprite(enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame">): Pixels {
-  const { seed, faction, barrels } = lookOfEnemy(enemy);
+export function fleetSprite(enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame" | "faction">): Pixels {
+  const { seed, faction, barrels, size } = lookOfEnemy(enemy);
+  // A faction flies its own ships (T273), at the same seed and class as the reskinned one.
+  if (enemy.faction) return factionSprite(enemy.faction.id, size, seed);
   const special = !enemy.frame && Object.hasOwn(specials, enemy.id) ? specials[enemy.id as keyof typeof specials] : undefined;
   const yard = yards[faction];
   const rng = new Rng(seed ^ 0x71a);

@@ -45,8 +45,8 @@ export const hullKey = ({ design, installed }: Pick<Ship, "design" | "installed"
   `hull:${design.id}:${design.grid.join("/")}:${JSON.stringify([design.deck, design.parts, gearOf({ installed })])}`;
 export const hullTexture = (scene: Scene, ship: Ship) =>
   texture(scene, hullKey(ship), () => playerSprite(ship));
-export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame">) =>
-  texture(scene, `enemy:${enemy.id}:${enemy.build}`, () => fleetSprite(enemy));
+export const enemyTexture = (scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame" | "faction">) =>
+  texture(scene, `enemy:${enemy.id}:${enemy.build}:${enemy.faction?.id ?? ""}`, () => fleetSprite(enemy));
 export const instrumentTexture = (scene: Scene, id: keyof typeof instruments) =>
   texture(scene, `instrument:${id}`, instruments[id]);
 export const itemTexture = (scene: Scene, id: string) => texture(scene, `item:${id}`, () => itemSprite(id));

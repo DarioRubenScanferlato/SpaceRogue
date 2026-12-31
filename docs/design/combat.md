@@ -232,6 +232,17 @@ A rescued ship fights on the player's side. It has 6 hull and one gun (1 damage 
 
 Night Shift dims its station on a clock tied to its floodlight cannon. Both ships lose half their output for four seconds, ending as the cannon fires. The cannon is already charged, so the dark doesn't delay it. Below half hull the dark starts as the cannon fires instead, and the station's shield is down while it lasts. A warning counts down three seconds before each one. Stored energy covers the gap, as with any brownout.
 
+## Factions (T273)
+
+Seven ordinary enemies fly for [four factions](../content/factions.md) on map encounters. Each keeps its guns, warning cues, rewards and place in the draw, and gets the faction's ship, name and bonus. Every wing of a split fleet has the bonus. Station guards, event fights, bosses, elites, drone specialists and support ships fly for no one.
+
+- **Armrest, Momentum.** The gun charges 10% faster after 10 seconds of battle and another 10% every 10 seconds, up to 40%. Slow and Stun still apply on top. The countdown allows for it.
+- **Dominion, Parade armour.** The ship has 1 plating on top of its own until its hull is at half or less. Then that plating goes and its guns charge 25% faster.
+- **Omnigrasp, Itemised damage.** Each shot that takes hull bills 2 credits, up to 14 a fight and never more than the player holds as it starts. Dodged and fully shielded shots, Overheat and damage to drones or the escort bill nothing. The credits go when the fight ends, won or escaped.
+- **Long Table, Low and slow.** A shot that takes hull adds 1 Overheat and takes 1 less hull, down to 1. It adds nothing while any shield point is left.
+
+[What the bonuses change](faction-study.md) in simulation.
+
 ## Plasma guns (D58, T245)
 
 A Plasma gun charges from its reactor like other energy guns but doesn't fire by itself. Press Release, at any point from 4 stored energy, including while paused. Damage, or the number of shots for Plasma scatter, scales with the store and rounds down. Overheat scales the same way. A full store stops drawing energy and waits. Without power or while stunned the gun keeps its store, and a stunned gun can't be released. The store is lost when the fight ends. The balance is in [plasma-study.md](plasma-study.md).

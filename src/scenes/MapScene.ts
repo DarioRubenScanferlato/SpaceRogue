@@ -309,9 +309,10 @@ export class MapScene extends Scene {
       const { encounter, kind, enemySeed } = this.run.map[id]!;
       const foe = kind === "battle" ? this.actConfig().enemies.find(enemy => enemy.id === encounter) : undefined;
       const fleet = foe && enemySeed !== undefined ? encounterFleet(foe, { ...this.run.map[id]!, enemySeed }) : undefined;
+      const faction = foe && runConfig.factions?.find(candidate => candidate.enemies.includes(foe.id));
       const found = kind === "battle"
         ? [fleet && fleet.length > 1 && !fleet[1]!.frame?.support ? `×${fleet.length}` : fleet?.[0].frame?.size, foe!.name,
-          fleet?.[1]?.frame?.support && `+ ${fleet[1].name}`].filter(Boolean).join(" ")
+          fleet?.[1]?.frame?.support && `+ ${fleet[1].name}`].filter(Boolean).join(" ") + (faction ? `\n${faction.short}` : "")
         : this.actConfig().events.find((event) => event.id === encounter)!.name;
       // Columns are close together, so a long name takes two lines.
       this.addText(x, y + nodeRadius + 24, found, 13)
@@ -321,9 +322,10 @@ export class MapScene extends Scene {
         .setWordWrapWidth(84)
         .setLineSpacing(-3)
         .setBackgroundColor("#071b26");
-      const event = this.actConfig().events.find((candidate) => candidate.id === encounter);
-      if (kind !== "event" || !event) continue;
-      const lines = event.choices.map((choice) => {
+      const event = kind === "event" ? this.actConfig().events.find((candidate) => candidate.id === encounter) : undefined;
+      // Hovering tells an event's odds, or what a fight's faction does (T273).
+      if (!event && !faction) continue;
+      const lines = !event ? [faction!.name, `${faction!.bonus}: ${faction!.sentence}`] : event.choices.map((choice) => {
         const total = choice.outcomes.reduce((sum, outcome) => sum + outcome.weight, 0);
         const outcomes = choice.outcomes.map(({ weight, effects }) => {
           const gets = effects.map((effect) => describeTerm(effect).text).join(", ") || "nothing";
@@ -339,6 +341,7 @@ export class MapScene extends Scene {
         .setPadding(10, 8)
         .setDepth(1)
         .setVisible(false);
+      if (!event) odds.setWordWrapWidth(420);
       odds.setX(Math.max(odds.width / 2 + 8, Math.min(viewport.width - odds.width / 2 - 8, x)));
       const marker = this.markers.get(id)!;
       // A node you can travel to already listens. The others only need to for this.

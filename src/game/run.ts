@@ -1,4 +1,5 @@
 import { interviewOptions } from "./interview";
+import type { Faction } from "./factions";
 import { canCarry, carry, disembark, eventTerms } from "./encounters";
 import type { Escort } from "./ally";
 import { salvageMods, recycleNow } from "./salvage";
@@ -59,6 +60,8 @@ export type ActConfig = Pick<RunConfig, "enemies" | "events" | "boss" | "fightRa
 
 export interface RunConfig {
   spreadWeaponPower?: boolean;
+  /** Who ordinary map enemies fly for (T273). */
+  factions?: readonly Faction[];
   reservedDecks?: boolean;
   /** Each ship on offer brings one item from the shop's pool. */
   starterItems?: boolean;
@@ -381,6 +384,7 @@ function resolveAction(config: RunConfig, state: RunState, action: RunAction): R
       if (escapeSecondsLeft(state) !== 0) throw new Rejected("Escape is unavailable or still charging");
       return recycleNow(ship, {
         ...state, completedFights: fightTotals(state), fuel: battle.fuel, ammo: battle.ammo, droneUnits: battle.droneUnits,
+        credits: state.credits - (battle.bill?.charged ?? 0),
         ammoVolleys: battle.breech?.volleys,
         // Running from the rescue leaves the other ship to it.
         escort: battle.ally && battle.ally.hull <= 0 ? undefined : state.escort,
@@ -538,6 +542,8 @@ export interface BattleReport {
   stake?: { item: Item; taken: boolean };
   /** The part of the credits a bounty paid. */
   bounty: number;
+  /** Credits the enemy's faction took for hits on the hull (T273). */
+  billed?: number;
   /** Reward fuel that goes into the cargo bays. */
   fuel: number;
   /** Reward fuel there is no room for. */
@@ -604,6 +610,7 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
       taken: !alreadyOwned(loadedShip, stake) && canCarry(loadedShip, carried, [stake]) } }),
     credits: rewards.credits - (recovered ? battle.baseCredits : 0) + bounty + salvaged + mods.bond - mods.spent,
     ...(mods.bond && { bond: mods.bond }),
+    ...(battle.bill?.charged && { billed: battle.bill.charged }),
     ...(mods.repair && { repair: mods.repair }),
     ...(mods.remainder !== undefined && { recycleDamage: mods.remainder }),
     bounty,
@@ -653,7 +660,7 @@ function whyNotTake(ship: Ship, hold: Hold, prize: Prize): string | undefined {
 /** Takes the damage, the supplies used and any rewards back into the run. */
 function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: readonly string[], upgrade?: number): RunState {
   const { ship, battle } = battleStage(state);
-  const { credits, fuel, ammo, goods, bounty, offer, repair, recycleDamage, recovered, stake } = battleReport(state, leave);
+  const { credits, fuel, ammo, goods, bounty, offer, repair, recycleDamage, recovered, stake, billed = 0 } = battleReport(state, leave);
   const escort = escortAfter(state, battle);
   const boss = currentNode(state).kind === "boss";
   const act = state.act ?? 1;
@@ -679,7 +686,7 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
     completedFights: fightTotals(state),
     escort,
     ...(escort && !state.escort && { news: `${escort.name} flies with you until the next act.` }),
-    credits: state.credits + credits + (prize?.kind === "credits" ? prize.amount : 0),
+    credits: state.credits + credits - billed + (prize?.kind === "credits" ? prize.amount : 0),
     ammoVolleys: battle.breech?.volleys,
     recycleDamage,
     bounty: bounty > 0 ? undefined : state.bounty,

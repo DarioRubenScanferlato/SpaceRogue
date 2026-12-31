@@ -586,6 +586,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### The grafting table
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A permanent weapon trait for maximum hull.
@@ -644,6 +646,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Chop shop
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
+- Flags: Underpowered
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Pay credits and lose your upgrades for a rarer module.
@@ -726,6 +731,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Magnetar pass
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Stronger adjacency for the run at the price of maximum hull.

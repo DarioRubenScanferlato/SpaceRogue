@@ -79,7 +79,7 @@ function tag(scene: Scene, installed: InstalledModule, left: number, top: number
 }
 
 /** Draws an enemy's ship, facing the player. */
-export function drawEnemyShip(scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame">, left: number, top: number, zoom: number) {
+export function drawEnemyShip(scene: Scene, enemy: Pick<Enemy, "id" | "drawing" | "build" | "frame" | "faction">, left: number, top: number, zoom: number) {
   return scene.add.image(left, top, enemyTexture(scene, enemy)).setOrigin(0).setScale(zoom);
 }
 

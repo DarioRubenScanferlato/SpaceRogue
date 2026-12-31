@@ -5,7 +5,10 @@ const server = await createServer({ configFile: false, server: { middlewareMode:
 try {
   const { report } = await server.ssrLoadModule("/tools/sim/report.ts");
   const { runReport, routeReport } = await server.ssrLoadModule("/tools/sim/runs.ts");
-  if (process.argv.includes("--perks")) {
+  if (process.argv.includes("--factions")) {
+    const { factionReport } = await server.ssrLoadModule("/tools/sim/factions.ts");
+    console.log(factionReport());
+  } else if (process.argv.includes("--perks")) {
     const { perkReport } = await server.ssrLoadModule("/tools/sim/perks.ts");
     console.log(perkReport());
   } else if (process.argv.includes("--welder")) {

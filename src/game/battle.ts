@@ -1,4 +1,5 @@
 import type { EnemyBuild, FleetFrame } from "./variants";
+import type { Faction, FactionRule } from "./factions";
 import type { NonEmpty } from "./run";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
@@ -81,6 +82,8 @@ export interface Enemy {
   /** Which of them this is. */
   build?: string;
   frame?: FleetFrame;
+  /** Set on a map encounter whose ship flies for one (T273). */
+  faction?: Faction;
   rewards: {
     credits: number;
     fuel: number;
@@ -305,6 +308,10 @@ export interface EnemyState extends Omit<Enemy, "weapons" | "hull"> {
   weakLeft?: number;
   /** It has fallen below half hull, and changed. */
   turned?: true;
+  /** Steps the fight has lasted, for a faction that speeds up with it. */
+  fought?: number;
+  /** Its parade armour is off. */
+  unarmoured?: true;
 }
 
 export type Outcome = "won" | "lost" | "draw";
@@ -336,6 +343,8 @@ export interface BattleState {
   focus?: number;
   vulnerableFactor?: number;
   rngState: number;
+  /** Credits an enemy faction can still take for hits on the hull, and has taken. */
+  bill?: { left: number; charged: number };
   plating?: number;
   step: number;
   fuel: number;
@@ -753,6 +762,7 @@ function enemyState(enemy: Enemy): EnemyState {
     // One second of reserve for each gun and the rechargeable screen.
     reactor: { energy: reserve, energyCap: reserve, energyPerSecond: (enemy.frame?.output ?? enemy.weapons.length) + screenPower },
     ...(enemy.shields && { shieldStatus: { name: "Shields" } }),
+    ...(enemy.faction?.rule.kind === "paradeArmour" && { plating: (enemy.plating ?? 0) + enemy.faction.rule.plating }),
     shieldPoints: 0,
     shieldCharge: 0,
     heat: 0, heatWait: 0,
@@ -794,6 +804,8 @@ function destroyed(state: BattleState, enemy: EnemyState): void {
 
 type BattleSupplies = Omit<Hold, "goods"> & {
   goods?: Hold["goods"];
+  /** What a faction's bill can take. */
+  credits?: number;
   power?: PowerSettings;
   ammoVolleys?: number;
   charged?: boolean;
@@ -898,8 +910,11 @@ export function createBattle(
   const charts = effects.find(e => e.kind === "charts");
   const reclaim = effects.find(e => e.kind === "reclaim");
   const feed = ship.installed.map(baseModule).find((module) => module.type === "cargoBay" && module.feed);
+  const itemised = [enemy, ...escorts].map(one => one.faction?.rule).find(rule => rule?.kind === "itemised");
   return {
     baseCredits,
+    // An empty account pays nothing.
+    ...(itemised && { bill: { left: Math.min(itemised.cap, supplies.credits ?? itemised.cap), charged: 0 } }),
     // Unmoved unless a tie was settled.
     rngState: rng.state,
     ...(plating && { plating }),
@@ -1147,6 +1162,7 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     ...(state.hopper && { hopper: { ...state.hopper } }),
     ...(state.gel && { gel: { ...state.gel } }),
     ...(state.reactive && { reactive: { ...state.reactive } }),
+    ...(state.bill && { bill: { ...state.bill } }),
     reactors: state.reactors.map((reactor) => ({ ...reactor })),
     weapons: state.weapons.map((weapon) => ({ ...weapon })),
     shields: state.shields.map((shield) => ({ ...shield, ...(shield.overclock && { overclock: { ...shield.overclock } }) })),
@@ -1432,12 +1448,14 @@ export function enemyShotSeconds(enemy: EnemyState, weapon: EnemyState["weapons"
   // Predict changing demand until the screen fills or generation can
   // sustain every user. A prediction must never spend live reactor energy.
   const forecast = { ...enemy, reactor, shieldStatus: enemy.shieldStatus && { ...enemy.shieldStatus } };
-  while (remaining > epsilon && (elapsed < (weapon.slowLeft ?? 0) || elapsed < stunned || reactor.brownouts?.length ||
+  const rule = enemy.faction?.rule;
+  const speedingUp = () => rule?.kind === "momentum" && haste(enemy, elapsed) < 1 + rule.cap - epsilon;
+  while (remaining > epsilon && (elapsed < (weapon.slowLeft ?? 0) || elapsed < stunned || reactor.brownouts?.length || speedingUp() ||
     (forecast.shields && forecast.shieldPoints < forecast.shields.capacity && reactor.energyPerSecond < count + 1))) {
     if (!reactor.brownouts?.length && reactor.energyPerSecond === 0 && reactor.energy < epsilon) return Infinity;
     const active = enemy.weapons.filter(gun => armed(gun) && (gun.stunLeft ?? 0) <= elapsed).length;
     const power = chargeEnemyScreen(forecast, active);
-    if (elapsed >= (weapon.stunLeft ?? 0)) remaining -= elapsed < (weapon.slowLeft ?? 0) ? power / 2 : power;
+    if (elapsed >= (weapon.stunLeft ?? 0)) remaining -= (elapsed < (weapon.slowLeft ?? 0) ? power / 2 : power) * haste(enemy, elapsed);
     if (forecast.opening) forecast.opening--;
     if (forecast.shieldStatus?.stunLeft) forecast.shieldStatus.stunLeft--;
     if (forecast.shieldStatus?.slowLeft) forecast.shieldStatus.slowLeft--;
@@ -1445,9 +1463,20 @@ export function enemyShotSeconds(enemy: EnemyState, weapon: EnemyState["weapons"
     elapsed++;
   }
   if (remaining <= epsilon) return elapsed * stepSeconds;
-  const deficit = remaining * count * stepSeconds - reactor.energy;
+  // Steps of full power still to go.
+  const left = remaining / haste(enemy, elapsed);
+  const deficit = left * count * stepSeconds - reactor.energy;
   const generation = deficit > epsilon ? deficit / reactor.energyPerSecond : 0;
-  return (elapsed + Math.ceil(Math.max(remaining, generation / stepSeconds) - epsilon)) * stepSeconds;
+  return (elapsed + Math.ceil(Math.max(left, generation / stepSeconds) - epsilon)) * stepSeconds;
+}
+
+/** How much faster than usual its faction makes a ship's guns charge, `ahead` steps from now. */
+export function haste(enemy: Pick<EnemyState, "faction" | "fought" | "unarmoured">, ahead = 0): number {
+  const rule = enemy.faction?.rule;
+  if (rule?.kind === "momentum") {
+    return 1 + Math.min(rule.cap, Math.floor(((enemy.fought ?? 0) + ahead) / steps(rule.everySeconds)) * rule.step);
+  }
+  return rule?.kind === "paradeArmour" && enemy.unarmoured ? 1 + rule.haste : 1;
 }
 
 function chargeRate(module: ModuleStatus): number {
@@ -1538,11 +1567,13 @@ function darken(state: BattleState, enemy: EnemyState): void {
 }
 
 function chargeEnemy(enemy: EnemyState): void {
+  const faster = haste(enemy);
+  if (enemy.faction?.rule.kind === "momentum") enemy.fought = (enemy.fought ?? 0) + 1;
   for (const gun of enemy.weapons) if (gun.precharged) gun.charge += chargeRate(gun);
   const users = enemy.weapons.filter(w => armed(w) && !w.stunLeft && !w.precharged);
   const power = chargeEnemyScreen(enemy, users.length);
   for (const weapon of users) {
-    weapon.charge += power * chargeRate(weapon);
+    weapon.charge += power * chargeRate(weapon) * faster;
     if (weapon.launch && !weapon.droneHull && weapon.units && weapon.charge + epsilon >= weapon.cooldownSteps) {
       weapon.units--;
       weapon.droneHull = 2;
@@ -1553,6 +1584,11 @@ function chargeEnemy(enemy: EnemyState): void {
 }
 
 function turnBelowHalf(enemy: EnemyState): void {
+  const rule = enemy.faction?.rule;
+  if (rule?.kind === "paradeArmour" && !enemy.unarmoured && enemy.hull <= enemy.maxHull / 2) {
+    enemy.unarmoured = true;
+    enemy.plating = (enemy.plating ?? 0) - rule.plating;
+  }
   if (enemy.blackout && !enemy.turned && enemy.hull <= enemy.maxHull / 2) {
     enemy.turned = true;
     enemy.note = enemy.blackout.note;
@@ -1634,7 +1670,8 @@ function hit<T extends Layer>(
   layers: readonly T[],
   plating: number,
   damage: number,
-  { overheat: stacks = 0, piercing, breaker, vulnerableSeconds, weakSeconds }: ShotTraits,
+  { overheat: stacks = 0, piercing, breaker, vulnerableSeconds, weakSeconds, tender }:
+    ShotTraits & { tender?: Extract<FactionRule, { kind: "slowCook" }> },
 ): { incoming: number; damage: number; absorbed: number; stopped: { layer: T; damage: number }[] } {
   // Weak on the attacker and Vulnerable on the target cancel.
   const factor = attacker.weakLeft ? (target.vulnerableLeft ? 1 : 0.75) : target.vulnerableLeft ? attacker.vulnerableFactor ?? 1.25 : 1;
@@ -1656,10 +1693,11 @@ function hit<T extends Layer>(
     left -= spent;
     stopped.push({ layer, damage: spent });
   }
-  const through = left > 0 ? Math.max(1, left - plating) : 0;
+  let through = left > 0 ? Math.max(1, left - plating) : 0;
+  if (through && tender) through = Math.max(1, through - tender.less);
   target.hull -= through;
   if (layers.every((layer) => layer.points === 0)) {
-    addHeat(target, stacks);
+    addHeat(target, stacks + (through && tender ? tender.overheat : 0));
   }
   return { incoming, damage: absorbed + through, absorbed, stopped };
 }
@@ -1990,7 +2028,9 @@ function enemyShot(state: BattleState, enemy: EnemyState, weapon: EnemyState["we
   // The upgrade's points are the last to go, and piercing shots skip them like any others.
   const plates = state.reactive && { points: state.reactive.points };
   const layers = [...up, ...(plates ? [plates as BattleShield] : []), ...working.filter((shield) => !up.includes(shield))];
-  const taken = hit(enemy, state, layers, state.plating ?? 0, weapon.damage, weapon);
+  const rule = enemy.faction?.rule;
+  const traits = rule?.kind === "slowCook" ? { ...weapon, tender: rule } : weapon;
+  const taken = hit(enemy, state, layers, state.plating ?? 0, weapon.damage, traits);
   if (plates) state.reactive!.points = plates.points;
   let through = taken.damage - taken.absorbed;
   if (state.pads && through > 0) {
@@ -2005,6 +2045,11 @@ function enemyShot(state: BattleState, enemy: EnemyState, weapon: EnemyState["we
     state.damageTaken = (state.damageTaken ?? 0) + through;
     const { reactive } = state;
     if (reactive) reactive.points = Math.min(reactive.cap, reactive.points + reactive.gain);
+  }
+  if (rule?.kind === "itemised" && through > 0 && state.bill) {
+    const amount = Math.min(rule.credits, state.bill.left);
+    state.bill.left -= amount;
+    state.bill.charged += amount;
   }
   events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
   if (state.hull <= 0) {

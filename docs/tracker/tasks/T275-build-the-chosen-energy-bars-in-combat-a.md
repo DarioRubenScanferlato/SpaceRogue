@@ -3,7 +3,7 @@ id: T275
 title: Build the chosen energy bars in combat and the ship panel
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: [T274]
 version: beta
 ---
