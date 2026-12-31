@@ -34,6 +34,7 @@ import {
   swapSpots,
   type InstalledModule,
   type Position,
+  vowedOut,
 } from "./ship";
 
 export interface PortConfig {
@@ -174,6 +175,8 @@ export type PortAction =
   | { type: "reroll" }
   /** Adds a free cell from the grid extension bonus. */
   | { type: "extendGrid"; x: number; y: number }
+  /** Pays for a borrowed module, at any shop. */
+  | { type: "keepLoan"; uid: number }
   /** Turns Scrap into the blueprint's module. */
   | { type: "build"; uid: number; upgrade?: number }
   | { type: "undock" };
@@ -194,7 +197,8 @@ type Target = { id: string; name: string };
  * to the ship that it doesn't have yet (D61). */
 export function dockAfterBoss(config: PortConfig, ship: Ship, rng: Rng, repaired: number): PortStage {
   const shop = stockShop(config, rng, ship);
-  const modules: Bonus[] = config.stationModules.map(module => ({ kind: "module", module, edge: true }));
+  const modules: Bonus[] = config.stationModules.filter(module => !vowedOut(ship, undefined, module))
+    .map(module => ({ kind: "module", module, edge: true }));
   const perks: Bonus[] = (config.perks ?? []).filter(perk => !ship.perks?.some(held => held.id === perk.id))
     .map(perk => ({ kind: "perk", perk }));
   // Forked, so the draw moves nothing later in the run.
@@ -277,7 +281,8 @@ export function purchaseDestination(ship: Ship, hold: Hold, module: Module) {
   if (spot) return { kind: "grid", spot } as const;
   const space = cellsOf(module.shape).length * cargoPerModuleCell;
   if (cargoRoom(ship, hold, "other") >= space) return { kind: "cargo", space } as const;
-  const reason = canRearrange(ship, module)
+  const reason = vowedOut(ship, undefined, module) ? "Your vow allows one weapon, and there is no cargo room."
+    : canRearrange(ship, module)
     ? "This module doesn't fit the current arrangement."
     : "No space on the grid or in cargo.";
   return { kind: "blocked", reason } as const;
@@ -287,6 +292,7 @@ export function removePacked(ship: Ship, uid: number): Ship {
   const packed = ship.stowed.find(candidate => candidate.uid === uid);
   if (!packed) throw new Rejected("Remove a module from the grid before you leave it behind");
   keepAReactor(ship, packed);
+  keepWhatIsBound(ship, packed);
   return removeModule(ship, uid);
 }
 
@@ -334,8 +340,9 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     case "stowModule": {
       const installed = ship.installed.find((candidate) => candidate.uid === action.uid);
       if (!installed) throw new Rejected("That module isn't on the grid");
-      const { uid, module, upgrades } = installed;
-      return withShip(state, { ...removeModule(ship, uid), stowed: [...ship.stowed, { uid, module, upgrades }] });
+      if (ship.vow === installed.uid) throw new Rejected("Your vow keeps that gun fitted");
+      const { x, y, rotation, reactorUid, ...packed } = installed;
+      return withShip(state, { ...removeModule(ship, installed.uid), stowed: [...ship.stowed, packed] });
     }
     case "assignReactor": {
       const module = ship.installed.find((candidate) => candidate.uid === action.uid);
@@ -394,7 +401,18 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     case "sellModule": {
       const owned = findModule(ship, action.uid);
       keepAReactor(ship, owned);
+      keepWhatIsBound(ship, owned);
       return sold(withShip({ ...state, credits: state.credits + sellPrice(owned.module) }, removeModule(ship, action.uid)));
+    }
+    case "keepLoan": {
+      const owned = findModule(ship, action.uid);
+      if (owned.loan === undefined) throw new Rejected("That module is already yours");
+      const keep = <T extends OwnedModule>(m: T): T => {
+        if (m.uid !== action.uid) return m;
+        const { loan, ...bought } = m;
+        return bought as T;
+      };
+      return withShip(pay(state, owned.loan), { ...ship, installed: ship.installed.map(keep), stowed: ship.stowed.map(keep) });
     }
     case "extendGrid": {
       if (stage.freeCells < 1) throw new Rejected("You have no cells to add");
@@ -642,15 +660,18 @@ function withShip(
 }
 
 export function placeModule(ship: Ship, { uid, x, y, rotation }: { uid: number; x: number; y: number; rotation: Rotation }): Ship {
-  const { module, upgrades, reactorUid } = findModule(ship, uid);
+  const owned = findModule(ship, uid);
+  const { module } = owned;
   if (!canPlace(ship, uid, module, x, y, rotation)) {
     const cells = cellsAt(module, x, y, rotation);
     const conflict = ship.design.reserved?.find(rule => rule.type !== module.type &&
       cells.some(c => c.x === rule.x && c.y === rule.y));
     if (conflict) throw new Rejected(conflict.type === "weapon" ? "W cells only accept weapons." : "T cells only accept thrusters.");
+    if (vowedOut(ship, uid, module)) throw new Rejected("Your vow allows one weapon");
     throw new Rejected(`${module.name} doesn't fit there`);
   }
-  const placed = { uid, module, upgrades, reactorUid, x, y, rotation };
+  // Kills, grafts and the like go where the module goes.
+  const placed = { ...owned, x, y, rotation };
   return {
     ...ship,
     installed: ship.installed.some((other) => other.uid === uid)
@@ -684,6 +705,12 @@ export function swapModules(ship: Ship, uid: number, other: number): Ship {
   return { ...ship, installed: ship.installed.map((m) => ({ ...m, ...moved.get(m.uid) })) };
 }
 
+/** A borrowed module isn't yours to get rid of, and a vowed gun stays with you. */
+function keepWhatIsBound(ship: Ship, owned: OwnedModule): void {
+  if (owned.loan !== undefined) throw new Rejected("It is on loan. Pay for it first");
+  if (ship.vow === owned.uid) throw new Rejected("Your vow keeps that gun fitted");
+}
+
 /** Without this, a player could give up the only reactor and never be able to leave. */
 function keepAReactor(ship: Ship, leaving: OwnedModule): void {
   const another = [...ship.installed, ...ship.stowed].some(
@@ -697,7 +724,7 @@ function keepAReactor(ship: Ship, leaving: OwnedModule): void {
 /** Owned copies that another copy of `module` would upgrade, instead of being added. */
 export function upgradeTargets(ship: Ship, module: Module, limit = Infinity): OwnedModule[] {
   return [...ship.installed, ...ship.stowed]
-    .filter((owned) => owned.module.id === module.id && owned.upgrades < limit && canUpgrade(baseModule(owned)))
+    .filter((owned) => owned.module.id === module.id && owned.loan === undefined && owned.upgrades < limit && canUpgrade(baseModule(owned)))
     .sort((a, b) => a.uid - b.uid);
 }
 
@@ -737,6 +764,7 @@ export function claimModule(ship: Ship, module: Module, limit = Infinity, pick?:
 /** Paid refits and free grants use the same rules. The caller handles credits or event costs. */
 export function upgradeShip(ship: Ship, uid: number, limit: number): Ship {
   const owned = findModule(ship, uid);
+  if (owned.loan !== undefined) throw new Rejected("It is on loan. Pay for it first");
   if (owned.upgrades >= limit) throw new Rejected(`That module has all ${limit} upgrades`);
   if (!canUpgrade(baseModule(owned))) throw new Rejected(`There is nothing to upgrade on a ${owned.module.name}`);
   const improve = <T extends OwnedModule>(m: T): T => m.uid === uid ? { ...m, upgrades: m.upgrades + 1 } : m;

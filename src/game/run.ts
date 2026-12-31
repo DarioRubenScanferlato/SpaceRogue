@@ -43,7 +43,7 @@ import {
   type Reactor,
   type Consumable,
   type Ship,
-  type Weapon, baseModule, canUpgrade } from "./ship";
+  type Weapon, baseModule, canUpgrade, type OwnedModule } from "./ship";
 
 export type NonEmpty<T> = readonly [T, ...T[]];
 
@@ -77,6 +77,8 @@ export interface RunConfig {
   events: NonEmpty<GameEvent>;
   /** Modules an encounter never gives away: those rarer than uncommon. */
   scarceModules?: readonly string[];
+  /** The Legendary modules a rental clerk lends. */
+  legendaryModules?: readonly string[];
   /** The Rare modules a sealed vault can hold. */
   vaultModules?: readonly string[];
   /** What a shipwright asks to have hauled (T296). */
@@ -736,7 +738,7 @@ function tinkering(config: RunConfig, state: RunState, ship: Ship, won: boolean)
   const wins = ship.tinker.wins + 1;
   // With nothing left to upgrade, the wins wait for something that can be.
   const ready = wins >= tinkerWins && !!config.tinkerWork && [...ship.installed, ...ship.stowed]
-    .some((owned) => owned.upgrades < config.port.maxUpgrades && canUpgrade(baseModule(owned)));
+    .some((owned) => owned.loan === undefined && owned.upgrades < config.port.maxUpgrades && canUpgrade(baseModule(owned)));
   const after = { ...ship, tinker: { wins: ready ? 0 : wins } };
   return { state: { ...state, stage: { name: "travel", ship: after } }, ship: after, ready };
 }
@@ -764,11 +766,16 @@ function completeAct(config: RunConfig, result: RunState, after: Ship, upgrades 
   // A crate hauled on the deck unfolds here. One left in the hold is simply collected.
   const crate = (m: { module: Module }) => m.module.id === config.crate?.id;
   const cells = aboard.installed.some(crate) ? crateCells : 0;
-  const unladen = { ...aboard, installed: aboard.installed.filter((m) => !crate(m)), stowed: aboard.stowed.filter((m) => !crate(m)) };
+  // The rental clerk collects here what wasn't paid for.
+  const gone = (m: OwnedModule) => crate(m) || m.loan !== undefined;
+  const collected = [...aboard.installed, ...aboard.stowed].filter((m) => m.loan !== undefined);
+  const cleared = { ...aboard, installed: aboard.installed.filter((m) => !gone(m)), stowed: aboard.stowed.filter((m) => !gone(m)) };
+  const unladen = { ...cleared, hull: aboard.hull + maxHull(cleared) - maxHull(aboard) };
   const docked = dockAfterBoss(config.port, unladen, rng, repaired);
   // Owed at the port that follows, on top of the act reward.
   const stage = cells || upgrades ? { ...docked, gift: { cells, upgrades } } : docked;
   const news = [passenger && "Your passenger gets off at the port without paying.",
+    collected.length && `The clerk collects the ${collected.map((m) => m.module.name).join(" and ")}.`,
     result.escort && `${result.escort.name} heads home.`].filter(Boolean).join(" ") || undefined;
   return { ...result, news, escort: undefined, act: act + 1, map, currentNodeId: start.id, stage, rngState: rng.state };
 
@@ -856,7 +863,8 @@ export function stationGuard(config: ActConfig, lane: "dealer" | "smugglers"): E
 }
 
 export function stationWeapons(ship: Ship) {
-  return [...ship.installed, ...ship.stowed].filter(m => m.module.type === "weapon");
+  // A borrowed gun isn't yours to hand over.
+  return [...ship.installed, ...ship.stowed].filter(m => m.module.type === "weapon" && m.loan === undefined);
 }
 
 function surrenderWeapons(ship: Ship, weapons: number[]): Ship {

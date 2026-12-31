@@ -3,7 +3,7 @@ import { factions } from "./factions";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, deckEvents, escortEvent, events, lastingEvents, recutEvent, tinkerWork, upgradeEvent } from "./events";
+import { weaponEvents, courierEvents, deckEvents, escortEvent, events, lastingEvents, recutEvent, tinkerWork, upgradeEvent } from "./events";
 import { betaWeapons, heirloomGun, plasmaSpark, bloodLance } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
@@ -38,7 +38,7 @@ export const defaultRun: RunConfig = {
 
 const betaLayers = 15; // The sixteenth jump is the station.
 const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent, upgradeEvent,
-  ...deckEvents]);
+  ...deckEvents, ...weaponEvents]);
 
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
@@ -120,6 +120,7 @@ export const betaRun: RunConfig = {
   // The catalogue's Rare modules. Last gun is Unique and Backdraft Legendary.
   vaultModules: scarceModules.filter((id) => id !== "last-gun" && id !== "backdraft"),
   crate: shipwrightCrate,
+  legendaryModules: ["backdraft"],
   tinkerWork,
   factions,
   fightChoices: true,

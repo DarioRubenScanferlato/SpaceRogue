@@ -5,13 +5,13 @@ import { joinFaction } from "./factions";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
 import { attachPerk } from "./refit";
-import { deckRefusal, weldPairs, type Weld } from "./deckEvents";
+import { deckRefusal, vow, weldPairs, type Weld } from "./deckEvents";
 import { fuseGuns } from "./fuse";
 import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets, usable } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { NonEmpty, RunConfig, RunState } from "./run";
-import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell, firstPlacement, sealCells } from "./ship";
+import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell, firstPlacement, sealCells, type Graft, type OwnedModule } from "./ship";
 
 /** Something a beaten enemy leaves, to take or leave. */
 export type Prize = { kind: "module"; module: Module } | { kind: "item"; item: Item }
@@ -56,7 +56,13 @@ export type EventEffect =
   /** A crate that rides on the deck to the act's station, and unfolds into new cells. */
   | { kind: "crate" }
   /** A free upgrade from the tinker aboard. */
-  | { kind: "tinker" };
+  | { kind: "tinker" }
+  /** One gun hits harder, and no other can be fitted for the run (T297). */
+  | { kind: "vow" }
+  /** The Legendary module shown, to keep for `price` credits at a shop or give back at the station. */
+  | { kind: "loan"; price: number }
+  /** A trait on a weapon of your choice, for maximum hull. */
+  | { kind: "graft"; graft: Graft; hull: number };
 
 export interface EventOutcome {
   /** Its chance, against the other outcomes of the choice. */
@@ -325,6 +331,35 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
       case "vault":
         result.offer = terms.vault;
         break;
+      case "vow": {
+        const gun = uid ?? terms.guns![0]!;
+        if (!terms.guns!.includes(gun)) throw new Rejected("That gun can't take the vow");
+        ship = vow(ship, gun);
+        result.gained = `${ship.installed.find((m) => m.uid === gun)!.module.name} is your one gun`;
+        break;
+      }
+      case "loan": {
+        const module = terms.loan!;
+        const spot = firstPlacement(ship, module)!;
+        const lent = ship.nextUid;
+        const fitted = placeModule(addModule(ship, module), { uid: lent, ...spot });
+        ship = { ...fitted, installed: fitted.installed.map((m) => m.uid === lent ? { ...m, loan: effect.price } : m) };
+        ship = { ...ship, hull: stage.ship.hull + maxHull(ship) - maxHull(stage.ship) };
+        result.gained = `${module.name} installed, on loan`;
+        break;
+      }
+      case "graft": {
+        const gun = uid ?? terms.guns![0]!;
+        if (!terms.guns!.includes(gun)) throw new Rejected("That weapon can't be grafted");
+        const graft = <T extends OwnedModule>(m: T): T => m.uid === gun ? { ...m, graft: effect.graft } : m;
+        ship = { ...ship, installed: ship.installed.map(graft), stowed: ship.stowed.map(graft),
+          buffs: [...ship.buffs, { kind: "maxHull", amount: -effect.hull }] };
+        // The hull that comes out goes with it, as the surgeon asked.
+        ship = { ...ship, hull: Math.min(ship.hull - effect.hull, maxHull(ship)) };
+        const owned = [...ship.installed, ...ship.stowed].find((m) => m.uid === gun)!;
+        result.gained = `${owned.module.name} grafted: ${effect.graft}. -${effect.hull} maximum hull`;
+        break;
+      }
       case "crate": {
         const crate = config.crate!;
         const spot = firstPlacement(ship, crate)!;

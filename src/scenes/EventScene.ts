@@ -3,14 +3,14 @@ import { drawRunSummary } from "./runSummary";
 import { purchaseDestination } from "../game/port";
 import { claimCopy, copyNote } from "./copies";
 import type { EventTerms } from "../game/encounters";
-import { canLift, cellsOf, moveSpots, upgradedModule, type Cell } from "../game/ship";
+import { canLift, cellsOf, graftRepair, moduleOnShip, moveSpots, upgradedModule, type Cell } from "../game/ship";
 import { deckPosition, drawGrid } from "./shipView";
 import { shopModule } from "./shopModule";
 import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
 import { runConfig } from "./runConfig";
 import { escortEvent, upgradeEvent } from "../content/events";
-import { weldPairs } from "../game/deckEvents";
+import { vow, weldPairs } from "../game/deckEvents";
 import { fusablePairs, fusedGun } from "../game/fuse";
 import { attachPerk } from "../game/refit";
 import {
@@ -45,6 +45,9 @@ export class EventScene extends Scene {
   /** The choice waiting for two guns to be picked. */
   private fusing?: number;
 
+  /** The choice waiting for one weapon to be picked. */
+  private arming?: number;
+
   constructor() {
     super("event");
   }
@@ -54,6 +57,7 @@ export class EventScene extends Scene {
     this.refitting = (data as { refitting?: number }).refitting;
     this.lifted = (data as { lifted?: Cell }).lifted;
     this.fusing = (data as { fusing?: number }).fusing;
+    this.arming = (data as { arming?: number }).arming;
   }
 
   create(): void {
@@ -77,9 +81,12 @@ export class EventScene extends Scene {
     addDescription(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
     const offered = !stage.result && stage.terms?.perk;
     if (offered) addText(this, middle, 388, `${offered.name}, shown on your ship: ${offered.description}`, 15, gain).setOrigin(0.5);
+    const lent = !stage.result && stage.terms?.loan;
+    if (lent) addText(this, middle, 388, `${lent.name}: ${moduleStats(lent).map((s) => `${s.label} ${s.text}`).join(" · ")}`, 15, gain).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
     else if (this.refitting !== undefined) this.drawRefit(stage, this.refitting);
     else if (this.fusing !== undefined) this.drawFuse(stage, this.fusing);
+    else if (this.arming !== undefined) this.drawArm(stage, event, this.arming);
     else this.drawChoices(stage, event);
   }
 
@@ -98,7 +105,7 @@ export class EventScene extends Scene {
   private drawChoices(stage: EventStage, event: GameEvent): void {
     event.choices.forEach((choice, index) => {
       // Room for the line naming an upgrade on offer.
-      const y = (stage.terms?.perk ? 406 : 380) + index * (event.choices.length === 4 ? 83 : 98);
+      const y = (stage.terms?.perk || stage.terms?.loan ? 406 : 380) + index * (event.choices.length === 4 ? 83 : 98);
       const reason = whyNot(this.run, stage.ship, choice, stage.terms, runConfig);
       this.add.rectangle(area.x, y, area.width, 80, colors.panel).setOrigin(0);
       this.drawTerms(y, choice, stage.terms);
@@ -110,6 +117,8 @@ export class EventScene extends Scene {
         if (reason) return;
         if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "fuse"))) {
           this.scene.restart({ run: this.run, fusing: index });
+        } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "vow" || effect.kind === "graft"))) {
+          this.scene.restart({ run: this.run, arming: index });
         } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "refit" || effect.kind === "tinker"))) {
           this.scene.restart({ run: this.run, refitting: index });
         } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "trade" && effect.stock === "module"))) {
@@ -163,6 +172,25 @@ export class EventScene extends Scene {
     addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Back", () => this.scene.restart({ run: this.run }));
   }
 
+  /** Which weapon the monk tunes or the surgeon opens, and what a tuned one would do. */
+  private drawArm({ ship, terms }: EventStage, event: GameEvent, index: number): void {
+    const vowing = event.choices[index]!.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "vow"));
+    addText(this, middle, 392, vowing ? "Pick your one gun. The others are packed" : `Pick the weapon for ${event.choices[index]!.label}`, 18).setOrigin(0.5);
+    const all = [...ship.installed, ...ship.stowed];
+    all.filter((entry) => terms?.guns?.includes(entry.uid)).slice(0, 10).forEach((entry, at) => {
+      const button = { x: area.x + (at % 2) * 355, y: 414 + Math.floor(at / 2) * 46, width: 345, height: 40 };
+      const gun = moduleOnShip(ship, entry);
+      let label = entry.module.name;
+      if (vowing && gun.type === "weapon") {
+        const after = vow(ship, entry.uid);
+        const tuned = moduleOnShip(after, after.installed.find((m) => m.uid === entry.uid)!);
+        if (tuned.type === "weapon") label += `  ·  damage ${gun.damage} → ${tuned.damage}`;
+      }
+      addButton(this, button, label, () => this.act({ type: "choose", index, uid: entry.uid }));
+    });
+    addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Back", () => this.scene.restart({ run: this.run }));
+  }
+
   /** Pick two empty cells to give up. A lit cell can still be chosen. */
   private drawWeld({ ship }: EventStage, result: EventResult): void {
     const weld = result.weld!;
@@ -212,7 +240,9 @@ export class EventScene extends Scene {
     const lines = choice.outcomes.map((outcome) => {
       const odds: Part[] =
         choice.outcomes.length > 1 ? [{ text: `${Math.round((outcome.weight / total) * 100)}%`, color: colors.text }] : [];
-      const gets = outcome.effects.map((effect) => describeTerm(effect, terms));
+      // A graft's price sits beside what it gives.
+      const gets = outcome.effects.flatMap((effect) => effect.kind === "graft"
+        ? [describeTerm(effect, terms), { text: `-${effect.hull} maximum hull`, color: loss }] : [describeTerm(effect, terms)]);
       const paid = cost;
       const empty: Part[] = gets.length === 0 && paid.length === 0 ? [{ text: "Nothing happens", color: colors.mutedText }] : [];
       return [...odds, ...paid, ...gets, ...empty];
@@ -315,6 +345,10 @@ export function describeTerm(effect: EventEffect, terms?: EventTerms): Part {
     case "vault": return { text: terms?.vault?.name ?? "A Rare module", color: gain };
     case "crate": return { text: "Carry 3 cells to the station for 3 new ones", color: gain };
     case "tinker": return { text: "One free upgrade", color: gain };
+    case "vow": return { text: "+60% damage on one gun · no other weapon this run", color: gain };
+    case "loan": return { text: `${terms?.loan?.name ?? "A Legendary module"} · ${effect.price} credits at a shop to keep it`, color: gain };
+    case "graft": return { text: effect.graft === "splinter" ? "Half damage to everything else"
+      : effect.graft === "leech" ? `A kill repairs ${graftRepair} hull` : "Starts each fight charged", color: gain };
   }
 }
 

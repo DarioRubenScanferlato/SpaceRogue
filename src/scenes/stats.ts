@@ -1,6 +1,6 @@
 import { releaseMinimum } from "../game/battle";
 import { runConfig } from "./runConfig";
-import { cellsOf, baseModule, type Effect, type Job, type Module, type WeaponTrait } from "../game/ship";
+import { graftRepair, cellsOf, baseModule, type Effect, type Job, type Module, type WeaponTrait } from "../game/ship";
 
 export interface Stat {
   label: string;
@@ -110,6 +110,18 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
 }
 
 /** What a module does that bars can't show. */
+/** What an event has done to this weapon on your ship (T297). */
+export function gunMarks(module: Module): string[] {
+  if (module.type !== "weapon") return [];
+  return [
+    ...(module.vowed ? ["Your one gun: 60% more damage, and it stays fitted"] : []),
+    ...(module.graft === "splinter" ? ["Splinter graft: half damage to every other ship and drone"] : []),
+    ...(module.graft === "leech" ? [`Leech graft: a kill repairs ${graftRepair} hull`] : []),
+    ...(module.graft === "spark" ? ["Spark graft: starts each fight charged"] : []),
+    ...(module.loan !== undefined ? [`On loan: pay ${module.loan} credits at a shop, or lose it at the station`] : []),
+  ];
+}
+
 export function moduleNotes(module: Module): string {
   if (module.type === "booster") {
     const b = module.boost;
@@ -126,6 +138,7 @@ export function moduleNotes(module: Module): string {
     }
   }
   const notes = "effects" in module ? (module.effects ?? []).map(describeEffect) : [];
+  notes.push(...gunMarks(module));
   if (module.type === "weapon" && module.slow) {
     const { target, seconds } = module.slow;
     const who = target === "all" ? "all enemy modules" : target === "random" ? "one random enemy module" : target.name;

@@ -54,3 +54,17 @@ Four owner-rated events. Exact values are in `src/content/`.
 - **Sealed gallery** shows a Rare module first. The player picks the two cells, and only those that still leave room for the module are offered.
 - The **crate** must be on the deck when the act's station is cleared. Its three new cells are placed at the next port, after the act reward. It is not met in Act 3.
 - The **tinker** counts fights won. On the third, the player picks a module to upgrade. A win at a station pays it at the next port.
+
+## Events that change your guns (T297)
+
+Three owner-rated events. Exact values are in `src/content/`. Every outcome is fixed and shown before the choice.
+
+- **Vow of one gun** tunes one fitted gun. A vowed hit is rounded to the nearest whole point. Every other weapon is packed into the hold, so the vow is only offered when the hold has room for them. For the rest of the run no other weapon can be fitted, and the vowed gun can be moved and turned but not removed, packed or sold. Station rewards don't offer weapons to a vowed ship.
+- **Loaned legend** lends a Legendary module the ship doesn't have and has deck for. Backdraft is the only one today. The loan is paid off at any shop. Until then it can be moved or packed, but not sold, upgraded, fused or handed over at a toll. Clearing the act's station collects an unpaid one, so it can be used in that fight.
+- **The grafting table** grafts one trait on to one weapon, once per weapon. The maximum hull it takes doesn't come back. A graft stays with the gun through packing, moving and fusing.
+  - **Splinter**: each volley also hits, at once, every enemy ship and drone it isn't aimed at, for half the volley's per-shot damage, at least 1. Shields and plating still apply, and these hits are not evaded.
+  - **Leech**: the grafted gun's own kill of a ship or drone repairs hull.
+  - **Spark**: the gun starts each fight charged.
+- Each is met only by a ship that can take it up, as with the [deck events](#events-that-reshape-the-deck-t296).
+- A module keeps what has happened to it (kills, doubling, grafts and loans) when it is moved or packed. Before T297 it kept only its upgrades.
+

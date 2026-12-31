@@ -2,7 +2,7 @@ import { fightOut } from "./release";
 import { betaRun, defaultRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
-import { chooseAction, deckAction } from "./deckChoices";
+import { chooseAction, deckAction, keepAction } from "./deckChoices";
 import { advanceBattle, applyAction, canTravel, createRun, currentNode, isOutOfFuel,
   type RunAction, type RunConfig, type RunState } from "../../src/game/run";
 import { cellsOf, ammoSize, cargoRoom, cargoOverflow, extensionSpots, maxHull, openCargo, hasRoomFor, type Ship } from "../../src/game/ship";
@@ -103,7 +103,10 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
       }
       case "port":
         extraGun = ammoGun(stage.ship)?.module.name;
-        state = shop(coupon ? discounted : config, state, policy);
+        {
+          const keep = keepAction(state);
+          state = keep ? act(keep) : shop(coupon ? discounted : config, state, policy);
+        }
         // Consume a coupon only on a paid upgrade, never on a free bonus.
         if (coupon && !stage.freeUpgrades && state.stage.name === "port" &&
           state.stage.ship.installed.some(m => m.upgrades > (stage.ship.installed.find(p => p.uid === m.uid)?.upgrades ?? 0))) {
@@ -132,7 +135,7 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
         if (stage.ship.hull <= 0) return finish("hull");
         const choices = eventById(config, stage.eventId).choices;
         const index = choices.findIndex(choice => !whyNot(state, stage.ship, choice, stage.terms, config));
-        state = act(deckAction(state, config, stage) ?? (stage.result ? { type: "leaveEvent" } : chooseAction(stage.ship, choices, index)));
+        state = act(deckAction(state, config, stage) ?? (stage.result ? { type: "leaveEvent" } : chooseAction(stage.ship, choices, index, stage.terms?.guns)));
         break;
       }
       case "battle": {

@@ -587,7 +587,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### The grafting table
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -731,7 +731,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Vow of one gun
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -853,7 +853,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Loaned legend
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10

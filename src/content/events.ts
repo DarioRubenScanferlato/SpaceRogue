@@ -302,3 +302,27 @@ export const tinkerWork: GameEvent = {
   situation: "Three wins. The tinker climbs out of the vents with a spanner.",
   choices: [deal("Pick a module", "Done. Don’t ask about the spare screws.", {}, { kind: "tinker" })],
 };
+
+const graft = (label: string, text: string, kind: "splinter" | "leech" | "spark") =>
+  deal(label, text, {}, { kind: "graft", graft: kind, hull: 4 });
+
+/** Approved in Batch 10, built by T297: they change what you carry and how your guns work. */
+export const weaponEvents: GameEvent[] = [
+  { id: "vow-of-one-gun", name: "Vow of one gun", situation: "A gunnery monk will tune one weapon, if you give up the rest.",
+    choices: [
+      deal("Take the vow", "The monk hums at the barrel for an hour. It is very good now.", {}, { kind: "vow" }),
+      deal("Decline", "The monk nods at your other guns, politely.", {}),
+    ] },
+  { id: "loaned-legend", name: "Loaned legend", situation: "A rental clerk has polished the serial number off a Legendary module.",
+    choices: [
+      deal("Borrow it", "Sign here, here, and on the warhead.", {}, { kind: "loan", price: 30 }),
+      deal("Leave", "The clerk shines it again.", {}),
+    ] },
+  { id: "grafting-table", name: "The grafting table", situation: "A ship surgeon can graft one trait onto a weapon. It costs some hull.",
+    choices: [
+      graft("Splinter", "It now shares itself around.", "splinter"),
+      graft("Leech", "It looks hungry.", "leech"),
+      graft("Spark", "It hasn’t stopped ticking.", "spark"),
+      deal("Leave", "The surgeon puts the saw away.", {}),
+    ] },
+];

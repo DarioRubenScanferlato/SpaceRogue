@@ -215,6 +215,10 @@ export interface Weapon extends ModuleBase {
   barrels?: readonly [Weapon, Weapon];
   /** A fused gun's other volley, which follows the first. */
   second?: Weapon;
+  /** Set on the ship's copy: what the run has done to this gun. */
+  graft?: Graft;
+  vowed?: true;
+  loan?: number;
 }
 
 export interface Shield extends ModuleBase {
@@ -373,6 +377,16 @@ export interface Hold {
 }
 
 export type Sealing = "weld" | "workshop";
+export type Graft = "splinter" | "leech" | "spark";
+
+/** What a Vow of one gun multiplies the gun's damage by. */
+export const vowFactor = 1.6;
+/** Hull a Leech graft repairs for each kill. */
+export const graftRepair = 3;
+
+/** True for a weapon the vow keeps off the deck. Pass no uid for one the ship doesn't have yet. */
+export const vowedOut = (ship: Pick<Ship, "vow">, uid: number | undefined, module: Pick<Module, "type">): boolean =>
+  ship.vow !== undefined && module.type === "weapon" && uid !== ship.vow;
 
 export interface ShipDesign {
   deck?: Deck;
@@ -397,6 +411,10 @@ export interface OwnedModule {
   kills?: number;
   /** Deals double damage: the Glass gunner bonus. */
   doubled?: boolean;
+  /** What a ship surgeon added to this weapon (T297). */
+  graft?: Graft;
+  /** Borrowed: the credits that keep it, at a shop, before the act's station. */
+  loan?: number;
   /** The reactor the player plugged it into. Without one, it takes the one with most to spare. */
   reactorUid?: number;
 }
@@ -409,6 +427,8 @@ export interface InstalledModule extends OwnedModule {
 }
 
 export interface Ship {
+  /** The one weapon a gunnery monk tuned. No other can be fitted for the run. */
+  vow?: number;
   /** A stowaway tinker aboard, and the fights won since their last upgrade. */
   tinker?: { wins: number };
   delivery?: { space: number; payout: number };
@@ -483,6 +503,7 @@ function accepts(reserved: ShipDesign["reserved"], module: Module, cell: Cell) {
 
 /** Check every rotated cell for bounds, occupancy and type restrictions. */
 export function canPlace(ship: Ship, uid: number, module: Module, x: number, y: number, rotation: Rotation): boolean {
+  if (vowedOut(ship, uid, module)) return false;
   const grid = new Set(cellsOf(ship.design.grid).map(key));
   const taken = new Set(ship.installed.filter((other) => other.uid !== uid).flatMap(coveredCells).map(key));
   return cellsAt(module, x, y, rotation).every((cell) => grid.has(key(cell)) && !taken.has(key(cell)) && accepts(ship.design.reserved, module, cell));
@@ -510,6 +531,7 @@ function* placements({ grid, reserved }: ShipDesign, module: Module) {
 }
 
 export function firstPlacement(ship: Ship, module: Module): Position | undefined {
+  if (vowedOut(ship, undefined, module)) return undefined;
   const taken = new Set(ship.installed.flatMap(coveredCells).map(key));
   const preferred = new Set(ship.design.reserved?.filter(c => c.type === module.type && !taken.has(key(c))).map(key));
   let fallback: Position | undefined;
@@ -558,6 +580,7 @@ export function hasRoomFor(ship: Ship, module: Module): boolean {
 
 /** Only used when both the current layout and cargo fail. No modules actually move. */
 export function canRearrange(ship: Ship, extra: Module): boolean {
+  if (vowedOut(ship, undefined, extra)) return false;
   const grid = ship.design.grid;
   const modules = [...ship.installed.map(i => i.module), extra];
   const cells = cellsOf(grid);
@@ -691,7 +714,9 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   if (module.type === "weapon" && module.barrels) {
     // Each barrel meets the ship's effects as the gun it was, and then they share one trigger.
     const [one, two] = module.barrels.map(gun => moduleOnShip(ship, { ...owned, module: gun, upgrades: 0 }) as Weapon);
-    return combineBarrels({ ...module, barrels: module.barrels }, one!, two!);
+    const fused = combineBarrels({ ...module, barrels: module.barrels }, one!, two!);
+    // The pair starts charged when a graft says so, whichever half is slower to fill.
+    return owned.graft ? { ...fused, graft: owned.graft, ...(owned.graft === "spark" && { openingCharge: 1 }) } : fused;
   }
   if (module.type === "weapon" && module.grows && owned.kills) {
     // Its draw stays the same, so each kill costs the energy of one more second.
@@ -817,6 +842,9 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
     const lone = module.loneFactor && placed && !ship.installed.some(m => m.module.type === "weapon" && m.uid !== owned.uid);
     const factor = (lone ? module.loneFactor! : 1) * (owned.doubled ? 2 : 1);
     if (factor !== 1) module = { ...module, damage: module.damage * factor };
+    if (ship.vow === owned.uid) module = { ...module, damage: Math.round(module.damage * vowFactor), vowed: true };
+    if (owned.graft) module = { ...module, graft: owned.graft, ...(owned.graft === "spark" && { openingCharge: 1 }) };
+    if (owned.loan !== undefined) module = { ...module, loan: owned.loan };
   }
   if (module.type === "shield" && module.perOtherShield) {
     const others = ship.installed.filter((other) => other.module.type === "shield" && other.uid !== owned.uid);

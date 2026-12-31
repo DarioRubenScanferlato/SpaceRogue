@@ -1,7 +1,7 @@
 import { betaRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
-import { chooseAction, deckAction } from "./deckChoices";
+import { chooseAction, deckAction, keepAction } from "./deckChoices";
 import { lanes, type Lane } from "../../src/game/map";
 import { addItem } from "../../src/game/port";
 import { fightOut } from "./release";
@@ -161,7 +161,7 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
       case "victory": return finish("win");
       case "pickShip": throw Error("Unexpected ship selection");
       case "port": {
-        const action = shop(state, config, lane, study);
+        const action = keepAction(state) ?? shop(state, config, lane, study);
         const before = state.credits;
         state = act(action);
         if (action.type === "sellGood") study?.sold(state.credits - before);
@@ -205,7 +205,7 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
         const safe = choices.findIndex(c => open(c) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
           c.outcomes.every(o => o.effects.every(e => e.kind !== "battle" && e.kind !== "damage" && e.kind !== "delivery" && e.kind !== "rescue")));
         const index = answer?.(state) ?? (safe >= 0 ? safe : choices.findIndex(open));
-        state = act(chooseAction(stage.ship, choices, index));
+        state = act(chooseAction(stage.ship, choices, index, stage.terms?.guns));
         break;
       }
       case "station": {

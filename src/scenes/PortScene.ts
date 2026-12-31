@@ -39,7 +39,7 @@ import { claimCopy, copyNote, copyTargets } from "./copies";
 import { machinery, shopModule } from "./shopModule";
 import { playerNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
-import { describeEffect, moduleNotes, moduleStats, upgradePreview } from "./stats";
+import { describeEffect, gunMarks, moduleNotes, moduleStats, upgradePreview } from "./stats";
 import { colors, moduleStyles, mono } from "./theme";
 import { addDescription, addButton, addStatBars, addText } from "./ui";
 
@@ -394,7 +394,7 @@ export class PortScene extends Scene {
       preview.setScale(Math.min(1, 285 / preview.width));
     }
     let y = addStatBars(this, 28, top + 66, 394, moduleStats(current), after && moduleStats(after));
-    const notes = moduleNotes(baseModule(chosen));
+    const notes = [...gunMarks(current), moduleNotes(baseModule(chosen))].filter(Boolean).join("\n");
     const upgradeNotes = next ? moduleNotes(baseModule(next)) : "";
     const fitted = deck.installed.find(m => m.uid === chosen?.uid);
     const links = fitted ? boostDetails(deck, fitted).note : "";
@@ -433,11 +433,13 @@ export class PortScene extends Scene {
       upgradeButton.on("pointerover", () => comparison.setVisible(true));
       upgradeButton.on("pointerout", () => comparison.setVisible(false));
     }
-    const sell: RunAction = { type: "sellModule", uid: chosen.uid };
+    // A borrowed module can be paid for, never sold.
+    const loan = chosen.loan;
+    const sell: RunAction = loan === undefined ? { type: "sellModule", uid: chosen.uid } : { type: "keepLoan", uid: chosen.uid };
     addButton(
       this,
       { x: 232, y: y + 40, width: 190, height: 32 },
-      `Sell (+${sellPrice(chosen.module)})`,
+      loan === undefined ? `Sell (+${sellPrice(chosen.module)})` : `Keep it (${loan} credits)`,
       () => this.act(sell, { selected: undefined }),
       this.allowed(sell),
     );

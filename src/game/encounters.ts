@@ -1,9 +1,9 @@
 import type { RunMap } from "./map";
-import { weldPairs } from "./deckEvents";
+import { graftable, vowable, weldPairs } from "./deckEvents";
 import { alreadyOwned, addItem, draw, usable } from "./port";
 import { Rng } from "./rng";
 import type { RunConfig, RunState } from "./run";
-import { baseModule, canUpgrade, cargoOverflow, maxHull, type Hold, type Item, type Module, type Perk, type Ship } from "./ship";
+import { baseModule, canUpgrade, cargoOverflow, firstPlacement, maxHull, type Hold, type Item, type Module, type Perk, type Ship } from "./ship";
 
 /** What an encounter offers on this visit, drawn on arrival so the player sees it before choosing. */
 export interface EventTerms {
@@ -25,6 +25,10 @@ export interface EventTerms {
   perk?: Perk;
   /** The Rare module behind a vault door. */
   vault?: Module;
+  /** The Legendary module a rental clerk will lend. */
+  loan?: Module;
+  /** Weapons a monk can tune or a surgeon can graft. */
+  guns?: number[];
 }
 
 /** True if the ship can still fly from `from` to `to`, or is there. */
@@ -44,7 +48,7 @@ export function reaches(map: RunMap, from: string, to: string): boolean {
 export function eventTerms(config: RunConfig, state: RunState, ship: Ship, eventId: string): EventTerms | undefined {
   const event = [...config.events, ...(config.tinkerWork ? [config.tinkerWork] : [])].find((candidate) => candidate.id === eventId);
   const kinds = new Set(event?.choices.flatMap((choice) => choice.outcomes).flatMap((outcome) => outcome.effects).map((effect) => effect.kind));
-  if (!["passenger", "trade", "cutModule", "refit", "cabins", "rescue", "perk", "vault", "tinker"].some((kind) => kinds.has(kind as never))) return;
+  if (!["passenger", "trade", "cutModule", "refit", "cabins", "rescue", "perk", "vault", "tinker", "loan", "vow", "graft"].some((kind) => kinds.has(kind as never))) return;
   // A generator of its own, so meeting one doesn't change what the rest of the run rolls.
   const rng = new Rng(state.rngState ^ 0x210);
   const terms: EventTerms = {};
@@ -70,6 +74,14 @@ export function eventTerms(config: RunConfig, state: RunState, ship: Ship, event
     terms.vault = offered(config.port.modules.filter((module) => config.vaultModules?.includes(module.id)
       && weldPairs(ship, state, { by: "weld" }, module, config.port.maxUpgrades).length > 0));
   }
+  if (kinds.has("loan")) {
+    // Only a module the ship doesn't have, and has the deck for.
+    const lent = config.port.modules.filter((module) => config.legendaryModules?.includes(module.id)
+      && ![...ship.installed, ...ship.stowed].some((owned) => owned.module.id === module.id) && !!firstPlacement(ship, module));
+    terms.loan = draw(lent, 1, rng)[0];
+  }
+  if (kinds.has("vow")) terms.guns = vowable(ship, state);
+  if (kinds.has("graft")) terms.guns = graftable(ship);
   if (kinds.has("rescue")) terms.rescue = rng.int(0, 999);
   if (kinds.has("cabins") || kinds.has("rescue")) {
     const rating = Math.max(...config.fightRatings);
@@ -78,7 +90,7 @@ export function eventTerms(config: RunConfig, state: RunState, ship: Ship, event
   }
   if (kinds.has("refit") || kinds.has("tinker")) {
     terms.refit = [...ship.installed, ...ship.stowed]
-      .filter((owned) => owned.upgrades < config.port.maxUpgrades && canUpgrade(baseModule(owned)))
+      .filter((owned) => owned.loan === undefined && owned.upgrades < config.port.maxUpgrades && canUpgrade(baseModule(owned)))
       .map((owned) => owned.uid);
   }
   return terms;

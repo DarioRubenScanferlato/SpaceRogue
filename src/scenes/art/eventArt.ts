@@ -777,6 +777,59 @@ const events: Record<string, () => Pixels> = {
     paint(c, "1b1838", box(155, 68, 4, 2));
     for (let x = 96; x < 182; x += 7) paint(c, "3a3650", box(x, 90, 4, 6));
   }),
+  "vow-of-one-gun": stage((c, s) => {
+    // One barrel laid on the altar, and the rest of the armoury stacked by the door.
+    ship(c, 42, 56, 264);
+    s.block(104, 70, 60, 22, 5, "obsidian");
+    s.plate(108, 58, 46, 9, 7, "metal", "polar", 2);
+    s.plate(152, 60, 20, 5, 6, "mid", "polar");
+    s.plate(116, 66, 8, 6, 8, "shadow", "copper", 2);
+    s.plate(140, 66, 8, 6, 8, "shadow", "copper", 2);
+    for (let i = 0; i < 3; i++) s.plate(96 + i * 7, 14 + i * 2, 5, 30, 4, "shadow", "ferric", 2);
+    for (const x of [168, 182]) s.plate(x, 30, 4, 40, 3, "deep", "copper");
+    s.bake(c);
+    for (const x of [170, 184]) halo(c, x, 26, 5, "fee761", "be4a2f", "fffbe0");
+    halo(c, 132, 46, 9, "a8ecf8", "3a5f9a", "ffffff");
+    // The monk, hooded and humming.
+    for (let y = 0; y < 26; y++) paint(c, "a22633", box(181 - Math.floor(y / 3), 66 + y, 6 + Math.floor(y / 3) * 2, 1));
+    paint(c, "e5623f", disc(184, 66, 6));
+    paint(c, "1b1838", disc(183, 67, 3));
+    for (let i = 0; i < 3; i++) set(c, 170 - i * 6, 52 - (i % 2) * 4, "fee761");
+  }),
+  "loaned-legend": stage((c, s) => {
+    // A warhead too good to be honest, on a rental stand with a ticket tied to it.
+    ship(c, 42, 56, 731);
+    s.block(98, 74, 86, 18, 5, "harbor");
+    s.plate(110, 42, 50, 22, 7, "metal", "molten", 3);
+    s.plate(158, 46, 14, 14, 8, "trim", "molten", 2);
+    s.plate(170, 50, 12, 6, 7, "glow", "molten", 2);
+    for (const x of [118, 148]) s.plate(x, 36, 6, 34, 8, "shadow", "obsidian", 1);
+    for (const x of [120, 150]) s.plate(x, 68, 3, 8, 3, "mech", "ferric");
+    s.bake(c);
+    halo(c, 134, 53, 8, "fee761", "be4a2f", "fffbe0");
+    for (let i = 0; i < 10; i++) set(c, 168 + i, 62 + Math.floor(i / 2), "c0cbdc");
+    paint(c, "eaffd0", box(168, 66, 27, 10));
+    write(c, "RENT", 170, 68, "3e2731");
+    figure(c, 100, 72, "candy");
+  }),
+  "grafting-table": stage((c, s) => {
+    // The patient is a gun, the lamp is bright and the saw is out.
+    ship(c, 42, 56, 586);
+    s.block(94, 68, 82, 12, 5, "polar");
+    for (const x of [102, 164]) s.plate(x, 80, 5, 18, 3, "mech", "polar");
+    s.plate(108, 56, 40, 11, 7, "metal", "ferric", 2);
+    s.plate(146, 59, 24, 5, 6, "mid", "ferric");
+    s.plate(114, 52, 8, 6, 8, "trim", "molten", 1);
+    s.girder(186, 10, 144, 24, 1, 3, "ferric");
+    s.drum(140, 28, 11, 8, "glacial", "trim");
+    s.bake(c);
+    halo(c, 140, 36, 10, "fee761", "be4a2f", "fffbe0");
+    // A tray of what might be grafted on: three glowing parts.
+    for (const [x, glow, edge] of [[108, "8cc765", "265c42"], [122, "e5623f", "a22633"], [136, "6ec7ff", "3a5f9a"]] as const) halo(c, x, 90, 4, glow, edge, "ffffff");
+    figure(c, 184, 92, "verdant");
+    for (let i = 0; i < 12; i++) set(c, 168 + i, 54 - Math.floor(i / 3), "c0cbdc");
+    for (let i = 0; i < 12; i += 2) set(c, 168 + i, 55 - Math.floor(i / 3), "c0cbdc");
+  }),
 };
 
 /** The tinker's visits show where they live. */

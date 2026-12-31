@@ -4,9 +4,9 @@ import { baseModule, cellsOf, combineBarrels, maxHull, type InstalledModule, typ
 /** A Foundry twin keeps the larger gun's footprint (T296). */
 export const fusedId = "fused-gun";
 
-/** Guns a foundry can join. Held charges, growing guns, lone guns and twins don't share a trigger. */
-function fusable({ module }: InstalledModule): boolean {
-  return module.type === "weapon" && !module.release && !module.grows && !module.loneFactor && !module.barrels;
+/** Guns a foundry can join. Held charges, growing guns, lone guns and twins don't share a trigger. A borrowed gun isn't yours to cut up. */
+function fusable({ module, loan }: InstalledModule): boolean {
+  return module.type === "weapon" && loan === undefined && !module.release && !module.grows && !module.loneFactor && !module.barrels;
 }
 
 /** Every two fitted guns that can become one, the one with more cells first. */
@@ -34,8 +34,10 @@ export function fuseGuns(ship: Ship, firstUid: number, secondUid: number): Ship 
   if (!pair) throw new Rejected("Those two guns can't be fused");
   const [first, second] = pair;
   const { doubled, kills, ...kept } = first;
+  // A graft on either half stays with the pair.
+  const graft = first.graft ?? second.graft;
   const installed = ship.installed.filter(owned => owned.uid !== second.uid)
-    .map(owned => owned.uid === first.uid ? { ...kept, module: fusedGun(first, second), upgrades: 0 } : owned);
+    .map(owned => owned.uid === first.uid ? { ...kept, ...(graft && { graft }), module: fusedGun(first, second), upgrades: 0 } : owned);
   const after = { ...ship, installed };
   return { ...after, hull: ship.hull + maxHull(after) - maxHull(ship) };
 }

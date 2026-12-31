@@ -4,7 +4,7 @@ import type { NonEmpty } from "./run";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import { allyDraw, type AllyState } from "./ally";
-import { adjacent, baseModule, ammoSize, cargoUsed, cellsOf, cargoRoom, droneUnitSize, type Consumable, effectsOf, maxHull, moduleOnShip, type ModuleEffect, type Weapon, type DronePort, type Brownout, type Hold, type Ship, type WeaponTrait, type Shield, type Thrusters } from "./ship";
+import { adjacent, graftRepair, baseModule, ammoSize, cargoUsed, cellsOf, cargoRoom, droneUnitSize, type Consumable, effectsOf, maxHull, moduleOnShip, type ModuleEffect, type Weapon, type DronePort, type Brownout, type Hold, type Ship, type WeaponTrait, type Shield, type Thrusters } from "./ship";
 
 /** Combat advances in steps of this length, whatever the frame rate. */
 export const stepSeconds = 0.1;
@@ -193,6 +193,9 @@ export interface BattleWeapon extends Charging, ShotTraits {
   jumps?: readonly { uid: number; steps: number }[];
   /** A fused gun's other volley, which follows the first. */
   second?: Barrel;
+  /** Grafts: each volley also hits what isn't aimed at, and a kill repairs. */
+  splinter?: true;
+  killRepair?: number;
 }
 
 /** What one of a fused gun's two volleys brings with it. */
@@ -649,6 +652,8 @@ function preparePower(
         ...(module.grows && { grows: true, kills: 0 }),
         ramp: 0,
         ...(module.second && { second: barrelOf(module.second) }),
+        ...(module.graft === "splinter" && { splinter: true as const }),
+        ...(module.graft === "leech" && { killRepair: graftRepair }),
       });
     } else if (module.type === "shield") {
       shields.push({
@@ -1896,7 +1901,42 @@ function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEve
     enemyIndex: weapon.enemyIndex ?? 0,
     ...(weapon.targetDrone && weapon.droneIndex !== undefined && { droneIndex: weapon.droneIndex }),
   };
+  splinter(state, weapon, events);
   playerShot(state, weapon, events);
+}
+
+/** A Splinter graft: half the volley's damage at once on every ship and drone that isn't aimed at. */
+function splinter(state: BattleState, weapon: BattleWeapon, events: BattleEvent[]): void {
+  if (!weapon.splinter) return;
+  const volley = weapon.volley!;
+  const half = Math.max(1, Math.floor(volleyDamage(weapon) / 2));
+  opponents(state).forEach((enemy, index) => {
+    if (enemy.hull <= 0) return;
+    const aimed = index === volley.enemyIndex;
+    enemy.weapons.forEach((drone, at) => {
+      if (!drone.droneHull || (aimed && volley.droneIndex === at)) return;
+      hitDrone(state, weapon, enemy, at, half, events);
+    });
+    if (aimed && volley.droneIndex === undefined) return;
+    const up = enemyScreen(enemy);
+    const screen = { points: up };
+    const taken = hit(state, enemy, [screen], enemy.plating ?? 0, half, { piercing: weapon.piercing });
+    enemy.shieldPoints -= up - screen.points;
+    events.push({ type: "shot", ...slot(state, enemy), by: "player", name: weapon.name,
+      damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
+    if (enemy.hull <= 0) killed(state, weapon, enemy);
+  });
+}
+
+/** A gun's own kill of a ship. */
+function killed(state: BattleState, weapon: BattleWeapon, enemy: EnemyState): void {
+  if (weapon.grows) grow(weapon);
+  mendFromKill(state, weapon);
+  destroyed(state, enemy);
+}
+
+function mendFromKill(state: BattleState, weapon: BattleWeapon): void {
+  if (weapon.killRepair) state.hull = Math.min(state.maxHull, state.hull + weapon.killRepair);
 }
 
 /** A second of charge is what a gun gains in a second at full power. */
@@ -2010,25 +2050,7 @@ function shootAt(
   const event = { type: "shot", ...slot(state, enemy), by: "player", name: gun.name, ...(nth && { nth }),
     ...(crit && { crit: true as const }) } as const;
   if (target) {
-    const dealt = Math.min(target.droneHull!, Math.round(damage * (state.weakLeft ? 0.75 : 1)));
-    target.droneHull! -= dealt;
-    events.push({ ...event, damage: dealt, droneHit: true, droneIndex: enemy.weapons.indexOf(target) });
-    if (!target.droneHull) {
-      chain(state);
-      target.charge = 0;
-      target.cooldownSteps = steps(target.launch!.seconds);
-      // Guns aimed here, this volley's later shots included, take the next live drone, or the hull (T255).
-      const next = enemy.weapons.find(w => w.droneHull);
-      for (const aimed of state.weapons) {
-        if ((aimed.enemyIndex ?? 0) === volley.enemyIndex && aimed.droneIndex !== undefined && enemy.weapons[aimed.droneIndex] === target) {
-          if (next) aimed.droneIndex = enemy.weapons.indexOf(next);
-          else {
-            delete aimed.targetDrone;
-            delete aimed.droneIndex;
-          }
-        }
-      }
-    }
+    hitDrone(state, weapon, enemy, enemy.weapons.indexOf(target), damage, events, event);
     return;
   }
   if (roll(state, enemy.evasion ?? 0)) {
@@ -2058,9 +2080,33 @@ function shootAt(
   events.push({ ...event, damage: taken.damage, ...(taken.absorbed && { absorbed: taken.absorbed }) });
   // Only what got past the shields counts as hull damage.
   if (gun.leech && taken.damage > taken.absorbed) state.hull = Math.min(state.maxHull, state.hull + gun.leech);
-  if (enemy.hull <= 0) {
-    if (weapon.grows) grow(weapon);
-    destroyed(state, enemy);
+  if (enemy.hull <= 0) killed(state, weapon, enemy);
+}
+
+/** A shot at a drone, and what follows if it brings it down. */
+function hitDrone(state: BattleState, weapon: BattleWeapon, enemy: EnemyState, at: number, damage: number,
+  events: BattleEvent[], shot?: Extract<BattleEvent, { type: "shot" }> | Omit<Extract<BattleEvent, { type: "shot" }>, "damage">): void {
+  const target = enemy.weapons[at]!;
+  const dealt = Math.min(target.droneHull!, Math.round(damage * (state.weakLeft ? 0.75 : 1)));
+  target.droneHull! -= dealt;
+  events.push({ ...(shot ?? { type: "shot", ...slot(state, enemy), by: "player", name: weapon.name }),
+    damage: dealt, droneHit: true, droneIndex: at });
+  if (target.droneHull) return;
+  mendFromKill(state, weapon);
+  chain(state);
+  target.charge = 0;
+  target.cooldownSteps = steps(target.launch!.seconds);
+  // Guns aimed here, a volley's later shots included, take the next live drone, or the hull (T255).
+  const next = enemy.weapons.find(w => w.droneHull);
+  const place = opponents(state).indexOf(enemy);
+  for (const aimed of state.weapons) {
+    if ((aimed.enemyIndex ?? 0) === place && aimed.droneIndex !== undefined && enemy.weapons[aimed.droneIndex] === target) {
+      if (next) aimed.droneIndex = enemy.weapons.indexOf(next);
+      else {
+        delete aimed.targetDrone;
+        delete aimed.droneIndex;
+      }
+    }
   }
 }
 
