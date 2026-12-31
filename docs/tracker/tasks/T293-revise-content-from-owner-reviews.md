@@ -78,3 +78,5 @@ The catalogues reflect your latest reviews.
 ## Progress log
 
 - 2026-12-31, `development`. Revised 34 entries and added Polished hull in docs/content/, and repointed the Mirror coating link in docs/design/archetypes.md. A parser check found all revised cards without a verdict, rating, flags or comment. Breeder core is in the game, so its new name is a proposed field and its heading is unchanged. Not checked: the queue in a browser, balance and the new numbers. Uncommitted.
+- 2026-12-31 `development`: your later reviews asked for four more changes, now reissued for your verdict: [Lucky fifth](../../content/items.md) and Opening salvo say they crit, War chest has no cap, and Chop shop (rated 2, underpowered) costs 15 credits and keeps your upgrade count. Recorded that a crit is double damage in the module mechanics and combat docs. `npm test` passes.
+

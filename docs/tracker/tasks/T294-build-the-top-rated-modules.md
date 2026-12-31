@@ -3,7 +3,7 @@ id: T294
 title: Build the top rated modules
 epic: E7
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -67,3 +67,5 @@ Five modules you rated 4 are playable.
 
 - 2026-12-31 `development`: claimed. Rechecked the verdicts: Coward’s core, Bounce screen, Jumper cables and Echo barrel are approved. Blood lance’s revision has no verdict, so it stays out.
 - 2026-12-31 `development`: built the Coward’s core, Bounce screen and Jumper cables. Left out the Blood lance (unapproved revision) and the Echo barrel (D63, T301). `npm test` and `npm run typecheck` pass, with 10 new fixed-seed tests. Ran a matched comparison over 300 fights a row (5 guns, every Act 1 enemy, 6 seeds). Muted Chrome: port offers and cards, a fight with all three, and the Tutorial route on seed 6143 up to the first power change. Not checked: a full run by hand, other window sizes.
+- 2026-12-31 `development`: you approved the Blood lance revision after the build, so this is open again to add it.
+

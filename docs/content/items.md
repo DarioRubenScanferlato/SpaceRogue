@@ -1412,17 +1412,31 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Opening salvo
 
 - Status: Proposed
-- Review: Approved
-- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 28 credits
 - Trade-off: Front-load damage at the price of the cash for a new module.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Only the first volley you fire in a fight deals double damage.
+- Effect: The first volley you fire in a fight always crits.
 
-> **Owner comment:** reword: The first volley you fire always crits
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 28 credits
+> - Trade-off: Front-load damage at the price of the cash for a new module.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Only the first volley you fire in a fight deals double damage.
+>
+> > **Owner comment:** reword: The first volley you fire always crits
+
 
 #### Before revision T293
 
@@ -1443,17 +1457,31 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### War chest
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 10
 - Rarity: Rare
 - Cost: 32 credits
 - Trade-off: Hold money for damage or spend it on gear.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Every gun deals 1 more damage per hit for each 40 credits you hold, up to 2.
+- Effect: Every gun deals 1 more damage per hit for each 40 credits you hold.
 
-> **Owner comment:** remove cap
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 10
+> - Rarity: Rare
+> - Cost: 32 credits
+> - Trade-off: Hold money for damage or spend it on gear.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Every gun deals 1 more damage per hit for each 40 credits you hold, up to 2.
+>
+> > **Owner comment:** remove cap
+
 
 #### Before revision T293
 
@@ -1536,18 +1564,33 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Lucky fifth
 
 - Status: Proposed
-- Review: Approved
-- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 26 credits
 - Trade-off: Favour fast guns that spend more ammo.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Every fifth volley you fire in a fight is a guaranteed crit and deals double damage.
+- Effect: Every fifth volley you fire in a fight is a guaranteed crit.
 - Formerly: Lucky seventh
 
-> **Owner comment:** Ok, no need to say it deals double damage - that's what a crit is - update the mechanics documentation so I don't need to repeat myself!
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 26 credits
+> - Trade-off: Favour fast guns that spend more ammo.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Every fifth volley you fire in a fight is a guaranteed crit and deals double damage.
+> - Formerly: Lucky seventh
+>
+> > **Owner comment:** Ok, no need to say it deals double damage - that's what a crit is - update the mechanics documentation so I don't need to repeat myself!
+
 
 #### Before revision T293
 

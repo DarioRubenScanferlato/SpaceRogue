@@ -39,6 +39,8 @@ The proposals in this file, and in [ship mods](../items.md), [events](../events.
 
 **Multicast.** A weapon fires several shots in one volley. The listed energy or ammo cost is per volley. Each shot is resolved on its own: it can miss, and plating and per-shot bonuses apply to each.
 
+**Crits (owner).** A crit is a shot that deals double damage. A card says that something crits, or gives its chance to, and doesn’t explain what a crit is. (T293)
+
 **Ramp.** A weapon's damage grows by a set amount after each shot, up to a maximum. The bonus resets at the start of every battle, and whenever the weapon is ready to fire but can't (unpowered, or short of energy or ammo). A miss does not reset it.
 
 **Conditional bonus.** A weapon deals extra damage while a condition holds when the shot lands. Conditions used here: the target has no shield points; the target's hull is below half its maximum; your stored energy is at the cap when the volley fires.

@@ -232,6 +232,10 @@ A rescued ship fights on the player's side. It has 6 hull and one gun (1 damage 
 
 Night Shift dims its station on a clock tied to its floodlight cannon. Both ships lose half their output for four seconds, ending as the cannon fires. The cannon is already charged, so the dark doesn't delay it. Below half hull the dark starts as the cannon fires instead, and the station's shield is down while it lasts. A warning counts down three seconds before each one. Stored energy covers the gap, as with any brownout.
 
+## Crits
+
+A crit is a shot that deals double damage (owner, T293). Content text says “crits” and doesn’t repeat what that means.
+
 ## Factions (T273)
 
 Seven ordinary enemies fly for [four factions](../content/factions.md) on map encounters. Each keeps its guns, warning cues, rewards and place in the draw, and gets the faction's ship, name and bonus. Every wing of a split fleet has the bonus. Station guards, event fights, bosses, elites, drone specialists and support ships fly for no one.

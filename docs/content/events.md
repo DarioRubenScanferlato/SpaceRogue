@@ -648,15 +648,26 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Chop shop
 
 - Status: Proposed
-- Review: Approved
-- Rating: 2
-- Flags: Underpowered
 - Batch: 10
 - Cost: Not sold
-- Trade-off: Pay credits and lose your upgrades for a rarer module.
-- Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type and 30 credits for one of them, losing its upgrades, or walk away.
+- Trade-off: Pay credits and give up a module you built around for a rarer one.
+- Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type and 15 credits for one of them, which arrives with as many upgrades as the one you give up, or walk away.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Flags: Underpowered
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Pay credits and lose your upgrades for a rarer module.
+> - Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type and 30 credits for one of them, losing its upgrades, or walk away.
+>
+> > **Owner comment:** _none yet_
+
 
 #### Before revision T293
 
