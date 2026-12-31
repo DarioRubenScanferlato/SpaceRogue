@@ -3,7 +3,7 @@ id: T246
 title: Propose 50 new entries for review
 epic: E5
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 priority: high

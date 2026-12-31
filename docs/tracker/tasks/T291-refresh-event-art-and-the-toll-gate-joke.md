@@ -3,7 +3,7 @@ id: T291
 title: Refresh event art and the toll gate joke
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

@@ -3,7 +3,7 @@ id: T289
 title: Show combat shields that thicken and glow with points
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

@@ -110,17 +110,30 @@ Drone ports have no starting module. Each port launches one drone, as described 
 ### Salvage drone port
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Rarity: Uncommon
 - Cost: 24 credits
-- Trade-off: Pays credits and fuel after a win, but spends energy and a drone unit in battle without helping win it.
+- Trade-off: Pays Scrap, but spends energy, a drone unit and cargo space.
 - Type: Drone port
 - Tier: Later
 - Shape: `# / #` (2 cells)
-- Stats: No effect in battle. After a battle won in which the drone worked for at least 10 seconds, +5 credits and +3 fuel (fuel only if there is cargo space). Launch 1 drone unit. Upkeep 1 energy a second.
+- Stats: Launch 1 drone unit. Upkeep 1 energy a second. While the drone works, every 5 unshielded damage the enemy takes gives 1 Scrap, if it fits.
 
-> **Owner comment:** make it 1 scrap every 5 unshielded damage the enemy takes
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Rarity: Uncommon
+> - Cost: 24 credits
+> - Trade-off: Pays credits and fuel after a win, but spends energy and a drone unit in battle without helping win it.
+> - Type: Drone port
+> - Tier: Later
+> - Shape: `# / #` (2 cells)
+> - Stats: No effect in battle. After a battle won in which the drone worked for at least 10 seconds, +5 credits and +3 fuel (fuel only if there is cargo space). Launch 1 drone unit. Upkeep 1 energy a second.
+>
+> > **Owner comment:** make it 1 scrap every 5 unshielded damage the enemy takes
 
 ### Decoy drone port
 

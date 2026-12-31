@@ -3,7 +3,7 @@ id: T292
 title: Try dark glass on Power at the space port
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: [T264]
 version: beta
 ---

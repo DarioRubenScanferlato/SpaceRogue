@@ -216,20 +216,35 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Needle screen
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
-- Prior rating: 2
 - Batch: 01
 - Rarity: Uncommon
 - Cost: 26 credits
-- Trade-off: A cheap enemy burst strips both charges before the heavy shot. Powering this alongside a regular shield costs space and weapon power.
+- Trade-off: Stops heavy single shots, but rapid fire wastes it and it takes power from your weapons.
 - Type: Shield
 - Tier: Later
 - Shape: `## / .#` (3 cells)
 - Archetype: Bulwark
-- Stats: Starts with 2 charges. After conventional shields, spend 1 charge to cap a remaining non-piercing shot at 1 damage before plating. Even a 1-damage shot spends a charge. Restore 1 every 6 seconds for 9 energy. No effect on Overheat.
+- Stats: Holds 2 charges. Each charge cuts one incoming hit to 1 damage. Restores 1 charge every 6 seconds for 9 energy.
 
-> **Owner comment:** very complicated
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Prior rating: 2
+> - Batch: 01
+> - Rarity: Uncommon
+> - Cost: 26 credits
+> - Trade-off: A cheap enemy burst strips both charges before the heavy shot. Powering this alongside a regular shield costs space and weapon power.
+> - Type: Shield
+> - Tier: Later
+> - Shape: `## / .#` (3 cells)
+> - Archetype: Bulwark
+> - Stats: Starts with 2 charges. After conventional shields, spend 1 charge to cap a remaining non-piercing shot at 1 damage before plating. Even a 1-damage shot spends a charge. Restore 1 every 6 seconds for 9 energy. No effect on Overheat.
+>
+> > **Owner comment:** very complicated
 
 ### Flywheel barrier
 
@@ -381,6 +396,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Bounce screen
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 26 credits
@@ -395,6 +412,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Panic bulkhead
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Rarity: Common
 - Cost: 18 credits
@@ -405,3 +424,31 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Stats: Offline until your hull falls below half, then raises 8 shield points at once, once a fight.
 
 > **Owner comment:** _none yet_
+
+### Mirror coating
+
+- Status: Proposed
+- Rarity: Rare
+- Cost: 30 credits
+- Trade-off: Throws damage back, but takes 3 cells and power your weapons could use.
+- Type: Shield
+- Starter: No
+- Shape: `## / #.` (3 cells)
+- Archetype: Bulwark
+- Stats: Cap 3 points. Restores 1 point every 4 seconds. 3 energy a point. Half the damage it absorbs, rounded up, is dealt back to the attacker’s hull.
+
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Rarity: Rare
+> - Cost: 26 credits
+> - Trade-off: Full shields power your weapons, but the coating takes cargo space.
+> - Kind: Ship mod
+> - Archetype: Bulwark
+> - Effect: While your shields are full, every weapon shot deals 1 more damage. -10 cargo space.
+>
+> > **Owner comment:** Mirror coating item should reflect some damage, and it should be a shield. This utility item should istead give 1 bonus when you have more than 3 shield

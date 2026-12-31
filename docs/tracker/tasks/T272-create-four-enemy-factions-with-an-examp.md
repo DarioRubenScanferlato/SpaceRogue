@@ -3,7 +3,7 @@ id: T272
 title: Create four enemy factions with an example fleet
 epic: E7
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

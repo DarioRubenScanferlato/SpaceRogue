@@ -3,7 +3,7 @@ id: T274
 title: Offer four designs for the energy allocation bars
 epic: E9
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: beta
 ---
@@ -90,7 +90,7 @@ You can choose one good-looking way to set energy that works the same in a fight
 
 ## Owner note
 
-The design of different bars still looks inconsistent, and your last edit looks bad. Apply a consistent style for energy with blue rectangles for all modules, as well as the energy allocation bars. They should be light blue when full, and dark blue when empty
+implement A
 
 ## Progress log
 - 2026-12-30, `development`. Draw four energy control designs as study pictures under tools/art; shipped screens unchanged.

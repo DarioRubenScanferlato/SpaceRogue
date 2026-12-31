@@ -3,7 +3,7 @@ id: T276
 title: Replace long combat texts with buttons that explain on hover
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

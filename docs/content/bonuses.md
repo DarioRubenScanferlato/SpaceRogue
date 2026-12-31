@@ -361,6 +361,7 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Firing chain
 
 - Status: Proposed
+- Review: Approved
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Pack guns side by side for the chain, or give them shield and booster neighbours.
@@ -376,11 +377,25 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Power fewer guns fully, or spread energy across guns, shields and jets.
-- Effect: A weapon getting all the power it can use deals 1 more damage a shot.
+- Effect: A weapon charging at the maximum rate deals 1 more damage a shot.
 - Works with: Multishot guns, a second reactor and timed power shifts.
 - Hardware: Glowing coil rings along the bow.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Batch: 11
+> - Cost: Station reward
+> - Trade-off: Power fewer guns fully, or spread energy across guns, shields and jets.
+> - Effect: A weapon getting all the power it can use deals 1 more damage a shot.
+> - Works with: Multishot guns, a second reactor and timed power shifts.
+> - Hardware: Glowing coil rings along the bow.
+>
+> > **Owner comment:** reword with "charging at the maximum rate"
 
 ### Point-defence turret
 
@@ -388,15 +403,32 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Take protection over more firepower at the station.
-- Effect: Every 6 seconds it shoots down the next enemy shot aimed at you.
+- Effect: Every 12 seconds it shoots down the next enemy shot aimed at you.
 - Works with: Slow heavy enemies. It saves shield points for rapid fire.
 - Hardware: A small domed turret on top of the hull.
 
 > **Owner comment:** _none yet_
 
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Flags: Overpowered
+> - Batch: 11
+> - Cost: Station reward
+> - Trade-off: Take protection over more firepower at the station.
+> - Effect: Every 6 seconds it shoots down the next enemy shot aimed at you.
+> - Works with: Slow heavy enemies. It saves shield points for rapid fire.
+> - Hardware: A small domed turret on top of the hull.
+>
+> > **Owner comment:** _none yet_
+
 ### Charged emitters
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Energy that would have filled shields is free for guns in the opening seconds.
@@ -409,6 +441,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Prow lance
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Take a fast start over a longer-lasting benefit.
@@ -421,6 +455,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Reclaimer
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Fight more for rewards without running the tanks and magazine dry.
@@ -433,6 +469,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Vector drive
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Spend a little more fuel to reach the stop you want.
@@ -445,6 +483,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Dock crane
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Cargo space for spare modules competes with fuel and goods.
@@ -457,6 +497,8 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 ### Salvage boom
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
 - Batch: 11
 - Cost: Station reward
 - Trade-off: Take a wider choice after every fight, or a benefit inside fights.
@@ -471,9 +513,51 @@ Proposed for the station reward, beside the six upgrades in the game (T284). Lik
 - Status: Proposed
 - Batch: 11
 - Cost: Station reward
-- Trade-off: Give deck space to one big module, or to several small ones.
-- Effect: The largest module on your deck works as if it had one more upgrade.
+- Trade-off: Give deck space to two big modules, or to several small ones.
+- Effect: The two largest modules on your deck each work as if they had one more upgrade.
 - Works with: Large reactors, heavy cannons and big cargo bays.
 - Hardware: A bracing gantry clamped over the middle of the hull.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Flags: Underpowered
+> - Batch: 11
+> - Cost: Station reward
+> - Trade-off: Give deck space to one big module, or to several small ones.
+> - Effect: The largest module on your deck works as if it had one more upgrade.
+> - Works with: Large reactors, heavy cannons and big cargo bays.
+> - Hardware: A bracing gantry clamped over the middle of the hull.
+>
+> > **Owner comment:** _none yet_
+
+### Spite dynamo
+
+- Status: Proposed
+- Batch: 10
+- Cost: Station reward
+- Trade-off: Take power while being hit over a benefit that protects the hull.
+- Effect: Each point of hull damage you take adds 1 stored energy.
+- Works with: Rechargeable shields and energy weapons in long fights.
+- Hardware: A cable drum and crank wheel bolted beside the drive.
+
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 24 credits
+> - Trade-off: Turn lost hull into the power to fight back.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Each point of hull damage you take adds 1 stored energy.
+>
+> > **Owner comment:** Should be a ship upgrade

@@ -3,7 +3,7 @@ id: T290
 title: Keep the enemy's status from covering its name in a fight
 epic: E9
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

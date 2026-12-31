@@ -4,7 +4,7 @@ title: Put the approved factions into battles
 epic: E7
 kind: build
 status: todo
-depends_on: [T272]
+depends_on: [T272, D62]
 version: beta
 ---
 

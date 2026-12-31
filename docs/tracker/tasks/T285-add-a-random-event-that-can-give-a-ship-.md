@@ -3,7 +3,7 @@ id: T285
 title: Add a random event that can give a ship upgrade
 epic: E5
 kind: build
-status: in_review
+status: done
 depends_on: [T262]
 version: beta
 ---

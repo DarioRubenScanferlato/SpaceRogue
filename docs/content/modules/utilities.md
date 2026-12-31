@@ -166,18 +166,32 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Autoloader
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Rarity: Uncommon
 - Cost: 26 credits
-- Trade-off: Rapid weapons fire sooner, so they spend energy and fuel faster.
+- Trade-off: Your guns feed each other, but the 2 cells could hold another one.
 - Type: Utility
 - Tier: Later
 - Shape: `##` (2 cells)
 - Archetype: Rapid fire
-- Stats: Rapid weapons have 20% shorter cooldowns for the same energy a shot. Needs no power.
+- Stats: Each time a weapon fires, your slowest other weapon gains 0.5 seconds of charge. Needs no power.
 
-> **Owner comment:** Making faster weapons faster is not that interesting
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Rarity: Uncommon
+> - Cost: 26 credits
+> - Trade-off: Rapid weapons fire sooner, so they spend energy and fuel faster.
+> - Type: Utility
+> - Tier: Later
+> - Shape: `##` (2 cells)
+> - Archetype: Rapid fire
+> - Stats: Rapid weapons have 20% shorter cooldowns for the same energy a shot. Needs no power.
+>
+> > **Owner comment:** Making faster weapons faster is not that interesting
 
 ### Rhythm counter
 
@@ -227,18 +241,32 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Swarm manifold
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Rarity: Rare
 - Cost: 24 credits
-- Trade-off: Doubles the smallest weapons, but only once 3 one-cell modules are aboard, each costing credits.
+- Trade-off: Small modules add up, but faster guns spend more energy and ammo.
 - Type: Utility
 - Tier: Later
 - Shape: `##` (2 cells)
 - Archetype: Small frame
-- Stats: While 3 or more one-cell modules are installed, your one-cell weapons deal 1 more damage. Needs no power.
+- Stats: Your weapons charge 5% faster, plus 5% for each one-cell module installed, up to 25%. Needs no power.
 
-> **Owner comment:** I don't like that it's completely useless if requirement not met
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Rarity: Rare
+> - Cost: 24 credits
+> - Trade-off: Doubles the smallest weapons, but only once 3 one-cell modules are aboard, each costing credits.
+> - Type: Utility
+> - Tier: Later
+> - Shape: `##` (2 cells)
+> - Archetype: Small frame
+> - Stats: While 3 or more one-cell modules are installed, your one-cell weapons deal 1 more damage. Needs no power.
+>
+> > **Owner comment:** I don't like that it's completely useless if requirement not met
 
 ### Keel frame
 
@@ -338,6 +366,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Jumper cables
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 24 credits

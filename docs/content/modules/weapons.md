@@ -592,6 +592,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Anvil mortar
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 30 credits
@@ -606,6 +608,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Echo barrel
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Rare
 - Cost: 40 credits
@@ -627,9 +631,25 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Type: Weapon
 - Starter: No
 - Shape: `###` (3 cells)
-- Stats: Fire for 4 damage every 6 seconds using 14 energy. Hull damage it deals repairs 1 hull, up to 6 a fight.
+- Stats: Fire for 4 damage every 6 seconds using 14 energy. Hull damage it deals repairs 1 hull.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Rarity: Rare
+> - Cost: 42 credits
+> - Trade-off: Heal through combat at a high power cost.
+> - Type: Weapon
+> - Starter: No
+> - Shape: `###` (3 cells)
+> - Stats: Fire for 4 damage every 6 seconds using 14 energy. Hull damage it deals repairs 1 hull, up to 6 a fight.
+>
+> > **Owner comment:** remove restriction of 6
 
 ### Plasma spark
 

@@ -3,7 +3,7 @@ id: T284
 title: Propose new boss bonuses and ship upgrades
 epic: E6
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

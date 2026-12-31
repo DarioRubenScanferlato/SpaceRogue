@@ -260,19 +260,17 @@ Shared mechanics, such as shields, Overheat, plating, evasion, kinetic weapons a
 
 > **Owner comment:** _none yet_
 
-### Mirror coating
+### Polished hull
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
-- Rarity: Rare
+- Rarity: Uncommon
 - Cost: 26 credits
-- Trade-off: Full shields power your weapons, but the coating takes cargo space.
+- Trade-off: Big shields power your weapons, but the polishing gear takes cargo space.
 - Kind: Ship mod
 - Archetype: Bulwark
-- Effect: While your shields are full, every weapon shot deals 1 more damage. -10 cargo space.
+- Effect: While you have more than 3 shield points, every weapon shot deals 1 more damage. -10 cargo space.
 
-> **Owner comment:** Mirror coating item should reflect some damage, and it should be a shield. This utility item should istead give 1 bonus when you have more than 3 shield
+> **Owner comment:** _none yet_
 
 ### Cold trace
 
@@ -689,50 +687,92 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 ### Return to Sender
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 04
 - Rarity: Rare
 - Version: Beta
 - Kind: Consumable
 - Cost: 10 credits
 - Cargo: 1 unit
-- Effect: For 5 seconds, the first shot fully absorbed by your shields deals its absorbed damage to the attacking hull. The shot still spends shield points.
-- Trade-off: Spend shield charge and cargo on a counterattack. A light shot can waste the whole dose.
+- Effect: Add 3 reflective shield points until the fight ends. Damage they stop is dealt back to the attacker’s hull.
+- Trade-off: Spend credits and cargo space on protection that also hits back. A heavy shot strips it at once.
 
-> **Owner comment:** simplify - add a 3 point reflective shield
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 04
+> - Rarity: Rare
+> - Version: Beta
+> - Kind: Consumable
+> - Cost: 10 credits
+> - Cargo: 1 unit
+> - Effect: For 5 seconds, the first shot fully absorbed by your shields deals its absorbed damage to the attacking hull. The shot still spends shield points.
+> - Trade-off: Spend shield charge and cargo on a counterattack. A light shot can waste the whole dose.
+>
+> > **Owner comment:** simplify - add a 3 point reflective shield
 
 ### Last Cartridge
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 04
 - Rarity: Common
 - Version: Beta
 - Kind: Consumable
 - Cost: 8 credits
 - Cargo: 1 unit
-- Effect: Your next ammo weapon volley uses no ammo, even with an empty magazine. It adds 2 Overheat to your hull when fired. Expires at battle end.
-- Trade-off: Trade hull for one more expensive salvo. Ordinary ammo is cheaper for a small gun.
+- Effect: Your next ammo weapon volley uses no ammo, even with an empty magazine, and deals double damage. Expires at battle end.
+- Trade-off: Spend credits and a cargo slot on one much heavier salvo instead of more ammo.
 
-> **Owner comment:** it cost 8 when you could just buy an ammo and get no drawbacks???
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 04
+> - Rarity: Common
+> - Version: Beta
+> - Kind: Consumable
+> - Cost: 8 credits
+> - Cargo: 1 unit
+> - Effect: Your next ammo weapon volley uses no ammo, even with an empty magazine. It adds 2 Overheat to your hull when fired. Expires at battle end.
+> - Trade-off: Trade hull for one more expensive salvo. Ordinary ammo is cheaper for a small gun.
+>
+> > **Owner comment:** it cost 8 when you could just buy an ammo and get no drawbacks???
 
 ### Hotwire
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 04
 - Rarity: Uncommon
 - Version: Beta
 - Kind: Consumable
 - Cost: 9 credits
 - Cargo: 1 unit
-- Effect: Burn 2 fuel to finish charging the powered weapon closest to firing. Show the selected gun before use. Firing still requires ammo.
-- Trade-off: Spend route fuel to land a shot before an enemy shield returns. A nearly full gun saves little time.
+- Effect: Burn 2 fuel to finish charging every powered weapon. Firing still requires ammo.
+- Trade-off: Spend route fuel to land a whole volley early.
 
-> **Owner comment:** weak
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 04
+> - Rarity: Uncommon
+> - Version: Beta
+> - Kind: Consumable
+> - Cost: 9 credits
+> - Cargo: 1 unit
+> - Effect: Burn 2 fuel to finish charging the powered weapon closest to firing. Show the selected gun before use. Firing still requires ammo.
+> - Trade-off: Spend route fuel to land a shot before an enemy shield returns. A nearly full gun saves little time.
+>
+> > **Owner comment:** weak
 
 ### Decoy Crate
 
@@ -785,18 +825,32 @@ T178 proposes single-use supplies. Show the cost and target before use. Keep the
 ### Pressure Valve
 
 - Status: In game
-- Review: Approved
-- Rating: 2
 - Batch: 04
 - Rarity: Common
 - Version: Beta
 - Kind: Consumable
 - Cost: 7 credits
 - Cargo: 1 unit
-- Effect: Convert up to 3 current shield points into 2 stored energy each. Only consume whole points that fit in the reactors.
-- Trade-off: Trade protection for weapon power. Most useful against piercing attacks.
+- Effect: Gain 4 stored energy. You can also give up to 3 shield points for 2 more energy each. Energy that doesn’t fit in your reactors is lost.
+- Trade-off: Cargo space for a burst of power, and protection for a bigger one.
 
-> **Owner comment:** weak and situational
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: In game
+> - Review: Approved
+> - Rating: 2
+> - Batch: 04
+> - Rarity: Common
+> - Version: Beta
+> - Kind: Consumable
+> - Cost: 7 credits
+> - Cargo: 1 unit
+> - Effect: Convert up to 3 current shield points into 2 stored energy each. Only consume whole points that fit in the reactors.
+> - Trade-off: Trade protection for weapon power. Most useful against piercing attacks.
+>
+> > **Owner comment:** weak and situational
 
 ### Exit Interview
 
@@ -964,18 +1018,31 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Loose change
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
-- Prior rating: 2
 - Batch: 08
 - Rarity: Common
 - Cost: 20 credits
 - Trade-off: Fly light for a payout or bring more fuel and ammo for the long route.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Win a battle that you started with at least five free shared cargo units to earn 5 extra credits.
+- Effect: On reaching a shop, earn 1 credit for every 5 free cargo units, up to 8 credits.
 
-> **Owner comment:** The idea is good but the balance and trigger feels weird
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Prior rating: 2
+> - Batch: 08
+> - Rarity: Common
+> - Cost: 20 credits
+> - Trade-off: Fly light for a payout or bring more fuel and ammo for the long route.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Win a battle that you started with at least five free shared cargo units to earn 5 extra credits.
+>
+> > **Owner comment:** The idea is good but the balance and trigger feels weird
 
 ### Crash pads
 
@@ -1040,18 +1107,31 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Lone star
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
-- Prior rating: 3
 - Batch: 08
 - Rarity: Rare
 - Cost: 30 credits
-- Trade-off: Leave the second gun in the shop to save deck space and energy, at the risk of a single stun stopping all fire.
+- Trade-off: Save the second gun’s deck space, but the faster gun spends ammo and energy sooner and one stun stops all fire.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: If you have exactly one gun installed, it fires an extra projectile in every volley at no extra ammo or energy cost.
+- Effect: If you have exactly one gun installed, it charges 35% faster.
 
-> **Owner comment:** Give it some drawback, like longer cooldown. Or remove the extra projectile and decrease cooldown
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Prior rating: 3
+> - Batch: 08
+> - Rarity: Rare
+> - Cost: 30 credits
+> - Trade-off: Leave the second gun in the shop to save deck space and energy, at the risk of a single stun stopping all fire.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: If you have exactly one gun installed, it fires an extra projectile in every volley at no extra ammo or energy cost.
+>
+> > **Owner comment:** Give it some drawback, like longer cooldown. Or remove the extra projectile and decrease cooldown
 
 ### Cold fusion
 
@@ -1086,17 +1166,30 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Backseat gunner
 
 - Status: Proposed
-- Review: Approved
-- Rating: 3
 - Batch: 08
 - Rarity: Unique
-- Cost: Reward only
+- Cost: 40 credits, sold only in an exotic shop (a new stop the game doesn’t have yet)
 - Trade-off: Pack a gun to free deck cells and spend cargo space on both the dismantled weapon and its ammo.
 - Kind: Ship mod
 - Limit: One per ship
 - Effect: Your first packed ammo weapon fires from cargo at its usual speed and ammo cost.
 
-> **Owner comment:** Sells in an exotic shop
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Batch: 08
+> - Rarity: Unique
+> - Cost: Reward only
+> - Trade-off: Pack a gun to free deck cells and spend cargo space on both the dismantled weapon and its ammo.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Your first packed ammo weapon fires from cargo at its usual speed and ammo cost.
+>
+> > **Owner comment:** Sells in an exotic shop
 
 ### Counterclaim
 
@@ -1317,22 +1410,25 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Front-load damage at the price of the cash for a new module.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Each weapon’s first volley in a fight deals double damage.
+- Effect: Only the first volley you fire in a fight deals double damage.
 
 > **Owner comment:** _none yet_
 
-### Spite dynamo
+#### Before revision T293
 
-- Status: Proposed
-- Batch: 10
-- Rarity: Uncommon
-- Cost: 24 credits
-- Trade-off: Turn lost hull into the power to fight back.
-- Kind: Ship mod
-- Limit: One per ship
-- Effect: Each point of hull damage you take adds 1 stored energy.
-
-> **Owner comment:** _none yet_
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Flags: Overpowered
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 28 credits
+> - Trade-off: Front-load damage at the price of the cash for a new module.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Each weapon’s first volley in a fight deals double damage.
+>
+> > **Owner comment:** _none yet_
 
 ### War chest
 
@@ -1343,9 +1439,25 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Hold money for damage or spend it on gear.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: While you hold at least 60 credits, every gun deals 1 more damage per hit.
+- Effect: Every gun deals 1 more damage per hit for each 40 credits you hold, up to 2.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Flags: Underpowered
+> - Batch: 10
+> - Rarity: Rare
+> - Cost: 32 credits
+> - Trade-off: Hold money for damage or spend it on gear.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: While you hold at least 60 credits, every gun deals 1 more damage per hit.
+>
+> > **Owner comment:** _none yet_
 
 ### Scar tissue
 
@@ -1356,9 +1468,25 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Risk low hull now for a sturdier ship later.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: The first time each fight your hull drops below half, gain 2 maximum hull for the run.
+- Effect: The first time each fight your hull drops below half, gain 4 maximum hull for the run and repair 4 hull.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Flags: Underpowered, Interesting but rework
+> - Batch: 10
+> - Rarity: Rare
+> - Cost: 34 credits
+> - Trade-off: Risk low hull now for a sturdier ship later.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: The first time each fight your hull drops below half, gain 2 maximum hull for the run.
+>
+> > **Owner comment:** _none yet_
 
 ### Chain reaction
 
@@ -1369,11 +1497,27 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Kill escorts first or keep firing at the biggest threat.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Destroying a ship or drone fully charges all your weapons.
+- Effect: Destroying a ship or drone adds half a charge to all your weapons.
 
 > **Owner comment:** _none yet_
 
-### Lucky seventh
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Flags: Overpowered
+> - Batch: 10
+> - Rarity: Rare
+> - Cost: 36 credits
+> - Trade-off: Kill escorts first or keep firing at the biggest threat.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Destroying a ship or drone fully charges all your weapons.
+>
+> > **Owner comment:** _none yet_
+
+### Lucky fifth
 
 - Status: Proposed
 - Batch: 10
@@ -1382,13 +1526,32 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Trade-off: Favour fast guns that spend more ammo.
 - Kind: Ship mod
 - Limit: One per ship
-- Effect: Every seventh volley you fire in a fight deals triple damage.
+- Effect: Every fifth volley you fire in a fight is a guaranteed crit and deals double damage.
+- Formerly: Lucky seventh
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Flags: Interesting but rework
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 26 credits
+> - Trade-off: Favour fast guns that spend more ammo.
+> - Kind: Ship mod
+> - Limit: One per ship
+> - Effect: Every seventh volley you fire in a fight deals triple damage.
+>
+> > **Owner comment:** every 5th volley is a guaranteed crit
 
 ### Trophy wall
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Common
 - Cost: 20 credits
@@ -1402,6 +1565,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Dead man’s switch
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Rare
 - Cost: 38 credits
@@ -1415,6 +1580,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Overflow coil
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 27 credits
@@ -1428,6 +1595,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Black card
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 25 credits
