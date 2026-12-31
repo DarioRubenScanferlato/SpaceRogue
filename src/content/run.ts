@@ -3,13 +3,13 @@ import { factions } from "./factions";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, escortEvent, events, lastingEvents, recutEvent, upgradeEvent } from "./events";
+import { courierEvents, deckEvents, escortEvent, events, lastingEvents, recutEvent, tinkerWork, upgradeEvent } from "./events";
 import { betaWeapons, heirloomGun, plasmaSpark, bloodLance } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
 import { cowardsCore, overdriveCore, weldingPlant } from "./modules/reactors";
 import { betaShields, bounceScreen, flywheelBarrier } from "./modules/shields";
-import { betaUtilities, jumperCables } from "./modules/utilities";
+import { betaUtilities, jumperCables, shipwrightCrate } from "./modules/utilities";
 import { escapeBurner } from "./modules/thrusters";
 import { boosters } from "./modules/boosters";
 import { dronePorts } from "./modules/dronePorts";
@@ -37,7 +37,8 @@ export const defaultRun: RunConfig = {
 };
 
 const betaLayers = 15; // The sixteenth jump is the station.
-const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent, upgradeEvent]);
+const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent, upgradeEvent,
+  ...deckEvents]);
 
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
@@ -116,6 +117,10 @@ export const betaRun: RunConfig = {
   },
   events: betaEvents,
   scarceModules,
+  // The catalogue's Rare modules. Last gun is Unique and Backdraft Legendary.
+  vaultModules: scarceModules.filter((id) => id !== "last-gun" && id !== "backdraft"),
+  crate: shipwrightCrate,
+  tinkerWork,
   factions,
   fightChoices: true,
   transitionRepair: 0.5,

@@ -211,6 +211,10 @@ export interface Weapon extends ModuleBase {
    * releasing early scales down its damage and Overheat, or its number of shots.
    */
   release?: "damage" | "shots";
+  /** The two guns a fused one was made of, kept whole so that each keeps its own numbers (T296). */
+  barrels?: readonly [Weapon, Weapon];
+  /** A fused gun's other volley, which follows the first. */
+  second?: Weapon;
 }
 
 export interface Shield extends ModuleBase {
@@ -368,10 +372,14 @@ export interface Hold {
   goods: readonly { good: TradeGood; units: number }[];
 }
 
+export type Sealing = "weld" | "workshop";
+
 export interface ShipDesign {
   deck?: Deck;
   parts?: readonly Part[];
   reserved?: readonly (Cell & { type: "thrusters" | "weapon" })[];
+  /** Cells an encounter took off the deck for good: welded shut, or given to a tinker (T296). */
+  sealed?: readonly (Cell & { by: Sealing })[];
   id: string;
   name: string;
   description: string;
@@ -401,6 +409,8 @@ export interface InstalledModule extends OwnedModule {
 }
 
 export interface Ship {
+  /** A stowaway tinker aboard, and the fights won since their last upgrade. */
+  tinker?: { wins: number };
   delivery?: { space: number; payout: number };
   /** Riding in the cargo bays until the ship reaches `to`. */
   passenger?: { to: string; space: number; payout: number; mod: boolean };
@@ -678,6 +688,11 @@ function boosted(ship: Ship, owned: OwnedModule, base: Weapon): Weapon {
 /** The module's numbers on this ship, with its upgrade and every ship-wide effect. */
 export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   let module = baseModule(owned);
+  if (module.type === "weapon" && module.barrels) {
+    // Each barrel meets the ship's effects as the gun it was, and then they share one trigger.
+    const [one, two] = module.barrels.map(gun => moduleOnShip(ship, { ...owned, module: gun, upgrades: 0 }) as Weapon);
+    return combineBarrels({ ...module, barrels: module.barrels }, one!, two!);
+  }
   if (module.type === "weapon" && module.grows && owned.kills) {
     // Its draw stays the same, so each kill costs the energy of one more second.
     const cooldownSeconds = module.cooldownSeconds + owned.kills;
@@ -815,6 +830,23 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   return module;
 }
 
+/** Both guns' damage and costs at the slower cooldown, on one trigger (T296). */
+export function combineBarrels(fused: Weapon, one: Weapon, two: Weapon): Weapon {
+  const cooldownSeconds = Math.max(one.cooldownSeconds, two.cooldownSeconds);
+  // What that leaves uneven is taken up to the next half an energy a second.
+  const perSecond = Math.ceil((one.energyPerShot + two.energyPerShot) / cooldownSeconds * 2 - 1e-9) / 2;
+  const { id, name, shape, price, barrels } = fused;
+  const openingCharge = Math.min(one.openingCharge ?? 0, two.openingCharge ?? 0);
+  return {
+    ...one, id, name, shape, price, ...(barrels && { barrels }),
+    cooldownSeconds,
+    energyPerShot: round(perSecond * cooldownSeconds),
+    ammoPerShot: one.ammoPerShot + two.ammoPerShot,
+    openingCharge,
+    second: two,
+  };
+}
+
 export function maxHull(ship: Ship): number {
   return effectsOf(ship).reduce((total, effect) => {
     if (effect.kind === "maxHull") return total + effect.amount;
@@ -935,7 +967,7 @@ export function buildShip(design: ShipDesign, modules: readonly Module[]): Ship 
  */
 export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
   const cells = cellsOf(design.grid);
-  const taken = new Set(cells.map(key));
+  const taken = new Set([...cells, ...design.sealed ?? []].map(key));
   const deck = design.deck;
   const frame = deck && playerFrame(deck.seed);
   const rows = design.grid.length;
@@ -1027,6 +1059,25 @@ export function moveCell(ship: Ship, from: Cell, to: Cell): Ship {
   return addDeckCells(withoutCell(ship, from), [to]);
 }
 
+/** Deck cells with nothing in them. */
+export function emptyCells(ship: Ship): Cell[] {
+  const taken = new Set(ship.installed.flatMap(coveredCells).map(key));
+  return cellsOf(ship.design.grid).filter(cell => !taken.has(key(cell)));
+}
+
+/** Takes empty cells off the deck for good. */
+export function sealCells(ship: Ship, cells: readonly Cell[], by: Sealing): Ship {
+  const empty = new Set(emptyCells(ship).map(key));
+  const chosen = new Set(cells.map(key));
+  if (chosen.size !== cells.length || ![...chosen].every(cell => empty.has(cell))) {
+    throw new Rejected("Only empty deck cells can be given up");
+  }
+  return cells.reduce<Ship>((after, cell) => {
+    const without = withoutCell(after, cell);
+    return { ...without, design: { ...without.design, sealed: [...without.design.sealed ?? [], { x: cell.x, y: cell.y, by }] } };
+  }, ship);
+}
+
 /** Adds cells anywhere around the grid. Callers check that they are legal. */
 export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
   const all = [...cellsOf(ship.design.grid), ...extra];
@@ -1041,6 +1092,7 @@ export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
     ...ship,
     design: { ...ship.design, grid,
       ...(ship.design.reserved && { reserved: ship.design.reserved.map(r => ({ ...r, x: r.x + shift.x, y: r.y + shift.y })) }),
+      ...(ship.design.sealed && { sealed: ship.design.sealed.map(c => ({ ...c, x: c.x + shift.x, y: c.y + shift.y })) }),
       ...(ship.design.deck && { deck: {
       ...ship.design.deck,
       x: ship.design.deck.x - shift.x * ship.design.deck.pitch,

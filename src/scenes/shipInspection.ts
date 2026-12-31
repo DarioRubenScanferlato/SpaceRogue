@@ -44,7 +44,7 @@ export function shipInspection(scene: Scene, ship: Ship, x: number, y: number) {
     panel.add(scene.add.image(left + col * cell, top + row * cell, key)
       .setOrigin(0).setScale(cell / panelSize));
   }
-  if (design.reserved) label(344, 244, reservationLabel(ship), 13, "#ffd76a");
+  if (design.reserved?.length) label(344, 244, reservationLabel(ship), 13, "#ffd76a");
   for (const r of design.reserved ?? []) {
     const x = left + r.x * cell, y = top + r.y * cell;
     panel.add(scene.add.rectangle(x, y, cell - 2, cell - 2, 0, 0).setOrigin(0).setStrokeStyle(2, colors.cost));

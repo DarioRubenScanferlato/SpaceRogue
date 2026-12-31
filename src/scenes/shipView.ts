@@ -1,5 +1,5 @@
 import { connections } from "./boosterLinks";
-import type { Scene } from "phaser";
+import type { GameObjects, Scene } from "phaser";
 import type { Enemy } from "../game/battle";
 import { baseModule, cellsOf, coveredCells, type InstalledModule, maxHull, type Ship } from "../game/ship";
 import { paintDamage } from "./damage";
@@ -32,6 +32,7 @@ export function drawGrid(
     slots.fillStyle(0x0a1525, 0.92).fillRect(x, y, cell, cell);
     slots.lineStyle(1, 0x64879a).strokeRect(x + 1, y + 1, cell - 2, cell - 2);
   }
+  paintSealed(scene.add.graphics(), ship, left, top, cell);
   const damage = scene.add.graphics();
   paintDamage(damage, ship, left, top, cell, 1 - ship.hull / maxHull(ship));
 
@@ -65,6 +66,24 @@ export function drawGrid(
   }
   for (const installed of ship.installed) tag(scene, installed, left, top, cell, tags?.get(installed.uid));
   return damage;
+}
+
+/** Cells given up for good: a welded plate, or the tinker's lit hatch. */
+function paintSealed(g: GameObjects.Graphics, ship: Ship, left: number, top: number, cell: number) {
+  const unit = Math.max(1, Math.floor(cell / 12));
+  for (const at of ship.design.sealed ?? []) {
+    const x = left + at.x * cell, y = top + at.y * cell;
+    const workshop = at.by === "workshop";
+    g.fillStyle(workshop ? 0x3b2f26 : 0x3d4a57).fillRect(x + 1, y + 1, cell - 2, cell - 2);
+    g.lineStyle(unit, workshop ? 0x8a6a45 : 0x7d8e9c).strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+    if (workshop) {
+      g.fillStyle(0xfee761).fillRect(x + cell / 2 - unit * 2, y + cell / 2 - unit * 2, unit * 4, unit * 4);
+      g.fillStyle(0xfffbe0).fillRect(x + cell / 2 - unit, y + cell / 2 - unit, unit * 2, unit * 2);
+    } else {
+      // Two weld seams across the plate.
+      g.lineStyle(unit, 0xc99a5b).lineBetween(x + 4, y + 4, x + cell - 4, y + cell - 4).lineBetween(x + cell - 4, y + 4, x + 4, y + cell - 4);
+    }
+  }
 }
 
 /** Marks on a module's first cell: its upgrades, and the reactor it draws from. */

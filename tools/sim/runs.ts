@@ -2,6 +2,7 @@ import { fightOut } from "./release";
 import { betaRun, defaultRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
+import { chooseAction, deckAction } from "./deckChoices";
 import { advanceBattle, applyAction, canTravel, createRun, currentNode, isOutOfFuel,
   type RunAction, type RunConfig, type RunState } from "../../src/game/run";
 import { cellsOf, ammoSize, cargoRoom, cargoOverflow, extensionSpots, maxHull, openCargo, hasRoomFor, type Ship } from "../../src/game/ship";
@@ -130,8 +131,8 @@ export function simulate(seed: number, pick: number, policy: Policy, config = de
       case "event": {
         if (stage.ship.hull <= 0) return finish("hull");
         const choices = eventById(config, stage.eventId).choices;
-        const index = choices.findIndex(choice => !whyNot(state, stage.ship, choice, stage.terms));
-        state = act(stage.result ? { type: "leaveEvent" } : { type: "choose", index });
+        const index = choices.findIndex(choice => !whyNot(state, stage.ship, choice, stage.terms, config));
+        state = act(deckAction(state, config, stage) ?? (stage.result ? { type: "leaveEvent" } : chooseAction(stage.ship, choices, index)));
         break;
       }
       case "battle": {

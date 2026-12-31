@@ -704,10 +704,86 @@ const events: Record<string, () => Pixels> = {
     write(c, "01", 70, 70, "ff7251");
     for (let i = 0; i < 42; i++) set(c, 76 + i, 80 + Math.round(8 * Math.sin(i / 13)), "feae34");
   }),
+  "foundry-twins": stage((c, s) => {
+    // Two barrels in one jig, under the press that is about to make them one.
+    ship(c, 42, 60, 230);
+    s.block(92, 76, 92, 20, 5, "obsidian");
+    for (const y of [56, 66]) {
+      s.plate(108, y, 60, 6, 6, "metal", "ferric", 1);
+      s.plate(160, y + 1, 18, 4, 7, "mid", "ferric");
+      s.plate(108, y - 1, 12, 8, 8, "shadow", "copper", 2);
+    }
+    for (const x of [126, 150]) s.plate(x, 52, 5, 24, 9, "trim", "molten", 1);
+    s.girder(100, 8, 186, 8, 2, 3, "ferric");
+    s.girder(138, 8, 138, 36, 1, 4, "ferric");
+    s.plate(122, 34, 32, 12, 8, "mid", "obsidian", 2);
+    s.bake(c);
+    for (const [x, y, r] of [[138, 52, 6], [129, 49, 3], [149, 50, 3]] as const) halo(c, x, y, r, "feae34", "be4a2f", "fffbe0");
+    for (let i = 0; i < 9; i++) set(c, 118 + i * 5, 46 + (i * 7) % 9, "fee761");
+    sign(c, 170, 40, { text: "TWINS", alloy: "copper", post: 4 });
+    figure(c, 180, 90, "solar");
+  }),
+  "sealed-gallery": stage((c, s) => {
+    // A broken wall of the old station, its round door held a little open on a lit hoard.
+    for (const [x, y, w, h] of [[94, 8, 90, 24], [94, 76, 90, 28], [94, 30, 24, 48], [166, 24, 26, 54]] as const) s.block(x, y, w, h, 6, "obsidian");
+    s.drum(142, 54, 23, 23, "ferric", "shadow");
+    s.bake(c);
+    paint(c, "141526", disc(142, 54, 18));
+    halo(c, 148, 54, 15, "feae34", "be4a2f", "fee761");
+    containers(c, 144, 66, ["solar"], 9);
+    const door = sculptor(c.width, c.height);
+    door.drum(122, 54, 12, 21, "glacial", "metal");
+    door.plate(119, 50, 6, 8, 9, "trim", "molten", 2);
+    door.girder(128, 70, 148, 66, 6, 3, "copper");
+    door.bake(c);
+    ship(c, 42, 56, 377);
+    for (const [x, y] of [[96, 34], [188, 82], [176, 20]] as const) halo(c, x, y, 3, "e5623f", "a22633");
+    figure(c, 108, 92, "polar");
+    halo(c, 116, 78, 4, "6ec7ff", "3a5f9a", "eafaff");
+  }),
+  "shipwrights-crate": stage((c, s) => {
+    ship(c, 42, 56, 958);
+    s.block(88, 82, 100, 18, 4, "harbor");
+    // Three cells of crate, in the shape it takes on a deck, with its owner sitting on top.
+    crate(s, 114, 40, 26, "copper");
+    crate(s, 140, 40, 26, "copper");
+    crate(s, 114, 66, 26, "copper");
+    s.bake(c);
+    figure(c, 152, 38, "candy");
+    // Stencilled on the lower crate.
+    paint(c, "fee761", box(117, 77, 20, 9));
+    write(c, "UP", 122, 79, "3e2731");
+    for (let i = 0; i < 9; i++) set(c, 127, 45 + i, "fee761");
+    for (let i = -3; i <= 3; i++) set(c, 127 + i, 45 + Math.abs(i), "fee761");
+    dish(c, 100, 70, { r: 6, alloy: "glacial" });
+  }),
+  "stowaway-tinker": stage((c, s) => {
+    ship(c, 42, 56, 123);
+    // A length of your own ducting, opened up: someone has set up house inside.
+    s.plate(90, 26, 98, 62, 4, "shadow", "harbor", 6);
+    s.plate(96, 32, 86, 50, 3, "deep", "harbor", 3);
+    for (let x = 98; x < 182; x += 12) s.plate(x, 26, 3, 6, 6, "metal", "harbor");
+    crate(s, 100, 62, 18, "copper");
+    s.drum(162, 66, 9, 10, "ferric");
+    s.plate(169, 60, 9, 3, 7, "mid", "ferric");
+    s.girder(150, 42, 176, 42, 1, 2, "copper");
+    for (const x of [154, 162, 170]) s.plate(x, 42, 3, 12, 6, "metal", "polar", 1);
+    s.bake(c);
+    halo(c, 108, 44, 8, "fee761", "be4a2f", "fffbe0");
+    for (let i = 0; i < 9; i++) set(c, 161 + (i % 3), 52 - i, "c0cbdc");
+    figure(c, 136, 80, "verdant");
+    paint(c, "c0cbdc", box(142, 68, 12, 2));
+    paint(c, "c0cbdc", disc(155, 69, 3));
+    paint(c, "1b1838", box(155, 68, 4, 2));
+    for (let x = 96; x < 182; x += 7) paint(c, "3a3650", box(x, 90, 4, 6));
+  }),
 };
 
+/** The tinker's visits show where they live. */
+const shared: Record<string, string> = { "tinker-work": "stowaway-tinker" };
+
 export function eventPicture(id: string): Pixels {
-  const draw = events[id];
+  const draw = events[shared[id] ?? id];
   if (!draw) throw new Error(`No drawing for ${id}`);
   return draw();
 }

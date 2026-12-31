@@ -1315,7 +1315,7 @@ export class BattleScene extends Scene {
       const finish = (upgrade?: number) => {
         const action = { type: "leaveBattle", take, leave: [...this.leaving], upgrade } as const;
         const run = applyAction(runConfig, this.run, action);
-        this.scene.start(run.stage.name === "bonus" ? "port" : "map", { run });
+        this.scene.start(run.stage.name === "bonus" ? "port" : run.stage.name === "event" ? "event" : "map", { run });
       };
       if (module) claimCopy(this, this.stage().ship, module, finish);
       else finish();

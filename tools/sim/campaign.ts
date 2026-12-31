@@ -1,6 +1,7 @@
 import { betaRun } from "../../src/content/run";
 import { stepSeconds } from "../../src/game/battle";
 import { eventById, whyNot } from "../../src/game/event";
+import { chooseAction, deckAction } from "./deckChoices";
 import { lanes, type Lane } from "../../src/game/map";
 import { addItem } from "../../src/game/port";
 import { fightOut } from "./release";
@@ -195,13 +196,16 @@ export function campaign(seed: number, pick: number, policy: Policy, lane: Lane,
       }
       case "event": {
         if (stage.ship.hull <= 0) return finish("hull");
+        const welding = deckAction(state, config, stage);
+        if (welding) { state = act(welding); break; }
         if (stage.result) { state = act({ type: "leaveEvent" }); break; }
         const pool = config.laterActs?.[number - 2] ?? config;
         const choices = eventById({ ...config, ...pool }, stage.eventId).choices;
-        const safe = choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
+        const open = (c: (typeof choices)[number]) => !whyNot(state, stage.ship, c, stage.terms, config);
+        const safe = choices.findIndex(c => open(c) && !c.fuelCost && !c.ammoCost && !c.creditCost &&
           c.outcomes.every(o => o.effects.every(e => e.kind !== "battle" && e.kind !== "damage" && e.kind !== "delivery" && e.kind !== "rescue")));
-        const index = answer?.(state) ?? (safe >= 0 ? safe : choices.findIndex(c => !whyNot(state, stage.ship, c, stage.terms)));
-        state = act({ type: "choose", index });
+        const index = answer?.(state) ?? (safe >= 0 ? safe : choices.findIndex(open));
+        state = act(chooseAction(stage.ship, choices, index));
         break;
       }
       case "station": {

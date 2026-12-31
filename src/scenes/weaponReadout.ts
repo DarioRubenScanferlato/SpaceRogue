@@ -28,6 +28,7 @@ export function weaponMetrics(w: Weapon) {
     w.loneFactor && `×${w.loneFactor} as the only gun`,
     w.exhaust && !w.overheat && `+${w.exhaust} Overheat beside jets`,
     w.grows && "Grows with each kill",
+    w.second && `Then ${w.second.shots} × ${w.second.damage}`,
   ].filter(Boolean).join(" · ");
   const cost = w.ammoPerShot ? `${w.ammoPerShot} ammo` : `${w.energyPerShot} energy`;
   return [

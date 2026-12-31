@@ -5,11 +5,13 @@ import { joinFaction } from "./factions";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
 import { attachPerk } from "./refit";
+import { deckRefusal, weldPairs, type Weld } from "./deckEvents";
+import { fuseGuns } from "./fuse";
 import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets, usable } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { NonEmpty, RunConfig, RunState } from "./run";
-import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell } from "./ship";
+import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell, firstPlacement, sealCells } from "./ship";
 
 /** Something a beaten enemy leaves, to take or leave. */
 export type Prize = { kind: "module"; module: Module } | { kind: "item"; item: Item }
@@ -44,7 +46,17 @@ export type EventEffect =
   /** Fight beside a ship under attack. It joins if it survives the win. */
   | { kind: "rescue" }
   /** One of the ship upgrades, shown before the choice (T285). */
-  | { kind: "perk" };
+  | { kind: "perk" }
+  /** Two fitted guns become one (T296). */
+  | { kind: "fuse" }
+  /** Two empty cells, of the player's picking, leave the deck for good. */
+  | ({ kind: "weld" } & Weld)
+  /** The Rare module shown before the choice, to take once the door is braced. */
+  | { kind: "vault" }
+  /** A crate that rides on the deck to the act's station, and unfolds into new cells. */
+  | { kind: "crate" }
+  /** A free upgrade from the tinker aboard. */
+  | { kind: "tinker" };
 
 export interface EventOutcome {
   /** Its chance, against the other outcomes of the choice. */
@@ -76,6 +88,8 @@ export interface GameEvent {
 /** What a choice did. */
 export interface EventResult {
   offer?: Module;
+  /** Cells still to be picked and given up, before leaving. */
+  weld?: Weld;
   /** Deck cells still to be moved, before leaving. */
   recuts?: number;
   tuning?: ReactorTuning;
@@ -109,19 +123,22 @@ export interface EventStage {
 }
 
 export type EventAction =
-  | { type: "choose"; index: number; uid?: number; upgrade?: number }
+  | { type: "choose"; index: number; uid?: number; upgrade?: number; pair?: readonly [number, number] }
+  | { type: "weld"; cells: readonly [Cell, Cell] }
   | { type: "leaveEvent"; take?: boolean; upgrade?: number }
   | { type: "recutCell"; from: Cell; to: Cell };
 
 export function eventById(config: RunConfig, id: string): GameEvent {
-  const event = config.events.find((candidate) => candidate.id === id);
+  const event = [...config.events, ...(config.tinkerWork ? [config.tinkerWork] : [])].find((candidate) => candidate.id === id);
   if (!event) throw new Error(`No event ${id}`);
   return event;
 }
 
 /** Why the choice can't be made now, or nothing when it can. */
-export function whyNot(state: RunState, ship: Ship, choice: EventChoice, terms: EventTerms = {}): string | undefined {
+export function whyNot(state: RunState, ship: Ship, choice: EventChoice, terms: EventTerms = {}, config?: RunConfig): string | undefined {
   for (const effect of choice.outcomes.flatMap((outcome) => outcome.effects)) {
+    const refused = config && deckRefusal(config, state, ship, effect, terms);
+    if (refused) return refused;
     if (effect.kind === "passenger") {
       if (ship.passenger) return "You already carry a passenger";
       if (!terms.destination) return "No stop within reach";
@@ -177,7 +194,8 @@ export function applyEventAction(state: RunState, config: RunConfig, action: Eve
   const { stage } = state;
   if (stage.name !== "event") throw new Rejected("There is no event");
   if (action.type === "recutCell") return recut(state, stage, action.from, action.to);
-  return action.type === "choose" ? choose(state, stage, config, action.index, action.uid, action.upgrade)
+  if (action.type === "weld") return weld(state, stage, config, action.cells);
+  return action.type === "choose" ? choose(state, stage, config, action.index, action.uid, action.upgrade, action.pair)
     : leaveEvent(state, stage, config, action.take, action.upgrade);
 }
 
@@ -187,11 +205,25 @@ function recut(state: RunState, stage: EventStage, from: Cell, to: Cell): RunSta
   return { ...state, stage: { ...stage, ship: moveCell(stage.ship, from, to), result: { ...result, recuts: result.recuts - 1 } } };
 }
 
-function choose(state: RunState, stage: EventStage, config: RunConfig, index: number, uid?: number, upgrade?: number): RunState {
+function weld(state: RunState, stage: EventStage, config: RunConfig, cells: readonly [Cell, Cell]): RunState {
+  const { result } = stage;
+  if (!result?.weld) throw new Rejected("There is nothing to weld");
+  const at = (cell: Cell) => `${cell.x},${cell.y}`;
+  const chosen = cells.map(at).sort().join();
+  if (!weldPairs(stage.ship, state, result.weld, result.offer, config.port.maxUpgrades)
+    .some(pair => pair.map(at).sort().join() === chosen)) throw new Rejected("Those cells can't be given up");
+  const sealed = sealCells(stage.ship, cells, result.weld.by);
+  const ship = result.weld.by === "workshop" ? { ...sealed, tinker: { wins: 0 } } : sealed;
+  const { weld: done, ...rest } = result;
+  return { ...state, stage: { ...stage, ship, result: rest } };
+}
+
+function choose(state: RunState, stage: EventStage, config: RunConfig, index: number, uid?: number, upgrade?: number,
+  pair?: readonly [number, number]): RunState {
   if (stage.result) throw new Rejected("You have already chosen");
   const choice = eventById(config, stage.eventId).choices[index];
   if (!choice) throw new Rejected("That isn't a choice here");
-  const reason = whyNot(state, stage.ship, choice, stage.terms);
+  const reason = whyNot(state, stage.ship, choice, stage.terms, config);
   if (reason) throw new Rejected(reason);
   const rng = new Rng(state.rngState);
   // A certain outcome draws nothing from the generator.
@@ -278,6 +310,37 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
           ship = carry(ship, item);
           result.gained = item.name;
         }
+        break;
+      }
+      case "fuse": {
+        if (!pair) throw new Rejected("Pick two guns to fuse");
+        ship = fuseGuns(ship, ...pair);
+        const fused = ship.installed.find(m => pair.includes(m.uid))!;
+        result.gained = `Fused: ${fused.module.name}`;
+        break;
+      }
+      case "weld":
+        result.weld = { by: effect.by, ...(effect.adjacent && { adjacent: true }) };
+        break;
+      case "vault":
+        result.offer = terms.vault;
+        break;
+      case "crate": {
+        const crate = config.crate!;
+        const spot = firstPlacement(ship, crate)!;
+        const uid = ship.nextUid;
+        ship = placeModule(addModule(ship, crate), { uid, ...spot });
+        result.gained = `${crate.name} aboard. Keep it on the deck until the station`;
+        break;
+      }
+      case "tinker": {
+        const target = uid ?? terms.refit![0]!;
+        if (!terms.refit!.includes(target)) throw new Rejected("That module can't be upgraded");
+        const before = maxHull(ship);
+        ship = upgradeShip(ship, target, config.port.maxUpgrades);
+        ship = { ...ship, hull: ship.hull + maxHull(ship) - before };
+        const owned = [...ship.installed, ...ship.stowed].find((entry) => entry.uid === target)!;
+        result.gained = `${owned.module.name} upgraded`;
         break;
       }
       case "perk":
@@ -371,6 +434,7 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
 function leaveEvent(state: RunState, stage: EventStage, config: RunConfig, take = false, upgrade?: number): RunState {
   const { ship, result } = stage;
   if (!result) throw new Rejected("Make your choice first");
+  if (result.weld && ship.hull > 0) throw new Rejected("Pick the two cells first");
   if (ship.hull <= 0) throw new Rejected("Your ship was destroyed. The run is over");
   if (take) {
     if (!result.offer) throw new Rejected("No module offered");

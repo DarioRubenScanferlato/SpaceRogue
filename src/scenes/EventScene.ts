@@ -10,6 +10,8 @@ import { describeEffect, moduleStats } from "./stats";
 import { Scene } from "phaser";
 import { runConfig } from "./runConfig";
 import { escortEvent, upgradeEvent } from "../content/events";
+import { weldPairs } from "../game/deckEvents";
+import { fusablePairs, fusedGun } from "../game/fuse";
 import { attachPerk } from "../game/refit";
 import {
   eventById,
@@ -37,8 +39,11 @@ export class EventScene extends Scene {
   /** The choice waiting for a module to be picked. */
   private refitting?: number;
 
-  /** The deck cell picked up, while the deck is being recut. */
+  /** The deck cell picked up, while the deck is being recut or welded. */
   private lifted?: Cell;
+
+  /** The choice waiting for two guns to be picked. */
+  private fusing?: number;
 
   constructor() {
     super("event");
@@ -48,6 +53,7 @@ export class EventScene extends Scene {
     this.run = data.run;
     this.refitting = (data as { refitting?: number }).refitting;
     this.lifted = (data as { lifted?: Cell }).lifted;
+    this.fusing = (data as { fusing?: number }).fusing;
   }
 
   create(): void {
@@ -57,6 +63,7 @@ export class EventScene extends Scene {
     drawBackground(this, "event", this.run);
     drawShipStatus(this, this.run, (run) => this.scene.restart({ run }));
     if (stage.result?.recuts && stage.ship.hull > 0) return this.drawRecut(stage, stage.result.recuts);
+    if (stage.result?.weld && stage.ship.hull > 0) return this.drawWeld(stage, stage.result);
     // A proposed event gets no picture of its own until the owner approves it.
     if (event.id === upgradeEvent.id) {
       // Until then it shows your ship: with the upgrade while it is on offer, and as it is after.
@@ -72,6 +79,7 @@ export class EventScene extends Scene {
     if (offered) addText(this, middle, 388, `${offered.name}, shown on your ship: ${offered.description}`, 15, gain).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
     else if (this.refitting !== undefined) this.drawRefit(stage, this.refitting);
+    else if (this.fusing !== undefined) this.drawFuse(stage, this.fusing);
     else this.drawChoices(stage, event);
   }
 
@@ -91,7 +99,7 @@ export class EventScene extends Scene {
     event.choices.forEach((choice, index) => {
       // Room for the line naming an upgrade on offer.
       const y = (stage.terms?.perk ? 406 : 380) + index * (event.choices.length === 4 ? 83 : 98);
-      const reason = whyNot(this.run, stage.ship, choice, stage.terms);
+      const reason = whyNot(this.run, stage.ship, choice, stage.terms, runConfig);
       this.add.rectangle(area.x, y, area.width, 80, colors.panel).setOrigin(0);
       this.drawTerms(y, choice, stage.terms);
       const button = { x: area.x + 476, y: y + 22, width: 208, height: 42 };
@@ -100,7 +108,9 @@ export class EventScene extends Scene {
       if (warning) addText(this, button.x + button.width / 2, y + 74, warning, 13, loss).setOrigin(0.5);
       const choose = () => {
         if (reason) return;
-        if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "refit"))) {
+        if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "fuse"))) {
+          this.scene.restart({ run: this.run, fusing: index });
+        } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "refit" || effect.kind === "tinker"))) {
           this.scene.restart({ run: this.run, refitting: index });
         } else if (choice.outcomes.some((outcome) => outcome.effects.some((effect) => effect.kind === "trade" && effect.stock === "module"))) {
           claimCopy(this, stage.ship, stage.terms!.module!, (upgrade) => this.act({ type: "choose", index, upgrade }));
@@ -136,6 +146,50 @@ export class EventScene extends Scene {
     const from = this.lifted;
     if (from) for (const to of moveSpots(ship, from)) mark(to, colors.good, 0.2, () => this.act({ type: "recutCell", from, to }));
     addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Done", () => this.act({ type: "leaveEvent" }));
+  }
+
+  /** Each two guns the foundry could join, and what the pair would be. */
+  private drawFuse(stage: EventStage, index: number): void {
+    addText(this, middle, 392, "Pick the pair to fuse", 18).setOrigin(0.5);
+    fusablePairs(stage.ship).slice(0, 5).forEach(([first, second], at) => {
+      const gun = fusedGun(first, second);
+      const y = 414 + at * 48;
+      addButton(this, { x: area.x, y, width: 345, height: 42 }, gun.name,
+        () => this.act({ type: "choose", index, pair: [first.uid, second.uid] }));
+      const cost = [gun.energyPerShot && `${gun.energyPerShot} energy`, gun.ammoPerShot && `${gun.ammoPerShot} ammo`].filter(Boolean).join(" + ");
+      addText(this, area.x + 360, y + 21, `${gun.shots} × ${gun.damage} then ${gun.second!.shots} × ${gun.second!.damage}  ·  ${gun.cooldownSeconds}s  ·  ${cost}`,
+        14, colors.mutedText).setOrigin(0, 0.5);
+    });
+    addButton(this, { x: middle - 90, y: 660, width: 180, height: 40 }, "Back", () => this.scene.restart({ run: this.run }));
+  }
+
+  /** Pick two empty cells to give up. A lit cell can still be chosen. */
+  private drawWeld({ ship }: EventStage, result: EventResult): void {
+    const weld = result.weld!;
+    const size = 7;
+    const { x, y, cell } = deckPosition(ship, middle - 38 * size, 180, size);
+    addText(this, middle, 90, weld.by === "workshop" ? "Clear a workshop" : "Brace the door", 28).setOrigin(0.5);
+    addText(this, middle, 132, this.lifted ? "Now pick the second cell"
+      : weld.adjacent ? "Pick two empty cells that touch" : "Pick two empty cells to weld shut", 18, colors.mutedText).setOrigin(0.5);
+    addText(this, middle, 158, result.offer ? `For the ${result.offer.name}` : "They hold no module for the rest of the run", 15, gain).setOrigin(0.5);
+    drawGrid(this, ship, x, y, cell);
+    const pairs = weldPairs(ship, this.run, weld, result.offer, runConfig.port.maxUpgrades);
+    const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
+    const from = this.lifted;
+    const open = from ? pairs.flatMap(([a, b]) => same(a, from) ? [b] : same(b, from) ? [a] : [])
+      : pairs.flat().filter((at, i, all) => all.findIndex((other) => same(at, other)) === i);
+    const marks = this.add.graphics().setDepth(3);
+    for (const at of from ? [from, ...open] : open) {
+      const left = x + at.x * cell, top = y + at.y * cell;
+      const held = !!from && same(at, from);
+      marks.fillStyle(held ? 0xffd76a : colors.good, held ? 0.45 : 0.2).fillRect(left, top, cell, cell);
+      marks.lineStyle(2, held ? 0xffd76a : colors.good).strokeRect(left + 3, top + 3, cell - 6, cell - 6);
+      this.add.zone(left, top, cell, cell).setOrigin(0).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+        if (held) this.scene.restart({ run: this.run });
+        else if (from) this.act({ type: "weld", cells: [from, at] });
+        else this.scene.restart({ run: this.run, lifted: at });
+      });
+    }
   }
 
   private drawRefit(stage: EventStage, index: number): void {
@@ -255,6 +309,12 @@ export function describeTerm(effect: EventEffect, terms?: EventTerms): Part {
       return { text: `Trade up to ${effect.upTo} ammo for as much fuel`, color: gain };
     case "recut":
       return { text: `Move up to ${effect.cells} empty cells`, color: gain };
+    case "fuse": return { text: "Two guns become one, with both their damage and costs", color: gain };
+    case "weld": return effect.by === "workshop" ? { text: "Give up 2 adjacent cells · free upgrade every 3rd win", color: gain }
+      : { text: "Lose 2 empty cells for good", color: loss };
+    case "vault": return { text: terms?.vault?.name ?? "A Rare module", color: gain };
+    case "crate": return { text: "Carry 3 cells to the station for 3 new ones", color: gain };
+    case "tinker": return { text: "One free upgrade", color: gain };
   }
 }
 

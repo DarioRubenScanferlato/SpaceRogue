@@ -563,7 +563,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Foundry twins
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -623,7 +623,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### The stowaway tinker
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -695,7 +695,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Sealed gallery
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10
@@ -793,7 +793,7 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Shipwright’s crate
 
-- Status: Proposed
+- Status: In game
 - Review: Approved
 - Rating: 4
 - Batch: 10

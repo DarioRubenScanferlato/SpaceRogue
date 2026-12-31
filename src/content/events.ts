@@ -270,3 +270,35 @@ export const courierEvents: readonly GameEvent[] = [
     risk("Disarm it", { fuelCost: 4 }, 90, "The timer blinks twelve o’clock.", [{ kind: "module", pool: "weapon" }],
       "There was a second timer.", [damage(3)])),
 ];
+
+/** Approved in Batch 10, built by T296: they change the shape and use of the deck. */
+export const deckEvents: GameEvent[] = [
+  { id: "foundry-twins", name: "Foundry twins", situation: "“Two guns. One trigger.” The foundry offers to fuse a pair.",
+    choices: [
+      deal("Fuse two guns", "Sparks, a clang, and one very smug gun.", {}, { kind: "fuse" }),
+      deal("Leave", "Your guns stay single.", {}),
+    ] },
+  { id: "sealed-gallery", name: "Sealed gallery", situation: "A vault door is wedged into a station wreck.",
+    choices: [
+      deal("Weld two cells", "The door is braced. Grab it quickly.", {}, { kind: "weld", by: "weld" }, { kind: "vault" }),
+      deal("Leave the door", "It stays wedged for the next visitor.", {}),
+    ] },
+  { id: "shipwrights-crate", name: "Shipwright’s crate", situation: "A shipwright wants a crate hauled to the station.",
+    choices: [
+      deal("Haul it", "It is marked DO NOT UNFOLD. Yet.", {}, { kind: "crate" }),
+      deal("Refuse", "The shipwright sits on the crate and waits.", {}),
+    ] },
+  { id: "stowaway-tinker", name: "The stowaway tinker", situation: "A mechanic is living in your vents.",
+    choices: [
+      deal("Give them a workshop", "They move in with forty spanners and a kettle.", {}, { kind: "weld", by: "workshop", adjacent: true }),
+      deal("Drop them at the next dock", "They leave a note and take your good spoon.", {}),
+    ] },
+];
+
+/** Not met on the map: it opens after every third win with a tinker aboard. */
+export const tinkerWork: GameEvent = {
+  id: "tinker-work",
+  name: "The tinker",
+  situation: "Three wins. The tinker climbs out of the vents with a spanner.",
+  choices: [deal("Pick a module", "Done. Don’t ask about the spare screws.", {}, { kind: "tinker" })],
+};

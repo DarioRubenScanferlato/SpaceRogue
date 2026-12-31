@@ -186,6 +186,13 @@ export function moduleNotes(module: Module): string {
     notes.push(`${job} every ${action.seconds}s. Launch: 1 drone unit and ${launchEnergy} energy. Upkeep: ${upkeep}/s.`);
   }
   if (module.type === "utility" && module.job) notes.push(describeJob(module.job));
+  if (module.id === "shipwright-crate") notes.push("Dead weight. Keep it on the deck: at the act’s station it unfolds into 3 new cells");
+  if (module.type === "weapon" && module.second) {
+    const { name, shots, damage, firstHit } = module.second;
+    notes.push(`Then ${name}: ${shots} × ${damage}${firstHit ? ` + ${firstHit}` : ""} damage on the same charge`);
+    const extra = moduleNotes(module.second);
+    if (extra) notes.push(extra);
+  }
   if (module.type === "weapon" && module.release) {
     const scales = module.release === "shots" ? "Shots scale" : module.overheat ? "Damage and Overheat scale" : "Damage scales";
     notes.push(`Stores up to ${module.energyPerShot} energy and fires when you press Release, from ${releaseMinimum} energy. ${scales} with the store. Keeps its store without power`);

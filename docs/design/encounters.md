@@ -43,3 +43,14 @@ The owner specified exclusive pre-upgraded modules and a two-mod bundle from app
 ## Open questions
 
 - Owner decision (T210): only shops and rest stops.
+
+## Events that reshape the deck (T296)
+
+Four owner-rated events. Exact values are in `src/content/`.
+
+- They are only met by a ship that can take them up. Otherwise another event takes their place on arrival.
+- **Foundry twins** joins two fitted guns. The one with more cells keeps its footprint and the other comes off the deck. The pair charges once, with both energy and ammo costs and the slower cooldown, then fires one volley after the other at the same target. A draw rate that isn't a multiple of 0.5 rounds the energy up (D63). Plasma guns, growing guns, the Last gun and twins already made can't be joined, and a twin can't be upgraded.
+- A **welded** or **workshop** cell is gone for the run. No module goes there, and a deck extension never brings it back.
+- **Sealed gallery** shows a Rare module first. The player picks the two cells, and only those that still leave room for the module are offered.
+- The **crate** must be on the deck when the act's station is cleared. Its three new cells are placed at the next port, after the act reward. It is not met in Act 3.
+- The **tinker** counts fights won. On the third, the player picks a module to upgrade. A win at a station pays it at the next port.

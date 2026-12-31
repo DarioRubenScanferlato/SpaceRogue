@@ -84,6 +84,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "ammo-fabricator": ["yellow", "+..+/*..*/####/.##."],
   "sensor-mast": ["green", "+++./..#./.##./.##."],
   "jumper-cables": ["red", "+..#/*..*/*..*/.**."],
+  "shipwright-crate": ["brown", "####/#+*#/#*+#/####"],
   "opportunist-targeter": ["purple", "..+./.+../.++*/..*."],
 
   // Shields

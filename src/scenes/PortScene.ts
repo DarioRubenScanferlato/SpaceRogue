@@ -222,7 +222,7 @@ export class PortScene extends Scene {
     drawGrid(this, ship, x, y, cell, reactorTags(ship));
     const adding = run.stage.name === "port" && run.stage.freeCells > 0;
     if (adding) this.drawSpots(ship);
-    if (ship.design.reserved) {
+    if (ship.design.reserved?.length) {
       addText(this, 24, 328, "Reserved   " + reservationLabel(ship), 15, "#ffd76a").setBackgroundColor("#071b26").setPadding(6, 2);
     }
 

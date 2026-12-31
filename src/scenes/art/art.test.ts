@@ -3,7 +3,7 @@ import { PALETTES } from "./shipPalettes";
 import { generateEnemy } from "../../game/variants";
 import { describe, expect, it } from "vitest";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "../../content/enemies";
-import { courierEvents, events, lastingEvents } from "../../content/events";
+import { courierEvents, deckEvents, events, lastingEvents } from "../../content/events";
 import { betaRun } from "../../content/run";
 import { startingModules } from "../../content/modules";
 import { stationModules } from "../../content/modules/station";
@@ -20,7 +20,7 @@ import { planetShades } from "./scenery";
 import { fleetSprite } from "./fleet";
 import { lookOf } from "./shots";
 
-const illustratedEvents = [...events, ...courierEvents, ...lastingEvents];
+const illustratedEvents = [...events, ...courierEvents, ...lastingEvents, ...deckEvents];
 const modules: Module[] = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules, ...stationModules];
 const picture = ({ data }: Pixels) => data.join(",");
 const different = (pictures: Pixels[]) => expect(new Set(pictures.map(picture)).size).toBe(pictures.length);

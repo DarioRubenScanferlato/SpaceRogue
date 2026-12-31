@@ -131,7 +131,9 @@ export const blueprintCost = (module: Module): number => cellsOf(module.shape).l
  * the map, which has no bonus.
  */
 export type PortStage =
-  | { name: "bonus"; ship: Ship; shop: Shop; bonuses: Bonus[]; repaired?: number }
+  | { name: "bonus"; ship: Ship; shop: Shop; bonuses: Bonus[]; repaired?: number;
+      /** Deck cells and free upgrades owed from the last act (T296). */
+      gift?: { cells: number; upgrades: number } }
   | {
       name: "port";
       deliveryPaid?: number;
@@ -310,7 +312,8 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
   const { stage } = state;
   if (action.type === "skipActReward") {
     if (stage.name !== "bonus" || (state.act ?? 1) === 1) throw new Rejected("No act reward to skip");
-    return deliverCrates({ ...state, stage: { name: "port", shop: stage.shop, ship: stage.ship, freeCells: 0, freeUpgrades: 0, bought: {} } });
+    const { cells = 0, upgrades = 0 } = stage.gift ?? {};
+    return deliverCrates({ ...state, stage: { name: "port", shop: stage.shop, ship: stage.ship, freeCells: cells, freeUpgrades: upgrades, bought: {} } });
   }
   if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index, config.maxUpgrades, action.upgrade));
   // Cargo and items can be thrown away on the way too (D48).
@@ -572,8 +575,8 @@ function takeBonus(state: RunState, index: number, limit: number, upgrade?: numb
       name: "port",
       ship: stage.ship,
       shop: stage.shop,
-      freeUpgrades: bonus.kind === "upgrade" ? bonus.count ?? 1 : 0,
-      freeCells: bonus.kind === "gridExtension" && !bonus.refit ? bonus.cells : 0,
+      freeUpgrades: (bonus.kind === "upgrade" ? bonus.count ?? 1 : 0) + (stage.gift?.upgrades ?? 0),
+      freeCells: (bonus.kind === "gridExtension" && !bonus.refit ? bonus.cells : 0) + (stage.gift?.cells ?? 0),
       bought: {},
     },
   };
