@@ -4,6 +4,8 @@ An investigation, with what has since been built from it. The portrait generator
 
 ## What is built (T298)
 
+Owner note (T298): "add different genders, and other accessories (glasses, eye patches, goggles, jewels). with lesser frequency scars and face tatoos".
+
 Code draws animated portraits of humans and of one alien race, The Long Table, from a seed. They are 96 px art in four brightness steps of one colour. Each character has calm, pleased, wary and alarmed faces, and every one of them idles (a blink and a slow bob) and talks.
 
 ![Two humans and two of The Long Table idling and talking through the four expressions](pictures/t298-talking.png)

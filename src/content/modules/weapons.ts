@@ -144,7 +144,7 @@ export const betaWeapons: readonly Weapon[] = [
     vulnerableSeconds: 6,
   },
   // Its own damage and shots are whatever another gun last fired (T301, D63).
-  { type: "weapon", id: "echo-barrel", name: "Echo barrel", price: 40, shape: ["##"],
+  { type: "weapon", id: "echo-barrel", name: "Echo barrel", price: 30, shape: ["##"],
     damage: 0, shots: 1, cooldownSeconds: 8, energyPerShot: 12, ammoPerShot: 0, echo: true },
   { type: "weapon", id: "backdraft", name: "Backdraft", price: 38, shape: ["###"],
     damage: 6, shots: 1, cooldownSeconds: 5, energyPerShot: 10, ammoPerShot: 0, exhaust: 4 },

@@ -41,8 +41,8 @@ function run(state: BattleState, seconds: number) {
 }
 
 describe("Echo barrel", () => {
-  it("is a rare two-cell weapon at 40 credits with no refit", () => {
-    expect(echo).toMatchObject({ price: 40, shape: ["##"], cooldownSeconds: 8, energyPerShot: 12 });
+  it("is a rare two-cell weapon at 30 credits with no refit", () => {
+    expect(echo).toMatchObject({ price: 30, shape: ["##"], cooldownSeconds: 8, energyPerShot: 12 });
     expect(scarceModules).toContain("echo-barrel");
     expect(canUpgrade(echo)).toBe(false);
   });

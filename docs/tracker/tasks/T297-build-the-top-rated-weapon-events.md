@@ -3,7 +3,7 @@ id: T297
 title: Build the top rated weapon events
 epic: E5
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---
@@ -70,6 +70,10 @@ Up to three events you rated 4 change what you carry and how your guns work.
 - The brief has in-game screenshots from the beta browser build showing how each is offered and what it does.
 - `npm test` and `npm run typecheck` pass.
 
+## Owner note
+
+I see a screenshot with a ship with a 5x8 grid, isn't that a bug? If so, open a separate task to fix it and mark this task as done
+
 ## Progress log
 
 - 2026-12-31: started on `development`. All three entries read Approved, rating 4; the grafting table's T293 revision is approved, so it is built.
@@ -77,3 +81,4 @@ Up to three events you rated 4 change what you carry and how your guns work.
 - 2026-12-31: built all three. Rules in `src/game/event.ts`, `deckEvents.ts`, `battle.ts` (grafts), `port.ts` (vow, loan); content in `src/content/events.ts`; pictures in `eventArt.ts`. Campaign test seeds moved because the event deck grew.
 - Verified: `npm test` (998 passed) and `npm run typecheck`; played the three events, a shop with each result and a Splinter fight in muted headless Chrome. The simulator (1,800 runs each way) finds the vow far too strong.
 - Not checked: a whole run by hand with a loan collected at a real station fight (covered by a test), and the sound of the new fight.
+- 2026-12-31: owner note on the 5×8 grid. Not a game bug, so no task was opened: my screenshot script swapped in a blank 8 by 5 deck to have room for test modules (`widen` in the throwaway harness). Ships in the game don't get that deck. Marked done as the note asks. The vow stays at 60% damage; the card's question on lowering it was not answered.

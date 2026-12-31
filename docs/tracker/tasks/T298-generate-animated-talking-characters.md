@@ -3,7 +3,7 @@ id: T298
 title: Generate animated pixel art talking characters
 epic: E8
 kind: build
-status: in_review
+status: todo
 depends_on: []
 version: v1
 ---
@@ -56,6 +56,10 @@ Dialogs can show animated pixel art characters that the game generates, starting
 - Tests show that the same seed gives the same frames.
 - The review brief shows at least 12 of each and an animation, and says how to browse more seeds and watch them move.
 - Checked in the browser. `npm test` and `npm run typecheck` pass.
+
+## Owner note
+
+add different genders, and other accessories (glasses, eye patches, goggles, jewels). with lesser frequency scars and face tatoos
 
 ## Progress log
 

@@ -612,7 +612,7 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Rating: 4
 - Batch: 10
 - Rarity: Rare
-- Cost: 40 credits
+- Cost: 30 credits
 - Trade-off: Double your best volley and pay its ammo twice.
 - Type: Weapon
 - Starter: No
