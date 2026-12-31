@@ -2,12 +2,16 @@ import { Band, defaultMix, type Mix } from "./band";
 import { notesAt, stepSeconds, tempo, type Part } from "./song";
 
 /** What the player chose in Options. It outlives scenes and runs, and no rule reads it. */
-export const settings: { mix: Mix; tempo: number } = { mix: defaultMix(), tempo: tempo.initial };
+export const settings: { on: boolean; mix: Mix; tempo: number } = { on: false, mix: defaultMix(), tempo: tempo.initial };
 
 let playing: { context: AudioContext; band: Band } | undefined;
 
-/** Starts the loop once. Browsers only allow sound after the player has clicked or pressed a key. */
+/**
+ * Plays the loop when the music is switched on (T310). Browsers only allow sound after the player
+ * has clicked or pressed a key.
+ */
 export function startMusic(): void {
+  if (!settings.on) return;
   if (playing) return void playing.context.resume();
   const context = new AudioContext();
   const band = new Band(context, settings.mix);
@@ -24,6 +28,12 @@ export function startMusic(): void {
       step++;
     }
   }, 25);
+}
+
+export function setMusic(on: boolean): void {
+  settings.on = on;
+  if (on) startMusic();
+  else void playing?.context.suspend();
 }
 
 export function setPart(part: Part, change: Partial<Mix[Part]>): void {
