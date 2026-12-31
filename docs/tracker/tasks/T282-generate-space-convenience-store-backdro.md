@@ -3,28 +3,34 @@ id: T282
 title: Generate space convenience store backdrops for shops
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---
 
 ## Review brief
 
-**Does the yard feel like part of the store now?** I recommend keeping this layout. A raised loading dock links the store to the workshop doors. Angled ramps meet the parking bays. The crane carries a trade container, the drone rack has an attendant, and twin fuel lines lead to the pumps. The stock itself identifies each area, so I removed the row of category signs.
+**Do the diagonals and the sign look right now?** I recommend accepting. The slanted lines were each sheared by eye, so no two agreed. Every angled piece is now placed on a ground plan and drawn through one projection, at the space port's viewing angle.
 
-**Accepting keeps the new yard.** The shop window still favours the store and the first parked ship. The full freight deck shows on departure. The space port stays unchanged.
+- **Lines.** The dock steps forward at one slant and its cut corners show their walls. Ramps leave the edge square on and slope to the deck. The fuel lines keep their width round the bend.
+- **Freight and crane.** The crates are solid boxes at the same slant. The crane has a level jib, with a crate hanging under its tip.
+- **Bays.** Corner marks square with the ships replace the leaning stripes.
+- **Sign.** STAR STOP is now thick cream letters on a box along the front of the roof, with its lid showing. Pale liveries get a dark board with trim bands.
+- **Fewer words.** I removed FUEL, OPEN 26/7 and the second STAR STOP. The pylon shows a star on a board turned to the yard's slant.
+
+**Accepting keeps this yard and sign.** The store, stock and ships still come from the shop's seed. The dock plan and the slant are the same at every shop.
 
 ### Leaving the shop
 
-**Seed 58** shows the junction between the tanks, pump lines and loading ramps.
+**Seed 58**
 
 ![Seed 58 leaving the store](../../design/pictures/t282-leave.png)
 
-**Seed 7** shows the ship in flight with a busier lot.
+**Seed 7**, in flight over a full lot. Its trim is near-black, so the deck markings use plain metal.
 
 ![Seed 7 flying over the yard](../../design/pictures/t282-7fly.png)
 
-**Seed 46** shows another layout.
+**Seed 46**
 
 ![Seed 46 departure](../../design/pictures/t282-46leaving.png)
 
@@ -34,7 +40,7 @@ version: beta
 
 ![Seed 58 Goods](../../design/pictures/t282-58goods.png)
 
-In Chrome I picked the first ship and bonus, took the first two events and visited the shop on jump three. For seed 58 take Drift trader and Auction pod, choosing Leave at both. Switch tabs and leave to see the yard for 3.5 seconds. Checked 1280 × 720 only.
+To see it, start seed 58, take the first ship and the second bonus, then go through Drift trader and Auction pod, choosing Leave at both. The shop is jump three. Leave it to see the yard for 3.5 seconds. Checked at 1280 × 720 only.
 
 ## Goal
 
@@ -59,7 +65,7 @@ A shop on the map looks like a roadside store in space.
 
 ## Owner note
 
-This is going in the right direction, but the various merchandise areas are just floating there, they're not integrated oranically into their surroundings. Also, everything being placed at right angles seems unnatural. Commit what you have right now, and see if you can improve it further
+I like the direction of how you're integrating the shop elements, but the diagonal lines look completely off. Can you try reworking the generation script so the lines are drawn with the correct perspective? The signs with text also look horrible. Fix the tone of the text, and make the sign look with the correct perspective
 
 ## Progress log
 - 2026-12-30, `development`. Claimed. Recorded late: the work began at about 18:49 UTC, before this entry.
@@ -69,3 +75,5 @@ This is going in the right direction, but the various merchandise areas are just
 - 2026-12-30, `development`. The T286 helper changes altered the yard a little (clear decks, pumps with hoses); `t282-open.png` and `t282-leave.png` recaptured, seeds 58, 7 and 1629.
 - 2026-12-30, `development`. Integrate merchandise into the deck and vary the approach angles. Previous yard is committed at f2f9281.
 - 2026-12-30, `development`. Rebuilt the yard around a freight crane, shared dock, workshop, ramps and fuel lines. Muted Chrome took normal routes to shops on seeds 58, 7 and 46, used both tabs and watched departure back to travel. 1280 × 720 only. Typecheck and all 906 tests passed, including repeated seeds. Review the dock on departure.
+- 2026-12-31, `development`. Claimed for the owner note: redraw every diagonal from one projection, and remake the signs.
+- 2026-12-31, `development`. Added src/scenes/art/ground.ts, one projection for anything at an angle, with tests that lengths, square corners, strip widths and wall heights hold in every direction. Redrew the dock, ramps, fuel lines, freight, crane, pylon, bays and deck edge through it, and remade the store sign. Muted headless Chrome on seeds 58, 7 and 46: travelled to the shop, opened both tabs, left and returned to the map. Not checked: other window sizes. Not committed.

@@ -137,7 +137,7 @@ Rules that keep the game testable:
 
 ## Drawing art
 
-Before drawing or changing any graphics, read [docs/design/art-style.md](docs/design/art-style.md). It is a draft the owner has not yet accepted (T286): follow it, and prefer the owner's newer instructions.
+Before drawing or changing any graphics, read [docs/design/art-style.md](docs/design/art-style.md). The owner accepted it (T286): follow it, and prefer the owner's newer instructions.
 
 ## Docs
 

@@ -8,13 +8,14 @@ import { portThrusters } from "../../content/modules/thrusters";
 import { startingReactors } from "../../content/modules/reactors";
 import { startingWeapons } from "../../content/modules/weapons";
 import { generatedSprite } from "./generatedShip";
+import { along, beam, line, oblong, plus, ramp, slab, slant, type Point } from "./ground";
 import { installedSprite } from "./installedModule";
-import { textWidth, write } from "./lettering";
 import { canvas, get, set, type Pixels } from "./pixels";
 import { noise } from "./scenery";
-import { colours, sculptor, type Ink } from "./sculpt";
+import { tone } from "./relief";
+import { colours, type Alloy, type Ink } from "./sculpt";
 import { stationAlloy } from "./station";
-import { block, containers, cylinder, figure, sign, soften } from "./structures";
+import { block, cylinder, figure, soften } from "./structures";
 import { ammoBox, drone, fuelPump, partPallet } from "./yard";
 
 export const shopSize = { width: 640, height: 360 };
@@ -25,6 +26,9 @@ const shipSize = { width: 76, height: 48 };
 /** The row the store's front stands on, how tall its wall is and how deep its roof. */
 const front = 272, wall = 40, roof = 56;
 
+/** Where ships park: the left and top of each one's picture. The player has the berth between the first two. */
+const bays = [[14, 276], [336, 284], [430, 286], [532, 284]] as const;
+
 /** What the seed decides about this shop: how wide it is and who is parked outside. */
 export function shopLayout(seed: number) {
   const random = noise(seed + 4099);
@@ -33,7 +37,6 @@ export function shopLayout(seed: number) {
   const x = int(10, 14);
   const width = int(186, 194);
   // The first bay is always taken, so there is a ship to see beside the open shop.
-  const bays = [[14, 276], [336, 264], [430, 264], [528, 264]] as const;
   const ships = bays.filter((_, i) => i === 0 || random() < 0.7)
     .map(([bx, by]) => ({ x: bx + int(-3, 3), y: by + int(-2, 1), seed: int(1, 2147483000), mirrored: random() < 0.5 }));
   return { x, width, door: int(2, 4), tank: int(12, 15), ships };
@@ -42,6 +45,12 @@ export function shopLayout(seed: number) {
 const fill = (c: Pixels, x: number, y: number, w: number, h: number, colour: string) => {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(c, x + i, y + j, colour);
 };
+
+/** From 0, black, to 255. */
+function brightness(colour: string): number {
+  const n = parseInt(colour, 16);
+  return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.55 + (n & 255) * 0.15;
+}
 
 /** Mixes a colour over whatever is already drawn, for light and shadow on the deck. */
 function wash(c: Pixels, x: number, y: number, colour: string, strength: number): void {
@@ -55,6 +64,46 @@ function wash(c: Pixels, x: number, y: number, colour: string, strength: number)
   set(c, x, y, mixed.toString(16).padStart(6, "0"));
 }
 
+/** Behind a lit sign. */
+const board = "2b3a48";
+/** A five-pointed star, `r` from its middle to a point. */
+function star(x: number, y: number, r: number): boolean {
+  const turn = Math.PI * 2 / 5, from = Math.atan2(x, -y);
+  const off = Math.abs(((from % turn) + turn * 1.5) % turn - turn / 2), far = Math.hypot(x, y);
+  // Between a point and the notch beside it, the edge is a straight line.
+  const notch = r * 0.42, nx = Math.sin(turn / 2) * notch, ny = Math.cos(turn / 2) * notch;
+  const px = Math.sin(off) * far, py = Math.cos(off) * far;
+  return (py - r) * nx <= (ny - r) * px;
+}
+
+/** The name in thick strokes, ten by eleven. */
+const letters: Record<string, string[]> = {
+  S: ["0111111110", "1111111111", "1110000000", "1110000000", "1111111110", "0111111111", "0000000111", "0000000111", "1111111111", "0111111110"],
+  T: ["1111111111", "1111111111", "0001111000", "0001111000", "0001111000", "0001111000", "0001111000", "0001111000", "0001111000", "0001111000"],
+  A: ["0011111100", "0111111110", "1110000111", "1110000111", "1111111111", "1111111111", "1110000111", "1110000111", "1110000111", "1110000111"],
+  R: ["1111111110", "1111111111", "1110000111", "1110000111", "1111111110", "1111111100", "1110011100", "1110001110", "1110000111", "1110000111"],
+  O: ["0111111110", "1111111111", "1110000111", "1110000111", "1110000111", "1110000111", "1110000111", "1110000111", "1111111111", "0111111110"],
+  P: ["1111111110", "1111111111", "1110000111", "1110000111", "1111111111", "1111111110", "1110000000", "1110000000", "1110000000", "1110000000"],
+};
+/** STAR STOP with a star between, standing a little off the sign: lit tops, and a shadow to the lower right. */
+function nameSign(c: Pixels, middle: number, top: number, hex: (ink: Ink) => string): void {
+  const name = "STAR*STOP", step = 13, left = middle - Math.floor((name.length * step - 3) / 2);
+  const solid = (x: number, y: number) => {
+    if (x < 0 || y < 0 || y >= 10) return false;
+    const letter = name[Math.floor(x / step)], i = x % step;
+    if (!letter || i > 9) return false;
+    return letter === "*" ? star(i - 4.5, y - 5, 5.6) : letters[letter]![y]![i] === "1";
+  };
+  const each = (paint: (x: number, y: number) => void) => {
+    for (let y = -1; y < 13; y++) for (let x = 0; x < name.length * step + 2; x++) paint(x, y);
+  };
+  each((x, y) => { if (solid(x - 1, y - 1) || solid(x - 2, y - 2)) set(c, left + x, top + y, hex("outline")); });
+  each((x, y) => {
+    if (solid(x, y)) set(c, left + x, top + y, y >= 8 ? hex("light") : colours("solar").light.slice(1));
+    else if (solid(x, y + 1)) set(c, left + x, top + y, "ffffff");
+  });
+}
+
 export function shopfront(seed: number): Pixels {
   const layout = shopLayout(seed);
   const random = noise(seed + 577);
@@ -63,42 +112,50 @@ export function shopfront(seed: number): Pixels {
   const hex = (ink: Ink) => colours(alloy)[ink].slice(1);
   const lamp = (ink: Ink) => colours("solar")[ink].slice(1);
   const c = canvas(shopSize.width, shopSize.height);
-  const { plate, girder, bake } = sculptor(shopSize.width, shopSize.height);
   const { x, width } = layout;
 
-  // The yard: a deck on struts.
-  for (let i = 24; i < 640; i += 74) girder(i, 340, i + 18, 366, 3, 2, alloy);
-  plate(2, 190, 636, 158, 5, "mid", alloy, 9);
-  plate(6, 194, 628, 150, 5, "mech", alloy, 7);
-  for (let i = 44; i < 630; i += 40) plate(i, 194, 1, 150, 5, "deep", alloy);
-  for (const y of [256, 312]) plate(6, y, 628, 1, 5, "deep", alloy);
+  // The yard: a deck on struts, its near corners cut off.
+  for (let i = 30; i < 620; i += 58) {
+    fill(c, i, 344, 5, 16, hex("deep"));
+    fill(c, i, 344, 1, 16, hex("mid"));
+  }
+  // Markings on the deck. A livery with near-black trim marks its bays in plain metal, or they'd be lost.
+  const marking = brightness(hex("trim")) < 60 ? hex("mid") : hex("trim");
+  const edgeOfYard: Point[] = [[2, 188], [638, 188], [638, 326], [602, 344], [38, 344], [2, 326]];
+  slab(c, {
+    corners: edgeOfYard, h: 0, alloy, top: "mech", shadow: 0,
+    more: layer => {
+      // The near wall hangs below the deck.
+      for (let i = 2; i < 638; i++) {
+        const lip = 326 + Math.min(18, Math.floor(Math.min(i - 2, 637 - i) / 2));
+        fill(layer, i, lip, 1, 7, i < 38 ? tone(hex("mid"), 1.2) : hex(i < 602 ? "mid" : "shadow"));
+        fill(layer, i, lip, 1, 1, hex("light"));
+        fill(layer, i, lip + 6, 1, 1, hex("deep"));
+        if (i % 24 < 2) fill(layer, i, lip + 2, 1, 2, lamp("glowHi"));
+        // A painted warning along the edge, its bars at the yard's slant.
+        if (i >= 42 && i < 598) for (let j = 0; j < 4; j++) if ((i + j * 2) % 16 < 8) set(layer, i, lip - 7 + j, marking);
+      }
+    },
+  });
+  const plating = hex("deep");
+  for (let i = 42; i < 630; i += 40) fill(c, i, 192, 1, 144, plating);
+  for (const y of [228, 264, 300]) fill(c, 4, y, 632, 1, plating);
   for (let i = 0; i < 30; i++) {
-    const hx = 12 + Math.floor(random() * 610), hy = 204 + Math.floor(random() * 132);
-    plate(hx, hy, 8, 4, 5, "deep", alloy);
-    plate(hx + 1, hy + 1, 6, 1, 5, "shadow", alloy);
+    const hx = 12 + Math.floor(random() * 610), hy = 204 + Math.floor(random() * 118);
+    fill(c, hx, hy, 8, 3, plating);
+    fill(c, hx + 1, hy + 1, 6, 1, hex("shadow"));
   }
-  // Painted bays, open towards the front.
-  for (const [bx, by] of [[10, 274], [228, 272], [334, 262], [428, 262], [526, 262]] as const) {
-    const lean = bx < shopBerth.x ? 1 : -1;
-    const offset = Math.round(27 * 0.26) * lean;
-    for (let j = 0; j < 54; j++) {
-      const dx = Math.round(j * 0.26) * lean - offset;
-      for (const edge of [bx, bx + 80]) plate(edge + dx, by + j, 2, 1, 5, "trim", alloy);
+  // A bay is marked at its corners, square with the ship that stands in it.
+  for (const { x: bx, y: by } of [{ x: 14, y: 276 }, { x: shopBerth.x - 38, y: shopBerth.y - 24 }, ...bays.slice(1).map(([bx, by]) => ({ x: bx, y: by }))]) {
+    for (const [cx, cy, right, low] of [[bx - 5, by, 1, 1], [bx + 80, by, -1, 1], [bx - 5, by + 47, 1, -1], [bx + 80, by + 47, -1, -1]] as const) {
+      fill(c, right > 0 ? cx : cx - 9, cy, 10, 2, marking);
+      fill(c, cx - (right > 0 ? 0 : 1), low > 0 ? cy : cy - 6, 2, 8, marking);
     }
-    plate(bx - offset, by, 14, 2, 5, "trim", alloy);
-    plate(bx + 68 - offset, by, 14, 2, 5, "trim", alloy);
   }
-  for (let i = 8; i < 628; i += 14) {
-    plate(i, 338, 7, 4, 5, "trim", alloy);
-    plate(i + 7, 338, 7, 4, 5, "outline", alloy);
-  }
-  bake(c);
 
-  // Follow the rear of the dock with a service building. The loading apron
-  // projects beyond its doors, with ramps down to the different berths.
+  // The service buildings along the back, with workshop doors.
   block(c, 207, 217, { w: 138, d: 32, h: 21, alloy, windows: true });
   block(c, 374, 211, { w: 254, d: 32, h: 29, alloy, stripe: true });
-  // Roof vents and sawtooth skylights above the workshop doors.
   for (const [left, base] of [[266, 187], [508, 174], [583, 174]] as const) {
     block(c, left, base, { w: 25, d: 13, h: 6, alloy, bare: true });
     for (let i = 3; i < 22; i += 3) fill(c, left + i, base - 16, 2, 8, hex("mech"));
@@ -109,114 +166,97 @@ export function shopfront(seed: number): Pixels {
       fill(c, at + 1, base - 12, 8, 2, hex("glassHi"));
     }
   }
-  for (const [left, width] of [[386, 70], [489, 74], [580, 37]] as const) {
-    fill(c, left, 184, width, 27, hex("deep"));
-    for (let dy = 0; dy < 13; dy += 3) {
-      fill(c, left + 2, 184 + dy, width - 4, 2, hex("shadow"));
-    }
-    fill(c, left + 3, 197, width - 6, 1, lamp("glow"));
-    for (const edge of [left, left + width - 3]) fill(c, edge, 187, 3, 24, hex("trim"));
+  for (const [left, wide] of [[386, 70], [489, 74], [580, 37]] as const) {
+    fill(c, left, 184, wide, 27, hex("deep"));
+    for (let dy = 0; dy < 13; dy += 3) fill(c, left + 2, 184 + dy, wide - 4, 2, hex("shadow"));
+    fill(c, left + 3, 197, wide - 6, 1, lamp("glow"));
+    for (const edge of [left, left + wide - 3]) fill(c, edge, 187, 3, 24, hex("trim"));
   }
 
-  // The leading edge steps around the freight stacks. Shade the vertical
-  // face separately so that the platform has height even on a dark deck.
-  for (let i = 208; i < 632; i++) {
-    const lip = 252 - Math.max(0, 16 - Math.floor(Math.abs(i - 416) / 4))
-      - Math.max(0, i - 612) - Math.max(0, 228 - i);
-    fill(c, i, 210, 1, lip - 210, hex(i % 23 ? "shadow" : "mech"));
-    fill(c, i, lip, 1, 10, hex("deep"));
-    fill(c, i, lip, 1, 1, hex("light"));
-    fill(c, i, lip + 1, 1, 3, hex(i % 13 < 2 ? "mech" : "mid"));
-    if (i % 19 < 4) fill(c, i, lip + 4, 1, 2, lamp("glow"));
-  }
-  for (const [start, base, lean] of [[278, 246, 1], [391, 230, -1], [466, 239, -1], [594, 241, 1]] as const) {
-    for (let j = 0; j < 24; j++) {
-      const at = start + Math.round(j * lean * 0.65);
-      fill(c, at, base + j, 26, 1, hex(j % 4 ? "mech" : "mid"));
-      for (const edge of [at, at + 23]) {
-        fill(c, edge, base + j, 3, 1, hex("deep"));
-        fill(c, edge, base + j, 2, 1, j % 8 < 4 ? lamp("trim") : hex("mid"));
-      }
-    }
-  }
+  // The loading dock: a raised apron that steps forward for the freight, its corners cut at the yard's slant.
+  const dock = 9;
+  slab(c, {
+    corners: [[208, 217], [632, 217], [632, 246], [588, 268], [380, 268], [332, 244], [208, 244]], h: dock, alloy, top: "shadow",
+    wall: (across, down, facing) =>
+      down > 1 && down < dock - 1 && across % 12 === 0 ? hex(facing === "right" ? "deep" : "shadow")
+        : down === 4 && across % 12 > 4 && across % 12 < 8 ? lamp("glow") : null,
+  });
+  for (let i = 232; i < 630; i += 24) line(c, [i, 210], [i, Math.min(234, 234 + Math.max(0, (i - 332) / 2)) - (i > 590 ? (i - 588) / 2 - 20 : 0)], hex("mech"));
+  // Ramps leave each edge square on.
+  const way = { d: 21, h: dock, alloy, mark: lamp("trim") };
+  ramp(c, [510, 268], 0, { ...way, w: 18 });
+  ramp(c, [346, 251], slant, { ...way, w: 24 });
 
-  // A transfer track runs from the pump aisle to the freight ramp.
-  for (let j = 0; j < 42; j++) {
-    const at = 306 + Math.round(j * 1.65);
-    fill(c, at, 296 - j, 16, 1, hex("deep"));
-    fill(c, at + 2, 296 - j, 12, 1, hex("shadow"));
-    if (j % 9 < 4) fill(c, at + 7, 296 - j, 3, 1, hex("trim"));
-  }
+  cylinder(c, 231, 226, { r: layout.tank, h: 34, alloy, stripe: true, ladder: true });
+  cylinder(c, 256, 234, { r: layout.tank - 3, h: 24, alloy, stripe: true });
+  block(c, 280, 232, { w: 46, h: 5, d: 28, alloy, bare: true });
+  for (const [dx, dy] of [[297, 207], [315, 207], [289, 219], [307, 219]] as const) drone(c, dx, dy, "polar");
+  figure(c, 274, 233, "polar");
+  // The pylon stands at the yard's slant, facing the lot: a star in a lit box.
+  slab(c, { corners: oblong([351, 224], slant, 18, 14), h: 4, alloy });
+  slab(c, { corners: oblong([356, 226], slant, 6, 6), h: 40, up: 4, alloy: "ferric", top: "shadow", wall: (_, down, facing) => down % 9 === 0 ? null : colours("ferric")[facing === "left" ? "mid" : "deep"].slice(1) });
+  slab(c, {
+    corners: oblong([341, 217], slant, 40, 8), h: 30, up: 36, alloy, top: "trim",
+    wall: (across, down, facing, wide) => facing !== "left" ? null
+      : across < 2 || down < 2 || across >= wide - 2 || down >= 28 ? hex("trim")
+        : star(across - wide / 2 + 0.5, down - 14.5, 11) ? lamp("glow") : board,
+  });
 
-  // Fuel lines turn out from the tanks and run to the pumps beside the shop.
-  for (const offset of [0, 6]) {
-    for (let dy = 0; dy < 61; dy++) {
-      const at = 217 + offset - Math.round(Math.max(0, dy - 31) * 0.96);
-      fill(c, at, 234 + dy, 6, 1, hex("deep"));
-      fill(c, at + 1, 234 + dy, 3, 1, dy % 13 < 2 ? lamp("trim") : hex("mid"));
-      set(c, at + 1, 234 + dy, hex("light"));
-    }
-  }
-  cylinder(c, 233, 232, { r: layout.tank, h: 34, alloy, stripe: true, ladder: true });
-  cylinder(c, 257, 246, { r: layout.tank - 3, h: 24, alloy, stripe: true });
-  block(c, 292, 241, { w: 46, h: 6, d: 28, alloy, bare: true });
-  for (const [dx, dy] of [[309, 215], [327, 215], [301, 229], [319, 229]] as const) drone(c, dx, dy, "polar");
-  figure(c, 288, 245, "polar");
+  // Freight at the yard's slant, under the crane that swings it.
+  const freight = (at: Point, up: number, box: Alloy, w = 28, degrees = slant) => {
+    const paint = (name: Ink) => colours(box)[name].slice(1);
+    slab(c, {
+      corners: oblong(at, degrees, w, 13), h: 11, up, alloy: box,
+      wall: (across, down, facing) => down === 0 || down === 10 ? null
+        : facing === "right" ? paint(across === 5 ? "deep" : down === 5 ? "light" : "mid") : across % 3 === 2 ? paint("shadow") : null,
+    });
+  };
+  freight([394, 209], 0, "harbor");
+  freight([425, 223], 0, "copper");
+  freight([386, 229], 0, "glacial", 24);
 
-  // A loading crane cantilevers over the freight. Its two cables end at
-  // opposite corners of the container being unloaded.
-  const hook = 403 + Math.floor(random() * 12);
-  block(c, 453, 233, { w: 24, h: 13, d: 18, alloy, stripe: true });
-  for (let j = 0; j < 52; j++) {
-    const at = 461 - Math.floor(j / 4);
-    fill(c, at, 207 - j, 10, 1, hex("deep"));
-    fill(c, at + 1, 207 - j, 6, 1, lamp(j % 12 < 2 ? "shadow" : "trim"));
-    set(c, at + 1, 207 - j, lamp("light"));
-  }
-  for (let i = hook - 14; i < 473; i++) {
-    const y = 154 + Math.floor((i - 460) / 3);
-    fill(c, i, y, 1, 9, hex("deep"));
-    fill(c, i, y, 1, 2, lamp("light"));
-    fill(c, i, y + 6, 1, 2, lamp("trim"));
-    set(c, i, y + 2 + Math.abs(i % 8 - 4), lamp("trim"));
-  }
-  fill(c, hook - 14, 154 + Math.floor((hook - 474) / 3), 3, 2, lamp("glowHi"));
-  for (const i of [hook - 10, hook + 10]) {
-    const y = 162 + Math.floor((i - 460) / 3);
-    fill(c, i, y, 1, 190 - y, hex("metal"));
-  }
-  containers(c, hook - 14, 204, ["copper"], 28);
-  containers(c, 423, 230, ["harbor", "copper"], 26);
-  containers(c, 386, 225, ["glacial"], 26);
-  containers(c, 408, 237, ["verdant"], 24);
-  figure(c, 449, 238, "solar");
-  block(c, 480, 252, { w: 92, h: 6, d: 46, alloy, bare: true });
+  // The crane: a jib along the slant, level, with its load hanging plumb below the tip.
+  const mast: Point = [462, 236], reach = 58 + Math.floor(random() * 12), high = 62;
+  const tip = plus(mast, along(180 + slant, reach)), tail = plus(mast, along(slant, 18));
+  block(c, 451, 243, { w: 22, h: 8, d: 14, alloy, stripe: true });
+  slab(c, {
+    corners: oblong([458, 230], 0, 9, 7), h: high - 8, up: 8, alloy: "solar", top: "mid",
+    wall: (across, down) => across > 0 && across < 8 && (across === down % 14 || across === 14 - down % 14) ? lamp("deep") : null,
+  });
+  // The load, square under the tip, and the slings that carry it.
+  const load = plus(tip, along(slant, -14)), slung = 30;
+  freight([load[0] + 4, load[1] - 5], slung, "verdant");
+  for (const end of [-10, 10]) line(c, plus(tip, [0, -high]), plus(tip, plus(along(slant, end), [0, -slung - 11])), hex("light"));
+  beam(c, [tip, tail], {
+    width: 6, h: 6, up: high, alloy: "solar",
+    wall: (across, down) => down > 0 && down < 5 && Math.abs(across % 8 - 4) !== down ? lamp("deep") : null,
+  });
+  figure(c, 480, 246, "solar");
+
+  // Ship parts laid out for sale, and ammunition by the far door.
+  block(c, 486, 248, { w: 92, h: 6, d: 44, alloy, bare: true });
   const shelf: [Pixels, number, number][] = [
-    [installedSprite(startingWeapons[0], 0, seed), 484, 224], [installedSprite(portShields[0]!, 0, seed), 516, 220],
-    [installedSprite(startingReactors[0], 0, seed), 544, 228], [installedSprite(portThrusters[0]!, 0, seed), 494, 246],
-    [installedSprite(startingWeapons[1]!, 0, seed), 534, 248],
+    [installedSprite(startingWeapons[0], 0, seed), 490, 222], [installedSprite(portShields[0]!, 0, seed), 522, 218],
+    [installedSprite(startingReactors[0], 0, seed), 550, 226], [installedSprite(portThrusters[0]!, 0, seed), 500, 243],
+    [installedSprite(startingWeapons[1]!, 0, seed), 540, 245],
   ];
   for (const [sprite, at, base] of shelf) partPallet(c, at, base, sprite, alloy);
-  for (const [at, base] of [[580, 218], [598, 218], [576, 236], [594, 236], [613, 227]] as const) ammoBox(c, at, base, "verdant");
-  figure(c, 574, 246, "polar");
+  for (const [at, base] of [[588, 218], [606, 218], [584, 235], [602, 233]] as const) ammoBox(c, at, base, "verdant");
+  figure(c, 582, 250, "polar");
 
   // The store: a deep roof over a short wall.
   block(c, x, front, { w: width, h: wall, d: roof, alloy });
   const top = front - wall - roof;
   // Roof plant: two cooling units, a skylight over the shop floor and runs of duct.
-  block(c, x + 8, top + 22, { w: 26, h: 7, d: 12, alloy });
-  block(c, x + width - 36, top + 22, { w: 26, h: 7, d: 12, alloy });
+  block(c, x + 8, top + 24, { w: 26, h: 7, d: 12, alloy });
+  block(c, x + width - 36, top + 24, { w: 26, h: 7, d: 12, alloy });
   for (let n = 0; n < 4; n++) {
-    const at = x + 16 + n * 22;
-    fill(c, at - 1, top + 33, 18, 12, hex("shadow"));
-    fill(c, at, top + 34, 16, 10, hex("glass"));
-    fill(c, at, top + 34, 16, 2, hex("glassHi"));
-    fill(c, at + 7, top + 34, 2, 10, hex("shadow"));
+    const at = x + 48 + n * 22;
+    fill(c, at - 1, top + 9, 18, 13, hex("shadow"));
+    fill(c, at, top + 10, 16, 10, hex("glass"));
+    fill(c, at, top + 10, 16, 2, hex("glassHi"));
+    fill(c, at + 7, top + 10, 2, 10, hex("shadow"));
   }
-  fill(c, x + width - 76, top + 36, 62, 4, hex("metal"));
-  fill(c, x + width - 76, top + 36, 62, 1, hex("light"));
-  fill(c, x + width - 76, top + 40, 62, 1, hex("deep"));
-  cylinder(c, x + width - 22, front - wall - 8, { r: 6, h: 10, alloy });
 
   // The front: a lit shop floor behind glass, under a striped awning.
   const inner = { x: x + 3, y: front - wall + 2, w: width - 6 };
@@ -261,52 +301,39 @@ export function shopfront(seed: number): Pixels {
   fill(c, inner.x, glass.y + glass.h, inner.w, 4, hex("mech"));
   fill(c, inner.x, glass.y + glass.h, inner.w, 1, hex("metal"));
   // Light spilling onto the deck.
-  for (let j = 0; j < 16; j++) for (let i = inner.x - j; i < inner.x + inner.w + j; i++) {
-    wash(c, i, front + 1 + j, lamp("glow"), (0.34 - j * 0.019) * (Math.abs(i - door.x - door.w / 2) < door.w ? 1.25 : 0.8));
+  for (let j = 0; j < 16; j++) for (let i = inner.x; i < inner.x + inner.w; i++) {
+    const end = Math.min(1, Math.min(i - inner.x, inner.x + inner.w - i) / 24);
+    wash(c, i, front + 1 + j, lamp("glow"), (0.34 - j * 0.019) * end * (Math.abs(i - door.x - door.w / 2) < door.w ? 1.25 : 0.8));
   }
 
-  // The sign, standing on the roof.
-  const name = "STAR STOP";
-  const board = { w: textWidth(name, 2) + 32, x: 0, y: top + 2 };
-  board.x = x + Math.round((width - board.w) / 2);
-  for (const post of [board.x + 8, board.x + board.w - 11]) fill(c, post, board.y + 18, 3, 10, hex("mech"));
-  fill(c, board.x - 1, board.y - 1, board.w + 2, 22, hex("deep"));
-  fill(c, board.x, board.y, board.w, 20, hex("trim"));
-  fill(c, board.x + 2, board.y + 2, board.w - 4, 16, "1b2530");
-  write(c, name, board.x + 16, board.y + 3, lamp("glowHi"), 2);
-  for (const star of [board.x + 8, board.x + board.w - 9]) {
-    fill(c, star, board.y + 6, 1, 9, lamp("glow"));
-    fill(c, star - 4, board.y + 10, 9, 1, lamp("glow"));
-    fill(c, star - 1, board.y + 9, 3, 3, lamp("glowHi"));
-  }
+  // The sign: a box along the front edge of the roof, its lid showing, with letters standing off the face.
+  const tall = 20, lid = 5, face = front - wall - tall;
+  fill(c, x - 1, face - lid - 1, width + 2, tall + lid + 2, hex("outline"));
+  fill(c, x, face - lid, width, lid, hex("metal"));
+  fill(c, x, face - lid, width, 1, hex("light"));
+  // The board takes the livery's trim, or its dark metal with bands of a trim too pale for the letters to show on.
+  const trim = hex("trim"), pale = brightness(trim) > 110;
+  fill(c, x, face, width, tall, pale ? hex("deep") : trim);
+  if (pale) for (const at of [2, tall - 3]) fill(c, x, face + at, width, 1, trim);
+  fill(c, x, face, width, 1, hex("light"));
+  fill(c, x, face + tall - 2, width, 2, hex("deep"));
+  nameSign(c, x + Math.round(width / 2), face + 4, hex);
 
-  // By the doors: a fuel pump with its hose, ammunition stacked for loading, freight and someone shopping.
+  // Twin fuel lines from the tanks, round the corner of the store to the pump island. They turn with the yard
+  // and keep their spacing.
+  for (const side of [0, 1]) {
+    const route: Point[] = [[212 + side * 7, 246], [212 + side * 7, 284 + side * 2.8], [190, 295 + side * 6.3]];
+    beam(c, route, { width: 5, h: 2, alloy, top: "mid", shadow: 1 });
+    for (const y of [252, 270]) fill(c, 210 + side * 7, y, 5, 2, lamp("trim"));
+  }
+  // By the doors: fuel pumps with their hoses, ammunition stacked for loading and someone shopping.
   block(c, x + width - 66, front + 40, { w: 56, h: 4, d: 14, alloy, bare: true });
   for (const at of [x + width - 60, x + width - 36]) fuelPump(c, at, front + 34, "harbor");
-  sign(c, x + width - 2, front + 38, { text: "FUEL", alloy: "solar", post: 6 });
   block(c, x + 86, front + 44, { w: 46, h: 4, d: 36, alloy, bare: true });
   ammoBox(c, x + 92, front + 22, "verdant");
   ammoBox(c, x + 110, front + 19, "verdant");
   ammoBox(c, x + 100, front + 38, "verdant");
-  containers(c, x + 70, front + 44, ["copper"], 18);
   figure(c, x + 134, front + 34, "polar");
-
-  // The pylon: a mast, the name again and the hours.
-  block(c, 352, 253, { w: 21, h: 5, d: 12, alloy, bare: true });
-  fill(c, 358, 156, 9, 92, hex("deep"));
-  fill(c, 359, 156, 3, 91, hex("metal"));
-  fill(c, 362, 156, 4, 91, hex("shadow"));
-  for (let y = 228; y < 248; y += 5) fill(c, 359, y, 7, 1, hex("deep"));
-  fill(c, 361, 153, 3, 3, lamp("glowHi"));
-  const panel = (at: number, w: number, lines: [string, string][]) => {
-    const left = 362 - Math.floor(w / 2), h = lines.length * 9 + 5;
-    fill(c, left - 1, at - 1, w + 2, h + 2, hex("deep"));
-    fill(c, left, at, w, h, hex("trim"));
-    fill(c, left + 2, at + 2, w - 4, h - 4, "1b2530");
-    lines.forEach(([text, colour], i) => write(c, text, 362 - Math.floor(textWidth(text) / 2), at + 4 + i * 9, colour));
-  };
-  panel(160, 34, [["STAR", lamp("glowHi")], ["STOP", lamp("glowHi")]]);
-  panel(186, 30, [["OPEN", lamp("glow")], ["26/7", hex("glassHi")]]);
 
   // Lamp posts, and the pool of light under each.
   for (const [lx, ly] of [[206, 332], [322, 300], [420, 330], [628, 326]] as const) {
