@@ -1,5 +1,6 @@
 // node tools/art/render.mjs tools/art/factionStudy.ts draws the example fleets of the faction proposal (T272).
-// The ships themselves are the game's (T273), shown here at the seeds the owner approved them with.
+// The ships themselves are the game's (T273), which now vary their fittings by seed, so a new render differs
+// from the pictures the owner approved.
 import { betaRun } from "../../src/content/run";
 import { createRun } from "../../src/game/run";
 import { generateEnemy } from "../../src/game/variants";

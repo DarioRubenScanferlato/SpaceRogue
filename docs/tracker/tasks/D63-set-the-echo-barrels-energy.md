@@ -3,7 +3,7 @@ id: D63
 title: Set the Echo barrel’s energy
 epic: E7
 kind: decision
-status: todo
+status: done
 depends_on: []
 version: beta
 ---
@@ -23,3 +23,5 @@ How much energy should the Echo barrel take? Its approved card says “Charge fo
 A: 12 energy over 8 seconds. It keeps the 8 seconds and makes a doubled volley slightly dearer.
 
 ## Decision
+
+A

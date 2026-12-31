@@ -5,6 +5,7 @@
  */
 import type { Faction } from "../../game/factions";
 import { GRID_W, MID, pressureHull, type Genes } from "../../game/hull";
+import { Rng } from "../../game/rng";
 import { opponentSprite } from "./generatedShip";
 import { box, canvas, disc, paint, paste, poly, set, get, type Pixels, type Shape } from "./pixels";
 import { edge, ink, lamp, raise, strut, tone } from "./relief";
@@ -49,10 +50,22 @@ const flip = (side: 1 | -1, ...points: [number, number][]) => poly(...points.map
 const ellipse = (cx: number, cy: number, rx: number, ry: number): Shape =>
   Object.assign((x: number, y: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, { bounds: [cx - rx, cy - ry, cx + rx, cy + ry] as [number, number, number, number] });
 
+// ---- What differs between two ships of one class. ----
+
+/** Ships that split from one encounter sit on consecutive seeds (T200), so the choices that show most turn on the
+ * seed itself: no two of three match. */
+const turn = <T>(seed: number, choices: readonly T[], from = 0) => choices[(seed + from) % choices.length]!;
+/** A few pixels or one more or less of something, from -`by` to `by`. */
+const nudge = (seed: number, salt: number, by: number) => new Rng(seed ^ salt).int(-by, by);
+const side = (seed: number): 1 | -1 => turn<1 | -1>(seed, [-1, 1]);
+
 // ---- Armrest Liberation Front: a junker flotilla with banners, megaphones and the armrest itself. ----
 
-function patches(h: Hull, spots: [number, number, number, number, Alloy][]) {
-  for (const [t, dy, w, d, alloy] of spots) raise(h.c, box(h.at(t), CY + dy, w, d), alloy, { height: 1, rivets: true });
+const scrap: readonly Alloy[] = ["harbor", "verdant", "glacial", "ferric", "solar"];
+/** Scrap plates, in whatever colours this crew found and wherever they would stick. */
+function patches(h: Hull, seed: number, spots: [number, number, number, number][]) {
+  spots.forEach(([t, dy, w, d], i) => raise(h.c, box(h.at(t) + nudge(seed, 11 + i, 3), CY + dy + nudge(seed, 31 + i, 2), w, d),
+    turn(seed, scrap, i * 2), { height: 1, rivets: true }));
 }
 
 function armrest(h: Hull, from: number, length: number, dy: number) {
@@ -89,32 +102,34 @@ function busWindows(h: Hull, from: number, to: number, inset: number) {
 const armrestShips = [
   (seed: number) => {
     const h = hull(seed, { hull: 1, wing: 9, drive: 5, bridge: 1, livery: 5 }, "copper");
-    patches(h, [[0.3, 1, 8, 4, "harbor"], [0.66, -5, 7, 4, "verdant"]]);
+    patches(h, seed, [[0.3, 1, 8, 4], [0.66, -5, 7, 4]]);
     busWindows(h, h.at(0.2), h.at(0.85), 3);
-    armrest(h, h.at(0.42), 18, 1);
-    banner(h, h.at(0.55), -1, 9, 20);
-    megaphone(h, h.nose + 3, CY);
+    armrest(h, h.at(0.42) + nudge(seed, 1, 4), 18 + nudge(seed, 2, 3), turn(seed, [1, -4, 4]));
+    banner(h, h.at(0.55) + nudge(seed, 3, 3), side(seed), 9, 20 + nudge(seed, 4, 3));
+    megaphone(h, h.nose + 3, CY + turn(seed, [0, -5, 5]));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 2, wing: 2, drive: 1, bridge: 1, livery: 5 }, "copper");
-    patches(h, [[0.16, -9, 9, 6, "glacial"], [0.62, 3, 11, 6, "harbor"], [0.4, 6, 7, 4, "verdant"], [0.8, -7, 6, 6, "ferric"]]);
+    patches(h, seed, [[0.16, -9, 9, 6], [0.62, 3, 11, 6], [0.4, 6, 7, 4], [0.8, -7, 6, 6]]);
     busWindows(h, h.at(0.12), h.at(0.9), 3);
-    armrest(h, h.at(0.26), 30, -1);
-    pair(side => banner(h, h.at(side < 0 ? 0.62 : 0.74), side, 8, 19));
-    megaphone(h, h.nose + 2, CY - 9);
-    megaphone(h, h.nose + 4, CY + 8);
+    armrest(h, h.at(0.26) + nudge(seed, 1, 3), 30 + nudge(seed, 2, 3), turn(seed, [-1, -5, 4]));
+    pair(s => banner(h, h.at(s === side(seed) ? 0.62 : 0.74), s, 8 + nudge(seed, 5 + s, 1), 19 + nudge(seed, 3 + s, 3)));
+    megaphone(h, h.nose + 2, CY + 9 * side(seed + 1));
+    if (turn(seed, [true, false, true])) megaphone(h, h.nose + 4, CY - 8 * side(seed + 1));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 8, wing: 5, drive: 3, bridge: 2, livery: 5 }, "copper");
-    patches(h, [[0.1, -4, 9, 8, "harbor"], [0.7, -10, 10, 6, "glacial"], [0.72, 5, 9, 6, "verdant"], [0.34, 8, 8, 5, "ferric"], [0.46, -3, 7, 6, "solar"]]);
+    patches(h, seed, [[0.1, -4, 9, 8], [0.7, -10, 10, 6], [0.72, 5, 9, 6], [0.34, 8, 8, 5], [0.46, -3, 7, 6]]);
     busWindows(h, h.at(0.1), h.at(0.92), 3);
-    armrest(h, h.at(0.2), 32, -9);
-    armrest(h, h.at(0.26), 32, 9);
-    pair(side => { banner(h, h.at(0.3), side, 9, 18); banner(h, h.at(0.72), side, 6, 16); });
+    armrest(h, h.at(0.2) + nudge(seed, 1, 3), 32 + nudge(seed, 2, 3), -9);
+    // Some crews only ever found the one armrest.
+    if (turn(seed, [true, true, false])) armrest(h, h.at(0.26) + nudge(seed, 6, 3), 32 + nudge(seed, 7, 3), 9);
+    else armrest(h, h.at(0.34), 22, 3);
+    pair(s => { banner(h, h.at(0.3) + nudge(seed, 8 + s, 3), s, 9, 18); banner(h, h.at(0.72), s, 6, 16 + nudge(seed, 3 + s, 3)); });
     megaphone(h, h.nose + 2, CY);
-    pair(side => megaphone(h, h.nose + 6, CY + side * 13));
+    pair(s => { if (s === side(seed) || turn(seed, [true, false, true])) megaphone(h, h.nose + 6, CY + s * 13); });
     return h.c;
   },
 ];
@@ -122,12 +137,15 @@ const armrestShips = [
 // ---- Unflinching Dominion: all chest and chin at the bow, very little behind it. ----
 
 const ribbons: Alloy[] = ["polar", "solar", "glacial", "verdant"];
-function medals(h: Hull, x: number, y: number, count: number) {
+/** The colour of a ship's dress: its plume and the jewel in its crown. */
+const dress: readonly Alloy[] = ["polar", "glacial", "verdant"];
+function medals(h: Hull, x: number, y: number, count: number, first = 0) {
   for (let i = 0; i < count; i++) {
     const at = x + i * 4;
     paint(h.c, edge(ink("solar", "mid")), box(at - 1, y - 1, 5, 7));
     paint(h.c, ink("polar", "accent"), box(at, y, 3, 2));
-    paint(h.c, ink(ribbons[i % ribbons.length]!, i % 4 === 1 ? "mid" : "accent"), box(at, y + 2, 3, 1));
+    const ribbon = (i + first) % ribbons.length;
+    paint(h.c, ink(ribbons[ribbon]!, ribbon === 1 ? "mid" : "accent"), box(at, y + 2, 3, 1));
     paint(h.c, ink("solar", "mid"), box(at, y + 3, 3, 2));
     set(h.c, at + 1, y + 3, ink("solar", "light"));
   }
@@ -149,7 +167,7 @@ function chin(h: Hull, x: number, size: number) {
   paint(h.c, ink("obsidian", "mech"), box(x - size + 1, CY - 0.5, size, 1));
 }
 
-function crown(h: Hull, x: number, r: number) {
+function crown(h: Hull, x: number, r: number, jewel: Alloy) {
   for (let i = 0; i < 7; i++) {
     const a = (-105 + i * 35) * Math.PI / 180;
     raise(h.c, poly([x - Math.cos(a) * 2 - Math.sin(a) * 2, CY + Math.sin(a) * (r - 2) + Math.cos(a) * 1],
@@ -157,17 +175,17 @@ function crown(h: Hull, x: number, r: number) {
       [x - Math.cos(a) * 2 + Math.sin(a) * 2, CY + Math.sin(a) * (r - 2) - Math.cos(a) * 1]), "solar", { height: 1 });
   }
   raise(h.c, disc(x, CY, r - 1), "solar", { height: 3 });
-  raise(h.c, disc(x, CY, r - 4), "polar", { face: "accent", height: 1 });
+  raise(h.c, disc(x, CY, r - 4), jewel, { face: "accent", height: 1 });
 }
 
 /** A dress plume: a quill with barbs that fan wider and ragged towards the end. */
-function plume(h: Hull, from: number, length: number, thick: number) {
+function plume(h: Hull, from: number, length: number, thick: number, colour: Alloy) {
   const barb = (side: 1 | -1) => {
     for (let i = 3; i < length; i += 3) {
       const t = i / length, reach = 1.5 + thick * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.08)) * (0.5 + t);
       const wave = Math.sin(t * Math.PI * 1.6) * 3 * t;
       raise(h.c, poly([from + i - 3, CY + wave], [from + i + 2, CY + wave], [from + i + 7, CY + wave + side * reach], [from + i + 2, CY + wave + side * reach * 0.8]),
-        "polar", { face: "accent", height: 2 });
+        colour, { face: "accent", height: 2 });
     }
   };
   barb(-1);
@@ -188,9 +206,9 @@ const dominionShips = [
     const h = hull(seed, { hull: 0, wing: 9, drive: 0, bridge: 0, livery: 0 }, "obsidian");
     chest(h, h.at(0.28), 11, 8);
     chin(h, h.nose + 3, 6);
-    medals(h, h.at(0.22), CY - 9, 3);
-    crown(h, h.at(0.45), 6);
-    plume(h, h.at(0.5), 30, 3);
+    medals(h, h.at(0.22), side(seed) < 0 ? CY - 9 : CY + 3, 3 + nudge(seed, 1, 1), seed);
+    crown(h, h.at(0.45), 6 + nudge(seed, 2, 1), turn(seed, dress));
+    plume(h, h.at(0.5), 30 + nudge(seed, 3, 4), 3, turn(seed, dress));
     return h.c;
   },
   (seed: number) => {
@@ -200,22 +218,22 @@ const dominionShips = [
     for (let x = 2; x < h.nose + 2; x += 6) raise(h.c, box(x, CY - 5, 3, 10), "solar", { height: 1 });
     paint(h.c, ink("obsidian", "mech"), ellipse(3, CY, 1.6, 2.4));
     chest(h, h.at(0.34), 15, 12);
-    medals(h, h.at(0.26), CY - 14, 4);
-    medals(h, h.at(0.26), CY + 7, 4);
-    crown(h, h.at(0.52), 7);
-    plume(h, h.at(0.58), 26, 4);
+    medals(h, h.at(0.26), CY - 14, turn(seed, [4, 3, 5]), seed);
+    medals(h, h.at(0.26), CY + 7, turn(seed, [4, 5, 3]), seed + 2);
+    crown(h, h.at(0.52), 7 + nudge(seed, 2, 1), turn(seed, dress));
+    plume(h, h.at(0.58), 26 + nudge(seed, 3, 4), 4, turn(seed, dress));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 0, wing: 9, drive: 0, bridge: 0, livery: 0 }, "obsidian");
     chest(h, h.at(0.34), 19, 15);
-    pair(side => epaulette(h, h.at(0.42), side, 25));
-    chin(h, h.nose + 7, 11);
-    medals(h, h.at(0.24), CY - 18, 6);
-    medals(h, h.at(0.24), CY - 10, 6);
-    medals(h, h.at(0.28), CY + 9, 5);
-    crown(h, h.at(0.56), 9);
-    plume(h, h.at(0.64), 36, 5);
+    pair(s => epaulette(h, h.at(0.42) + turn(seed, [0, -5, 5]), s, 25));
+    chin(h, h.nose + 7, 11 + nudge(seed, 4, 1));
+    medals(h, h.at(0.24), CY - 18, turn(seed, [6, 5, 6]), seed);
+    medals(h, h.at(0.24), CY - 10, turn(seed, [6, 4, 5]), seed + 1);
+    medals(h, h.at(0.28), CY + 9, turn(seed, [5, 6, 3]), seed + 3);
+    crown(h, h.at(0.56), 9 + nudge(seed, 2, 1), turn(seed, dress));
+    plume(h, h.at(0.64), 36 + nudge(seed, 3, 4), 5, turn(seed, dress));
     return h.c;
   },
 ];
@@ -252,43 +270,49 @@ function ticker(h: Hull, from: number, to: number) {
   });
 }
 
+/** Other people's freight: no two ships hold the same lot. */
+const freight: readonly Alloy[] = ["abyssal", "harbor", "solar", "copper", "glacial"];
+
 const omnigraspShips = [
   (seed: number) => {
     const h = hull(seed, { hull: 2, wing: 9, drive: 5, bridge: 2, livery: 0 }, "verdant");
     ticker(h, h.at(0.08), h.at(0.9));
-    container(h, h.at(0.36), CY - 8, 13, 9, "abyssal");
-    container(h, h.at(0.42), CY + 2, 13, 7, "harbor");
-    arm(h, 1, h.at(0.1), 7, 16);
+    container(h, h.at(0.36) + nudge(seed, 1, 3), CY - 8, 13 + nudge(seed, 2, 2), 9, turn(seed, freight));
+    container(h, h.at(0.42) + nudge(seed, 3, 3), CY + 2, 13 + nudge(seed, 4, 2), 7, turn(seed, freight, 2));
+    arm(h, side(seed + 1), h.at(0.1), 7, 16 + nudge(seed, 5, 2));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 8, wing: 9, drive: 1, bridge: 2, livery: 0 }, "verdant");
     ticker(h, h.at(0.08), h.at(0.92));
-    container(h, h.at(0.24), CY - 11, 13, 10, "solar", 4);
-    container(h, h.at(0.24), CY + 1, 13, 10, "abyssal");
-    container(h, h.at(0.5), CY - 9, 14, 8, "copper", 5);
-    container(h, h.at(0.5), CY + 1, 14, 9, "harbor");
-    container(h, h.at(0.76), CY - 6, 9, 12, "glacial");
-    pair(side => arm(h, side, h.at(0.1), 9, 15));
+    const load = (i: number) => turn(seed, freight, i);
+    container(h, h.at(0.24) + nudge(seed, 1, 2), CY - 11, 13, 10, load(2), turn(seed, [4, 6, 2]));
+    container(h, h.at(0.24) + nudge(seed, 2, 2), CY + 1, 13, 10, load(0));
+    container(h, h.at(0.5) + nudge(seed, 3, 2), CY - 9, 14, 8, load(3), turn(seed, [5, 2, 4]));
+    container(h, h.at(0.5) + nudge(seed, 4, 2), CY + 1, 14, 9, load(1));
+    if (turn(seed, [true, true, false])) container(h, h.at(0.76), CY - 6, 9, 12, load(4));
+    pair(s => arm(h, s, h.at(0.1), 9, 15 + nudge(seed, 5 + s, 3)));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 2, wing: 9, drive: 3, bridge: 2, livery: 0 }, "verdant");
     ticker(h, h.at(0.06), h.at(0.94));
     // Quarterly results: each stack taller than the one behind it, so the shadows climb towards you.
-    [["glacial", 0.76, 2], ["abyssal", 0.57, 4], ["copper", 0.38, 6], ["solar", 0.19, 8]].forEach(([alloy, t, tall], i) =>
-      container(h, h.at(t as number), CY - 6 - i * 2, 11, 12 + i * 4, alloy as Alloy, tall as number));
+    [[0.76, 2], [0.57, 4], [0.38, 6], [0.19, 8]].forEach(([t, tall], i) =>
+      container(h, h.at(t!) + nudge(seed, 1 + i, 1), CY - 6 - i * 2, 11, 12 + i * 4, turn(seed, freight, 4 - i), tall!));
     // The arrow painted across them goes up.
     raise(h.c, strut(h.at(0.82), CY + 7, h.at(0.34), CY - 4, 3), "toxic", { height: 2 });
     raise(h.c, poly([h.at(0.34) + 2, CY - 9], [h.at(0.2), CY - 8], [h.at(0.34) - 3, CY + 1]), "toxic", { height: 2 });
-    pair(side => { arm(h, side, h.at(0.08), 14, 16); arm(h, side, h.at(0.5), 17, 24); });
+    pair(s => { arm(h, s, h.at(0.08), 14, 16 + nudge(seed, 7 + s, 3)); arm(h, s, h.at(0.5), 17, 24 + nudge(seed, 9 + s, 3)); });
     return h.c;
   },
 ];
 
 // ---- The Long Table: copper cookware, cloches, forks to the front and plenty of steam. ----
 
-function cloche(h: Hull, x: number, r: number) {
+/** The colour of a lid's knob. */
+const knobs: readonly Alloy[] = ["polar", "verdant", "glacial"];
+function cloche(h: Hull, x: number, r: number, knob: Alloy) {
   // The lid's shadow on the hull.
   for (let y = CY - r; y <= CY + r + 6; y++) for (let at = x - r; at <= x + r + 4; at++) {
     const under = get(h.c, at, y);
@@ -296,7 +320,7 @@ function cloche(h: Hull, x: number, r: number) {
   }
   raise(h.c, disc(x, CY, r + 2), "copper", { height: 0 });
   orb(h.c, x, CY, r, ["38474f", "5b6d7a", "8a9ba8", "cfd9e0", "f2fbff"], 4);
-  raise(h.c, disc(x - 1, CY - 2, Math.max(2.5, r / 4)), "polar", { face: "accent", height: 3 });
+  raise(h.c, disc(x - 1, CY - 2, Math.max(2.5, r / 4)), knob, { face: "accent", height: 3 });
 }
 
 function handle(h: Hull, from: number, length: number) {
@@ -321,31 +345,31 @@ function steam(h: Hull, x: number, y: number, size: number) {
 const tableShips = [
   (seed: number) => {
     const h = hull(seed, { hull: 5, wing: 9, drive: 5, bridge: 0, livery: 0 }, "copper");
-    handle(h, h.tail - 4, 22);
-    fork(h, h.nose - 11, CY, h.at(0.3));
-    cloche(h, h.at(0.52), 9);
-    steam(h, h.at(0.62), CY - 14, 4);
+    handle(h, h.tail - 4, 22 + nudge(seed, 1, 4));
+    fork(h, h.nose - 11 + nudge(seed, 2, 2), CY + turn(seed, [0, -4, 4]), h.at(0.3));
+    cloche(h, h.at(0.52) + nudge(seed, 3, 2), 9 + turn(seed, [0, 2, -1]), turn(seed, knobs));
+    steam(h, h.at(0.62), CY + 14 * side(seed + 1), 4 + nudge(seed, 4, 1));
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 5, wing: 9, drive: 1, bridge: 0, livery: 0 }, "copper");
-    handle(h, h.tail - 4, 20);
-    pair(side => fork(h, h.nose - 9, CY + side * 9, h.at(0.34)));
-    cloche(h, h.at(0.5), 14);
-    steam(h, h.at(0.56), CY - 20, 5);
-    steam(h, h.at(0.7), CY + 18, 4);
+    handle(h, h.tail - 4, 20 + nudge(seed, 1, 4));
+    pair(s => fork(h, h.nose - 9 + nudge(seed, 2 + s, 3), CY + s * turn(seed, [9, 7, 11]), h.at(0.34)));
+    cloche(h, h.at(0.5) + nudge(seed, 3, 2), 14 + turn(seed, [0, 2, -2]), turn(seed, knobs));
+    steam(h, h.at(0.56) + nudge(seed, 4, 4), CY + 20 * side(seed), 5);
+    steam(h, h.at(0.7) + nudge(seed, 5, 4), CY - 18 * side(seed), 4);
     return h.c;
   },
   (seed: number) => {
     const h = hull(seed, { hull: 5, wing: 5, drive: 3, bridge: 0, livery: 0 }, "copper");
-    pair(side => fork(h, 3, CY + side * 14, h.at(0.4)));
+    pair(s => fork(h, 4 + nudge(seed, 2 + s, 1), CY + s * turn(seed, [14, 12, 17]), h.at(0.4)));
     // A carving knife held ready along the keel.
     raise(h.c, poly([2, CY + 1], [10, CY - 4], [h.at(0.3), CY - 4], [h.at(0.3), CY + 4]), "ferric", { face: "metal", height: 3 });
-    cloche(h, h.at(0.52), 20);
-    handle(h, h.tail - 4, 14);
-    steam(h, h.at(0.3), CY - 26, 6);
-    steam(h, h.at(0.66), CY - 25, 5);
-    steam(h, h.at(0.66), CY + 25, 5);
+    cloche(h, h.at(0.52) + nudge(seed, 3, 2), 20 + turn(seed, [0, 2, -2]), turn(seed, knobs));
+    handle(h, h.tail - 4, 14 + nudge(seed, 1, 3));
+    steam(h, h.at(0.3), CY + 26 * side(seed), 6);
+    steam(h, h.at(0.66) + nudge(seed, 4, 3), CY - 25, 5);
+    if (turn(seed, [true, false, true])) steam(h, h.at(0.66), CY + 25, 5);
     return h.c;
   },
 ];

@@ -247,6 +247,8 @@ Seven ordinary enemies fly for [four factions](../content/factions.md) on map en
 
 [What the bonuses change](faction-study.md) in simulation.
 
+A faction ship draws its fittings from its own seed, so two ships of one class in a split fleet differ (owner, T273).
+
 ## Conditional modules (T294)
 
 **Coward's core** makes 1 energy a second, or 3 while the hull is below half. It follows the hull during a fight, so a repair takes it back down. A unit of fuel is worth 33 energy at either rate, so the raised rate burns fuel three times as fast.
