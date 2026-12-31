@@ -16,7 +16,39 @@ Code draws animated portraits of humans and of one alien race, The Long Table, f
 
 ![Six chosen seeds across the four expressions, at rest and with the mouth open](pictures/t298-expressions.png)
 
-**Browse more.** Run `npm run dev` and open <http://localhost:5173/tools/characters/>. Step through seeds or type one, switch between humans and The Long Table, pick an expression, press Talk to type a line, and switch between amber and green. The page isn't part of the published build. `node tools/art/render.mjs tools/characters/sheets.ts` redraws the four pictures above.
+![Each accessory, scar and tattoo on a chosen seed: humans, then The Long Table](pictures/t298-accessories.png)
+
+**Genders.** A human is a woman (about 45 in 100), a man (45) or nonbinary (10). Gender sets what a face leans towards, and each face still draws from the same head shapes, eyes and noses, so there are soft men and strong-jawed women.
+
+| | Women | Men |
+| --- | --- | --- |
+| Jaw, chin and neck | Narrow, small chin, thin neck | Broad, squarer chin, thick neck, wider shoulders |
+| Eyes and brows | Lashes and a heavier lid; thinner brows, higher and more arched | No lashes; heavier, flatter, lower brows |
+| Nose and mouth | Smaller nose; fuller, tinted lips | Larger nose; wider, thinner mouth |
+| Hair | Every style but a receding line, long ones more often | Every style, short ones and receding more often |
+| Facial hair | None | A little over half |
+
+A nonbinary face draws from between the two, with lashes, tinted lips and hair of either kind, and a little stubble now and then.
+
+**Accessories.** How often a human has each, roughly:
+
+| | In 100 |
+| --- | --- |
+| Glasses, round or square | 16 (and 2 a monocle) |
+| Goggles, over the eyes or pushed up | 13 |
+| Eyepatch | 8 |
+| Cybernetic implant | 3 |
+| Earrings: studs, hoops or drops | 31. More often on women; none under a hood or helmet |
+| Pendant | 16 |
+| Piercing: nose stud, septum, brow or lip ring | 20 |
+| Scar: across the brow, cheek or nose | 4 |
+| Face tattoo: cheek stripes, eye dots, a sign between the brows, tear lines or a cheek diamond | 3 |
+
+Eyewear never takes an expression away: the brows are drawn over it, the lenses are clear and an eyepatch leaves the other eye to blink.
+
+**The Long Table** have no genders here. Where their anatomy allows, about a third wear eyewear (spectacles, pince-nez, a monocle, goggles or a patch, about 7 in 100 each) and some wear jewels (a pendant, rings on the feelers or side lobes, beads in the locks, brow studs, a nose ring or a lip ring). About 4 in 100 have a scar on the brow or jowl, and 3 a tattoo of cheek dots or a brow sign.
+
+**Browse more.** Run `npm run dev` and open <http://localhost:5173/tools/characters/>. Step through seeds or type one, switch between humans and The Long Table, pick an expression, press Talk to type a line, and switch between amber and green. The page isn't part of the published build. `node tools/art/render.mjs tools/characters/sheets.ts` redraws the five pictures above.
 
 **Use it.** `src/scenes/art/character.ts` is the whole interface. Nothing keeps time: the caller passes it.
 
@@ -30,13 +62,16 @@ A pose is an expression, one of four mouth shapes, one of three eyelid positions
 
 **The Long Table, not Omnigrasp.** A gourmet race can carry a mood in its tasting feelers, head crest and side frills as well as its face, so an expression changes the outline. Omnigrasp's arms and freight would mostly fall outside a head and shoulders.
 
-**How well the faces work.** At 4× they read as faces at once, and eyes, brows and mouth tell the four expressions apart. The limits:
+**How well the faces work.** At 4× they read as faces at once, and eyes, brows and mouth tell the four expressions apart. Gender reads mostly from lashes, brows, lips, jaw and facial hair. Faces differ more than in the first version, but the limits are:
 
-- Humans all look straight ahead and are built the same way, so they can look related. Hair, headwear and kit set them apart far more than faces do.
+- Humans still look straight ahead and are built the same way, so some look related. Hair, headwear and accessories set them apart more than faces do.
+- A man with long hair and no beard, and many a nonbinary face, can be read either way. Under a hood or helmet only the face is left to tell.
+- Piercings are the smallest details: a nose stud or brow ring is a few pixels, and a lip ring can pass for a tooth.
+- Tattoos on deep skin, and stubble there, are low in contrast or grainy. A forehead sign can hide in a fringe's shadow.
 - Age shows mostly as grey hair and a few lines.
 - Dark skin with black hair is the dimmest portrait. It stays readable, with less detail than a fair face.
 - White and fair hair can show as flat bright shapes, and a headwrap can read as hair with a band.
-- The Long Table hold up better than the humans. Their weak points are a crowded nose, feelers and mouth, and feelers that cross the cheeks when pleased or alarmed.
+- The Long Table hold up better than the humans. Their weak points are a crowded nose, feelers and mouth, and feelers that cross the cheeks when pleased or alarmed. A banquet collar hides lobes and locks, so those wear no rings or beads with it.
 
 The rest of this page is the study as it was written before the generator.
 

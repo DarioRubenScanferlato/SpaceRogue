@@ -49,7 +49,7 @@ function range(race: Race): Indexed {
   return out;
 }
 
-const cast: [Race, number][] = [["human", 5], ["human", 6], ["human", 15], ["long table", 2], ["long table", 10], ["long table", 13]];
+const cast: [Race, number][] = [["human", 7], ["human", 32], ["human", 23], ["long table", 2], ["long table", 10], ["long table", 15]];
 
 /** Each row one character: the four expressions at rest, then the same four with the mouth open. */
 function moods(): Indexed {
@@ -74,7 +74,7 @@ function moods(): Indexed {
 
 /** Four characters together: each expression idles for a moment and then talks. */
 function talking(): { image: Indexed; ms: number }[] {
-  const people = ([["human", 6], ["long table", 10], ["human", 15], ["long table", 2]] as const)
+  const people = ([["human", 7], ["long table", 10], ["human", 32], ["long table", 15]] as const)
     .map(([race, seed]) => character(seed, race));
   // Their own lines, so their mouths don't move as one.
   const lines = [sampleText, "Sit, sit. Nobody is served before the second course.", "Twelve crates, you said. I count nine.", "A most refined ship. Does it come with seasoning?"];
@@ -96,9 +96,40 @@ function talking(): { image: Indexed; ms: number }[] {
   return out;
 }
 
+/** One chosen seed for each accessory and mark: the trait it must list, and a shorter label where that is too long. */
+const worn: [Race, number, string, string?][] = [
+  ["human", 354, "round glasses"], ["human", 464, "square glasses"], ["human", 419, "goggles"], ["human", 158, "goggles", "goggles up"],
+  ["human", 1002, "monocle"], ["human", 745, "implant"],
+  ["human", 72, "eyepatch"], ["human", 286, "ear studs"], ["human", 280, "hoop earrings"], ["human", 54, "drop earrings"],
+  ["human", 81, "pendant"], ["human", 215, "nose stud"],
+  ["human", 425, "septum ring"], ["human", 155, "brow ring"], ["human", 389, "lip ring"], ["human", 1456, "brow scar"],
+  ["human", 2350, "cheek scar"], ["human", 1725, "nose scar"],
+  ["human", 1259, "cheek stripes tattoo", "stripes tattoo"], ["human", 2807, "eye dots tattoo"], ["human", 4431, "brow sigil tattoo", "sigil tattoo"],
+  ["human", 991, "tear lines tattoo", "tears tattoo"], ["human", 5726, "cheek diamond tattoo", "diamond tattoo"],
+  ["long table", 21, "spectacles"],
+  ["long table", 99, "goggles"], ["long table", 112, "eyepatch"], ["long table", 56, "monocle"], ["long table", 2, "pendant"],
+  ["long table", 10, "lip ring"], ["long table", 274, "nose ring"],
+  ["long table", 54, "brow studs"], ["long table", 4, "feeler rings"], ["long table", 232, "brow scar"], ["long table", 1032, "jowl scar"],
+  ["long table", 124, "cheek dots tattoo", "dots tattoo"], ["long table", 156, "brow glyph tattoo", "glyph tattoo"],
+];
+
+function accessories(): Indexed {
+  const columns = 6, tall = CELL + 11;
+  const out = sheet(columns * CELL, Math.ceil(worn.length / columns) * tall);
+  worn.forEach(([race, seed, trait, short], i) => {
+    const who = character(seed, race);
+    if (!who.traits.includes(trait)) throw new Error(`${race} seed ${seed} no longer has ${trait}`);
+    const left = (i % columns) * CELL + 1, top = Math.floor(i / columns) * tall + 1;
+    place(out, who.draw(resting), left, top);
+    label(out, (short ?? trait).toUpperCase(), left + SIZE / 2, top + SIZE + 2);
+  });
+  return out;
+}
+
 export function render(): void {
   save("t298-humans", [{ image: range("human"), ms: 0 }], 4);
   save("t298-aliens", [{ image: range("long table"), ms: 0 }], 4);
   save("t298-expressions", [{ image: moods(), ms: 0 }], 3);
   save("t298-talking", talking(), 3);
+  save("t298-accessories", [{ image: accessories(), ms: 0 }], 3);
 }

@@ -66,24 +66,80 @@ const clothing = ["flight jacket", "pressure suit", "coveralls", "rollneck", "of
 type Clothes = (typeof clothing)[number];
 type Facial = "none" | "stubble" | "moustache" | "handlebar" | "goatee" | "beard" | "long beard" | "sideburns";
 
+export const genders = ["woman", "man", "nonbinary"] as const;
+type Gender = (typeof genders)[number];
+/**
+ * What a gender leans towards. None of it is a rule of its own: each face draws from these ranges and then from
+ * the same head shapes, eyes and noses as everyone else, so there are soft men and square-jawed women.
+ */
+const builds = {
+  woman: {
+    jaw: [0.8, 0.85, 0.9], chin: [0.65, 0.75, 0.85], neck: [7, 8, 9], shoulders: [33, 40], lashes: 0.97, tinted: 0.85,
+    brow: { weight: [1.2, 1.2, 2], arch: [1.5, 2, 2.5], lift: [0.5, 1, 1.5] },
+    mouth: { width: [14, 14, 16, 18], upper: [2, 2, 3], lower: [3, 3, 4] },
+    nose: { size: [0.8, 0.85, 0.95], length: [-1, -1, 0] }, eyeWidth: [0, 0, 1], cleft: 0.02,
+  },
+  man: {
+    jaw: [1.04, 1.1, 1.16], chin: [1.15, 1.3, 1.45], neck: [11, 12, 13], shoulders: [41, 46], lashes: 0, tinted: 0,
+    brow: { weight: [2, 2.8, 3.4], arch: [0, 0, 1, 1.5], lift: [-0.5, 0, 0] },
+    mouth: { width: [14, 16, 18, 20], upper: [1, 2, 2], lower: [2, 2, 3] },
+    nose: { size: [1, 1.08, 1.15], length: [0, 0, 1] }, eyeWidth: [-1, 0, 0], cleft: 0.25,
+  },
+  nonbinary: {
+    jaw: [0.9, 0.95, 1.02], chin: [0.85, 0.95, 1.1], neck: [9, 10, 11], shoulders: [36, 43], lashes: 0.5, tinted: 0.3,
+    brow: { weight: [1.2, 2, 2.8], arch: [0, 1, 2], lift: [0, 0.5, 1] },
+    mouth: { width: [12, 14, 16, 18], upper: [2, 2, 3], lower: [2, 3, 4] },
+    nose: { size: [0.9, 1, 1.05], length: [-1, 0, 0] }, eyeWidth: [-1, 0, 1], cleft: 0.1,
+  },
+} as const;
+/** How often each gender wears each hair style. Any gender can have any of them, bar a woman's receding line. */
+const hairWeights: Record<Hair, [woman: number, man: number, nonbinary: number]> = {
+  bald: [0.2, 2, 0.6], buzz: [0.8, 2.5, 1.2], crop: [1.2, 3, 1.5], "side part": [1, 2.5, 1.5], "swept back": [1, 2, 1.2],
+  bob: [3, 0.2, 1], curls: [2, 1.5, 1.5], afro: [1.5, 1.2, 1.2], long: [3, 0.8, 1], waves: [3, 0.8, 1], locs: [1.5, 1, 1.2],
+  braids: [2.5, 0.4, 1], ponytail: [2.5, 0.8, 1], bun: [2.5, 0.8, 1], mohawk: [0.4, 0.8, 1.2], receding: [0, 2.5, 0.3],
+};
+
+const earrings = ["ear studs", "hoop earrings", "drop earrings"] as const;
+type Jewel = (typeof earrings)[number] | "pendant" | "nose stud" | "septum ring" | "brow ring" | "lip ring";
+const scars = ["brow scar", "cheek scar", "nose scar"] as const;
+const tattoos = ["cheek stripes", "eye dots", "brow sigil", "tear lines", "cheek diamond"] as const;
+/** A pendant would be lost under a suit's neck ring or a scarf. */
+const pendantClothes: readonly Clothes[] = ["flight jacket", "coveralls", "rollneck", "officer coat", "poncho", "apron"];
+
 export interface HumanLook {
+  gender: Gender;
   skin: keyof typeof skins;
   age: "young adult" | "middle-aged" | "old";
   head: keyof typeof heads;
+  /** Shares of the head shape's own jaw and chin widths. */
+  jaw: number;
+  chin: number;
+  /** How far down from the crown the eyes sit, as a share of the head's height. */
+  eyeLine: number;
   eyes: keyof typeof eyeStyles;
   eyeGap: number;
-  brow: { weight: number; arch: number };
+  /** Pixels wider or narrower than the eye style. */
+  eyeWidth: number;
+  iris: "dark" | "light";
+  lashes: boolean;
+  /** `lift` is how much higher than usual it sits. */
+  brow: { weight: number; arch: number; lift: number };
   nose: keyof typeof noseStyles;
-  mouth: { width: number; upper: number; lower: number; grin: boolean };
+  noseSize: number;
+  noseLength: number;
+  mouth: { width: number; upper: number; lower: number; grin: boolean; tinted: boolean };
   hair: Hair;
   hairTone: keyof typeof hairTones;
   facial: Facial;
   headwear: Headwear;
-  eyewear: "none" | "round glasses" | "square glasses" | "eyepatch" | "monocle" | "implant";
+  eyewear: "none" | "round glasses" | "square glasses" | "goggles" | "eyepatch" | "monocle" | "implant";
+  jewels: Jewel[];
+  scar: "none" | (typeof scars)[number];
+  tattoo: "none" | (typeof tattoos)[number];
   clothes: Clothes;
   shoulders: number;
   neck: number;
-  marks: ("scar" | "freckles" | "earrings" | "nose stud" | "cheek stripes" | "headset" | "beauty spot")[];
+  marks: ("freckles" | "cleft chin" | "beauty spot" | "headset")[];
   /** Which side a lopsided detail or look goes to: -1 is the left of the picture. */
   side: -1 | 1;
 }
@@ -94,6 +150,9 @@ export function humanLook(seed: number): HumanLook {
   const hairRng = stream(seed, "hair");
   const wear = stream(seed, "wear");
   const extra = stream(seed, "extra");
+  const worn = stream(seed, "accessories");
+  const gender = stream(seed, "gender").weighted<Gender>([["woman", 9], ["man", 9], ["nonbinary", 2]]);
+  const build = builds[gender];
   const age = body.weighted([["young adult", 4], ["middle-aged", 4], ["old", 2]] as const);
   const headwear = wear.weighted<Headwear>([
     ["none", 11], ["peaked cap", 2], ["beanie", 2], ["flight helmet", 3], ["hood", 2], ["headwrap", 2],
@@ -103,41 +162,71 @@ export function humanLook(seed: number): HumanLook {
   const fits: readonly Hair[] = headwear === "none" || headwear === "goggles" ? hairStyles
     : headwear === "flight helmet" || headwear === "hood" ? ["bald", "buzz", "crop", "side part", "curls", "receding", "bob"]
     : ["bald", "buzz", "crop", "side part", "bob", "curls", "long", "waves", "locs", "braids", "ponytail", "receding"];
-  const likely = fits.filter((style) => age !== "young adult" || style !== "receding");
-  const hair = likely[hairRng.int(0, likely.length - 1)]!;
+  const hair = hairRng.weighted(fits
+    .filter((style) => age !== "young adult" || style !== "receding")
+    .map((style) => [style, hairWeights[style][genders.indexOf(gender)]!] as [Hair, number]));
   const hairTone = age === "old" ? hairRng.weighted([["grey", 5], ["white", 4], ["black", 1]] as const)
     : hairRng.weighted([["black", 5], ["brown", 4], ["fair", 3], ["grey", age === "middle-aged" ? 1.5 : 0.3]] as const);
-  const longHair = ["bob", "long", "waves", "braids", "bun", "ponytail"].includes(hair);
-  const facial: Facial = !body.chance(longHair ? 0.08 : 0.5) ? "none"
+  const facial: Facial = gender === "nonbinary" ? (body.chance(0.08) ? "stubble" : "none")
+    : gender === "woman" || !body.chance(0.55) ? "none"
     : body.weighted<Facial>([["stubble", 3], ["moustache", 2], ["handlebar", 1], ["goatee", 2], ["beard", 3], ["long beard", 1], ["sideburns", 1]]);
-  const marks: HumanLook["marks"] = [];
-  if (extra.chance(0.14)) marks.push("scar");
-  const freckled = extra.chance(0.12);
-  if (extra.chance(0.2)) marks.push("earrings");
-  if (extra.chance(0.07)) marks.push("nose stud");
-  if (extra.chance(0.07)) marks.push("cheek stripes");
-  if (extra.chance(0.07)) marks.push("beauty spot");
-  if (headwear !== "flight helmet" && headwear !== "hood" && extra.chance(0.2)) marks.push("headset");
-  const eyewear = extra.weighted<HumanLook["eyewear"]>([["none", 14], ["round glasses", 2], ["square glasses", 2], ["eyepatch", 0.5], ["monocle", 0.4], ["implant", 1]]);
+  const clothes = wear.pick(clothing);
   const skinTone = body.weighted([["fair", 4], ["tan", 3], ["deep", 3]] as const);
-  if (freckled && skinTone !== "deep") marks.push("freckles");
+
+  const covered = headwear === "flight helmet" || headwear === "hood";
+  let eyewear = worn.weighted<HumanLook["eyewear"]>([
+    ["none", 66], ["round glasses", 8], ["square glasses", 8], ["goggles", 6], ["eyepatch", 8], ["monocle", 2], ["implant", 3],
+  ]);
+  // One pair of goggles is enough.
+  if (eyewear === "goggles" && headwear === "goggles") eyewear = "none";
+  const jewels: Jewel[] = [];
+  // A hood or a helmet hides the ears.
+  if (!covered && worn.chance({ woman: 0.55, man: 0.2, nonbinary: 0.45 }[gender])) jewels.push(worn.pick(earrings));
+  if (pendantClothes.includes(clothes) && facial !== "long beard" && worn.chance(0.22)) jewels.push("pendant");
+  if (worn.chance(0.08)) jewels.push("nose stud");
+  // A moustache would cover a ring through the nose or the lip.
+  else if (facial === "none" && worn.chance(0.06)) jewels.push("septum ring");
+  if (worn.chance(0.07)) jewels.push("brow ring");
+  if (facial === "none" && worn.chance(0.05)) jewels.push("lip ring");
+
+  const marks: HumanLook["marks"] = [];
+  if (extra.chance(0.12) && skinTone !== "deep") marks.push("freckles");
+  if (extra.chance(build.cleft) && facial === "none") marks.push("cleft chin");
+  if (extra.chance(0.07)) marks.push("beauty spot");
+  if (!covered && extra.chance(0.18)) marks.push("headset");
   return {
+    gender,
     skin: skinTone,
     age,
     head: face.weighted([["oval", 3], ["round", 2], ["square", 2], ["long", 2], ["heart", 2], ["diamond", 1.5], ["broad", 1.5], ["gaunt", 1]] as const),
+    jaw: face.pick(build.jaw),
+    chin: face.pick(build.chin),
+    eyeLine: face.pick([0.47, 0.49, 0.5, 0.51, 0.52]),
     eyes: face.pick(Object.keys(eyeStyles) as [keyof typeof eyeStyles]),
     eyeGap: face.pick([9, 10, 10, 11, 12]),
-    brow: { weight: face.pick([1.2, 2, 2, 2.8, 3.4]), arch: face.pick([0, 1, 1.5, 2.5]) },
+    eyeWidth: face.pick(build.eyeWidth),
+    iris: face.chance(0.3) ? "light" : "dark",
+    lashes: face.chance(build.lashes),
+    brow: { weight: face.pick(build.brow.weight), arch: face.pick(build.brow.arch), lift: face.pick(build.brow.lift) },
     nose: face.pick(Object.keys(noseStyles) as [keyof typeof noseStyles]),
-    mouth: { width: face.pick([12, 14, 16, 18, 20]), upper: face.pick([2, 2, 2, 3]), lower: face.pick([2, 3, 4, 4]), grin: face.chance(0.45) },
+    noseSize: face.pick(build.nose.size),
+    noseLength: face.pick(build.nose.length),
+    mouth: {
+      width: face.pick(build.mouth.width), upper: face.pick(build.mouth.upper), lower: face.pick(build.mouth.lower),
+      grin: face.chance(0.45), tinted: face.chance(build.tinted),
+    },
     hair,
     hairTone,
     facial,
     headwear,
     eyewear,
-    clothes: wear.pick(clothing),
-    shoulders: body.int(35, 46),
-    neck: body.int(9, 12),
+    jewels,
+    // Rarer than any accessory.
+    scar: worn.chance(0.04) ? worn.pick(scars) : "none",
+    tattoo: worn.chance(0.03) ? worn.pick(tattoos) : "none",
+    clothes,
+    shoulders: body.int(build.shoulders[0], build.shoulders[1]),
+    neck: body.pick(build.neck),
     marks,
     side: body.chance(0.5) ? -1 : 1,
   };
@@ -145,12 +234,14 @@ export function humanLook(seed: number): HumanLook {
 
 /** A few words on who this is, for the browsing page. */
 export const humanTraits = (look: HumanLook): string[] => [
-  look.age, `${look.skin} skin`, `${look.head} head`, `${look.eyes} eyes`, `${look.nose} nose`,
+  look.gender, look.age, `${look.skin} skin`, `${look.head} head`, `${look.eyes} eyes`, `${look.nose} nose`,
   look.hair === "bald" ? "bald" : `${look.hairTone} hair: ${look.hair}`,
   ...(look.facial === "none" ? [] : [look.facial]),
   ...(look.headwear === "none" ? [] : [look.headwear]),
   ...(look.eyewear === "none" ? [] : [look.eyewear]),
-  look.clothes, ...look.marks,
+  look.clothes, ...look.jewels, ...look.marks,
+  ...(look.scar === "none" ? [] : [look.scar]),
+  ...(look.tattoo === "none" ? [] : [`${look.tattoo} tattoo`]),
 ];
 
 /** The measurements of one head in one pose. */
@@ -162,15 +253,21 @@ interface Head {
 }
 
 function headOf(look: HumanLook, drop: number): Head {
-  const [skull, temple, cheek, jaw, chinHalf, height] = heads[look.head];
+  const [skull, temple, cheek, jawWidth, chinWidth, height] = heads[look.head];
+  // A broad jaw stays fairly broad even on a head that tapers, such as a heart.
+  const jaw = Math.min(cheek, Math.max(jawWidth * look.jaw, cheek * (look.jaw - 0.3)));
+  const chinHalf = chinWidth * look.chin;
   const top = Math.round(45 - height / 2);
   const chin = top + height + drop;
-  const eyeY = top + Math.round(height * 0.5);
+  const eyeY = top + Math.round(height * look.eyeLine);
   const noseY = eyeY + Math.round(height * 0.23);
-  const mouthY = noseY + Math.round(height * 0.12);
+  // However low the eyes, there is a chin under the mouth.
+  const mouthY = Math.min(noseY + Math.round(height * 0.12), top + height - 7);
   const width = profile([
     [top, skull * 0.34], [top + 1.5, skull * 0.56], [top + 4, skull * 0.75], [top + 8, skull * 0.91], [top + 14, skull],
-    [eyeY, temple], [noseY - 4, cheek], [mouthY + drop, jaw], [chin - 4, (jaw + chinHalf * 2) / 3], [chin - 1.5, chinHalf * 1.1], [chin, chinHalf * 0.7],
+    [eyeY, temple], [noseY - 4, cheek], [mouthY + drop, jaw], [chin - 4, (jaw + chinHalf * 2) / 3], [chin - 1.5, chinHalf * 1.1],
+    // A wide chin ends squarer.
+    [chin, chinHalf * Math.min(0.95, 0.7 * look.chin)],
   ]);
   const half = (y: number) => (y < top || y > chin ? 0 : width(y));
   return { top, chin, eyeY, noseY, mouthY, skull, half, area: (x, y) => y >= top && y <= chin && Math.abs(x - CX) <= half(y) };
@@ -226,12 +323,13 @@ const moods: Record<Expression, {
 };
 
 function drawEye(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose, side: -1 | 1, dx: number): void {
-  const [width, up, down, lift, crease] = eyeStyles[look.eyes];
+  const [styled, up, down, lift, crease] = eyeStyles[look.eyes];
+  const width = styled + look.eyeWidth;
   const mood = moods[pose.expression];
   const cx = CX + side * look.eyeGap + dx;
   const cy = head.eyeY;
   const a = width / 2;
-  const openUp = up * mood.lidTop * (pose.lids === "half" ? 0.3 : 1);
+  const openUp = up * (look.lashes ? 1.12 : 0.95) * mood.lidTop * (pose.lids === "half" ? 0.3 : 1);
   const openDown = down * mood.lidBottom;
   const low = skin.shadow;
   const gaze = pose.expression === "wary" ? look.side * 2 : 0;
@@ -251,7 +349,10 @@ function drawEye(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose, 
     if (pose.lids === "shut") {
       const line = Math.round(cy + 0.4 + arc * (pose.expression === "pleased" ? -1.4 : 0.9) + slant);
       dot(l, x, line, skin.line);
-      if (outer > 0.55) dot(l, x, line + 1, low);
+      if (look.lashes) {
+        if (outer > -0.3) dot(l, x, line + 1, skin.line);
+        if (outer > 0.75) dot(l, x + side, line + 2, skin.line);
+      } else if (outer > 0.55) dot(l, x, line + 1, low);
       dot(l, x, line - 3, crease ? low : skin.base);
       continue;
     }
@@ -259,11 +360,14 @@ function drawEye(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose, 
       // The far corner of the white sits in shadow, which stops the eyes staring.
       dot(l, x, y, Math.abs(s) > 0.7 ? skin.white - 1 : skin.white);
       const ix = x + 0.5 - (cx + gaze), iy = y + 0.5 - (cy - 0.3);
-      if (ix * ix + iy * iy <= irisR * irisR) dot(l, x, y, ix * ix + iy * iy <= 1.3 ? 0 : 1);
+      if (ix * ix + iy * iy <= irisR * irisR) dot(l, x, y, ix * ix + iy * iy <= 1.3 ? 0 : look.iris === "light" ? 2 : 1);
     }
     dot(l, x, top - 1, skin.line);
-    if (outer > 0.2) dot(l, x, top - 2, outer > 0.6 ? skin.line : low);
-    if (outer > 0.8) dot(l, x + side, top - 1, skin.line);
+    if (look.lashes) {
+      // A heavier lid, flicked up and out at the far corner.
+      if (outer > -0.3) dot(l, x, top - 2, skin.line);
+      if (outer > 0.75) for (const [out, rise] of [[1, 1], [1, 2], [2, 2], [2, 3]] as const) dot(l, x + side * out, top - rise, skin.line);
+    } else if (outer > 0.6) dot(l, x, top - 2, low);
     if (crease === 2 && Math.abs(s) < 0.9) dot(l, x, top - 3, low);
     else if (crease === 1 && Math.abs(s) < 0.5) dot(l, x, top - 3, low);
     if (outer > -0.1) dot(l, x, bottom, skin.shadow);
@@ -281,7 +385,7 @@ function drawBrow(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose,
   // In a wary face one brow stays up.
   const raised = pose.expression === "wary" && side === look.side ? -3.5 : 0;
   const cx = CX + side * look.eyeGap + dx;
-  const y = head.eyeY - 7.5;
+  const y = head.eyeY - 7.5 - look.brow.lift;
   const hair = hairTones[look.hairTone];
   const tone = hair >= 3 ? skin.base - 1 : Math.max(0, skin.base - 2);
   const path = curve([
@@ -290,10 +394,18 @@ function drawBrow(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose,
     [cx + side * 6.5, y + 1 + outer + raised * 0.5],
   ], 10);
   stroke(l, path, look.brow.weight, tone, Math.max(1, look.brow.weight - 1.4));
+  if (look.jewels.includes("brow ring") && side === look.side) {
+    // Through the outer end: a bead above and one below, which move with the brow.
+    const [x, y] = path[path.length - 7]!;
+    for (const drop of [-look.brow.weight / 2 - 2, look.brow.weight / 2 + 1]) bead(l, x, y + drop);
+  }
 }
 
 function drawNose(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: number): void {
-  const [bridge, wing, tip, extra] = noseStyles[look.nose];
+  const [bridge, wide, round, long] = noseStyles[look.nose];
+  const wing = Math.max(3.4, wide * look.noseSize);
+  const tip = round * look.noseSize;
+  const extra = long + look.noseLength;
   const cx = CX + dx;
   const base = head.noseY + Math.round(extra / 2);
   const low = skin.shadow;
@@ -315,7 +427,12 @@ function drawNose(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: number)
     stroke(l, [[cx + side * (wing - 3), base - 0.3], [cx + side * (wing - 1.8), base - 0.3]], 1, skin.line);
   }
   if (look.nose === "round") stroke(l, [[cx + tip - 1, base - 3], [cx + tip, base - 1]], 1, low);
-  if (look.marks.includes("nose stud")) dot(l, cx + look.side * (wing - 1), base - 2.5, 4);
+  if (look.jewels.includes("nose stud")) {
+    bead(l, cx + look.side * (wing - 0.5), base - 2);
+  }
+  if (look.jewels.includes("septum ring")) {
+    hoop(l, [[cx - 3, base + 0.5], [cx - 2, base + 3], [cx, base + 3.8], [cx + 2, base + 3], [cx + 3, base + 0.5]]);
+  }
   if (look.age !== "young adult" && look.facial === "none") {
     for (const side of [-1, 1] as const) {
       stroke(l, [[cx + side * (wing + 1.5), base - 1], [cx + side * (wing + 3.5), base + 3], [cx + side * (wing + 4), base + (look.age === "old" ? 7 : 4)]], 1, low);
@@ -366,8 +483,10 @@ function drawMouth(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose
     }
     const under = line + Math.max(rows, 1);
     const full = Math.round(lower * Math.sqrt(Math.max(0, 1 - s * s)));
+    const shine = s > -0.5 && s < 0.2;
+    // Tinted lips are filled above and below; others show their lower lip only by where it catches the light.
     for (let y = under; y < under + full; y++) {
-      dot(l, x, y, y === under && s > -0.5 && s < 0.2 ? skin.light : skin.base);
+      dot(l, x, y, look.mouth.tinted ? (y === under && shine ? skin.base : skin.shadow) : y === under && shine ? skin.light : skin.base);
     }
     if (rows > 0) dot(l, x, under, lip);
     if (Math.abs(s) < 0.6) dot(l, x, under + full, skin.shadow);
@@ -384,6 +503,29 @@ function drawMouth(l: Layer, look: HumanLook, head: Head, skin: Skin, pose: Pose
     }
     if (pose.expression === "wary" && side !== look.side) dot(l, x + side, y + 1, skin.shadow);
   }
+  if (look.jewels.includes("lip ring")) {
+    // Round the lower lip to one side, so it moves with every word.
+    const at = look.side * 0.5;
+    const rows = gap > 0.5 ? Math.round(gap * (hollow ? Math.sqrt(1 - at * at) : 1 - 0.5 ** (pose.expression === "pleased" ? 3 : 2))) : 0;
+    const x = cx + at * m;
+    const y = Math.round(cy + corner(at)) + Math.max(rows, 1);
+    hoop(l, [[x - 1.5, y], [x - 1.5, y + lower], [x, y + lower + 1], [x + 1.5, y + lower], [x + 1.5, y]]);
+  }
+}
+
+/** A thin metal ring seen from the front, with its shadow under it, so it shows on any skin. */
+function hoop(l: Layer, points: Point[]): void {
+  const path = curve(points, 6);
+  stroke(l, path.map(([x, y]) => [x, y + 1] as Point), 1, 0);
+  stroke(l, path, 1, 4);
+}
+
+/** A metal bead with its shadow below and to the right. */
+function bead(l: Layer, x: number, y: number): void {
+  x = Math.round(x) - 1;
+  y = Math.round(y) - 1;
+  fill(l, rect(x + 1, y + 1, x + 3, y + 3), 0);
+  fill(l, rect(x, y, x + 2, y + 2), 4);
 }
 
 /** A step darker for the far side, except that black hair has no darker step to give and stays visible. */
@@ -715,16 +857,44 @@ function drawFrontHair(l: Layer, look: HumanLook, head: Head, skin: Skin, rng: H
   }
 }
 
-function drawEars(l: Layer, look: HumanLook, head: Head, skin: Skin, dy: number): void {
+function drawEars(l: Layer, head: Head, skin: Skin): void {
   for (const side of [-1, 1] as const) {
     const x = CX + side * (head.half(head.eyeY + 3) + 1.5);
-    const y = head.eyeY + 3 + dy;
+    const y = head.eyeY + 3;
     fill(l, ellipse(x, y, 3.8, 6.5), side < 0 ? skin.base : skin.shadow);
     stroke(l, [[x + side * 0.5, y - 4], [x + side * 1.8, y - 1], [x + side * 0.5, y + 2]], 1, side < 0 ? skin.shadow : clampTone(skin.shadow - 1));
-    if (look.marks.includes("earrings")) {
-      fill(l, except(ellipse(x, y + 7.5, 2.6, 2.6), ellipse(x, y + 7.5, 1.3, 1.3)), 4);
+  }
+}
+
+/** Drawn after the hair, so that an earring still hangs below it. */
+function drawEarrings(l: Layer, look: HumanLook, head: Head): void {
+  const kind = earrings.find((one) => look.jewels.includes(one));
+  if (!kind) return;
+  const gems = layer();
+  for (const side of [-1, 1] as const) {
+    const x = CX + side * (head.half(head.eyeY + 3) + 2);
+    const lobe = head.eyeY + 9;
+    if (kind === "ear studs") fill(gems, ellipse(x, lobe - 0.5, 2.2, 2.2), 4);
+    if (kind === "hoop earrings") fill(gems, except(ellipse(x, lobe + 4, 4.4, 5), ellipse(x, lobe + 4, 2.6, 3.2)), 4);
+    if (kind === "drop earrings") {
+      stroke(gems, [[x, lobe - 1], [x, lobe + 5]], 1, 3);
+      fill(gems, polygon([x, lobe + 4], [x + 3, lobe + 8.5], [x, lobe + 13], [x - 3, lobe + 8.5]), 4);
+      fill(gems, rect(x - 0.5, lobe + 8, x + 1, lobe + 10), 2);
     }
   }
+  over(l, gems, 0, 0, 0);
+}
+
+/** A stone on a chain, over whatever is worn. */
+function drawPendant(l: Layer, look: HumanLook, dy: number): void {
+  if (!look.jewels.includes("pendant")) return;
+  const chain = curve([[CX - look.neck - 2, 76 + dy], [CX - 5, 85 + dy], [CX, 87 + dy], [CX + 5, 85 + dy], [CX + look.neck + 2, 76 + dy]], 10);
+  stroke(l, chain.map(([x, y]) => [x, y + 1] as Point), 1, 0);
+  stroke(l, chain, 1, 4);
+  const stone = layer();
+  fill(stone, polygon([CX, 86 + dy], [CX + 4, 90.5 + dy], [CX, 95 + dy], [CX - 4, 90.5 + dy]), 4);
+  fill(stone, polygon([CX, 89 + dy], [CX + 2, 91 + dy], [CX, 93 + dy], [CX - 2, 91 + dy]), 2);
+  over(l, stone, 0, 0, 0);
 }
 
 function drawEyewear(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: number): void {
@@ -736,14 +906,29 @@ function drawEyewear(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: numb
     for (const side of [-1, 1] as const) {
       const cx = CX + side * look.eyeGap + dx;
       const rim = look.eyewear === "round glasses"
-        ? except(ellipse(cx, eyeY, 8, 7.5), ellipse(cx, eyeY, 6.8, 6.3))
-        : except(squircle(cx, eyeY, 8.2, 6.2, 5), squircle(cx, eyeY, 7, 5, 5));
+        ? except(ellipse(cx, eyeY + 1, 7.4, 6.4), ellipse(cx, eyeY + 1, 6.3, 5.3))
+        : except(squircle(cx, eyeY + 1, 8, 5.8, 5), squircle(cx, eyeY + 1, 6.9, 4.8, 5));
       fill(l, rim, frame);
-      stroke(l, [[cx - 5.5, eyeY - 1.5], [cx - 3, eyeY - 4.5]], 1, 4);
+      stroke(l, [[cx - 5.5, eyeY - 0.5], [cx - 3, eyeY - 3.5]], 1, 4);
       stroke(l, [[cx + side * 3, eyeY + 4.5], [cx + side * 5, eyeY + 2.5]], 1, skin.light);
       temple(side, cx + side * 8);
     }
     stroke(l, [[CX - look.eyeGap + 7.5 + dx, eyeY - 2], [CX + dx, eyeY - 3], [CX + look.eyeGap - 7.5 + dx, eyeY - 2]], 1, frame);
+  }
+  if (look.eyewear === "goggles") {
+    // Thick rims and a wide strap. The lenses are clear, so the eyes inside still blink and narrow.
+    for (const side of [-1, 1] as const) {
+      stroke(l, [[CX + side * (look.eyeGap + 8) + dx, eyeY], [CX + side * (head.half(eyeY) + 2), eyeY - 2]], 5.5, frame);
+      stroke(l, [[CX + side * (look.eyeGap + 8) + dx, eyeY], [CX + side * (head.half(eyeY) + 2), eyeY - 2]], 3, 2);
+    }
+    for (const side of [-1, 1] as const) {
+      const cx = CX + side * look.eyeGap + dx;
+      const lens = squircle(cx, eyeY, 7, 6, 2.8);
+      fill(l, except(squircle(cx, eyeY, 10.5, 9, 2.8), lens), frame);
+      fill(l, except(squircle(cx, eyeY, 9.4, 8, 2.8), squircle(cx, eyeY, 7.8, 6.8, 2.8)), (x, y) => (x - cx + (y - eyeY) < 2 ? 4 : 2));
+      stroke(l, [[cx - 5.5, eyeY - 1], [cx - 2.5, eyeY - 4.5]], 1, 4);
+    }
+    stroke(l, [[CX - 2 + dx, eyeY - 1], [CX + 2 + dx, eyeY - 1]], 2, 3);
   }
   if (look.eyewear === "monocle") {
     const cx = CX + s * look.eyeGap + dx;
@@ -753,12 +938,13 @@ function drawEyewear(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: numb
   if (look.eyewear === "eyepatch") {
     const cx = CX + s * look.eyeGap + dx;
     const strap = 0;
-    stroke(l, [[cx, eyeY - 4], [CX - s * (head.skull - 1), head.top + 8]], 2, strap);
-    stroke(l, [[cx, eyeY - 2], [CX + s * (head.half(eyeY) + 1), eyeY - 4]], 2, strap);
-    fill(l, squircle(cx, eyeY + 0.5, 7.5, 6, 2.8), 0.5);
-    fill(l, except(squircle(cx, eyeY + 0.5, 7.5, 6, 2.8), squircle(cx + 1, eyeY + 1.5, 7, 5.6, 2.8)), 2.5);
-    dot(l, cx - 3, eyeY - 2, 3);
-    dot(l, cx + 3, eyeY - 2, 3);
+    stroke(l, [[cx, eyeY - 3], [CX - s * (head.skull - 1), head.top + 8]], 2.2, strap);
+    stroke(l, [[cx, eyeY - 1], [CX + s * (head.half(eyeY) + 1), eyeY - 4]], 2.2, strap);
+    const patch = squircle(cx, eyeY + 0.5, 8, 6.5, 2.8);
+    fill(l, patch, 0);
+    // A stitched leather edge, lit from the upper left.
+    fill(l, except(squircle(cx, eyeY + 0.5, 6.8, 5.4, 2.8), squircle(cx, eyeY + 0.5, 5.6, 4.3, 2.8)), (x, y) => (x - cx + (y - eyeY) < 0 ? 3 : 1));
+    stroke(l, [[cx - 3.5, eyeY - 1], [cx - 1.5, eyeY - 2.5]], 1, 2);
   }
   if (look.eyewear === "implant") {
     const cx = CX + s * look.eyeGap + dx;
@@ -772,30 +958,77 @@ function drawEyewear(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: numb
   }
 }
 
-/** Marks on the skin. */
+/** Marks on the skin that the features are drawn over. */
 function drawMarks(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: number, rng: HullRng): void {
   const s = look.side;
-  if (look.marks.includes("freckles") && look.skin !== "deep") {
+  if (look.marks.includes("freckles")) {
     for (let i = 0; i < 26; i++) {
       const x = CX + dx + rng.int(-15, 14), y = head.eyeY + rng.int(5, 10);
       if (Math.abs(x + 0.5 - CX - dx) > 4) dot(l, x, y, skin.shadow);
     }
   }
-  if (look.marks.includes("scar")) {
-    const x = CX + s * 13 + dx;
-    if (rng.chance(0.6)) {
-      // Through the brow. Brows are drawn later, so it is finished there.
-      stroke(l, [[x - 1, head.eyeY - 13], [x + 1, head.eyeY - 9]], 1, skin.light);
+  if (look.marks.includes("cleft chin")) stroke(l, [[CX + dx, head.chin - 4], [CX + dx, head.chin - 2]], 1, skin.shadow);
+  if (look.marks.includes("beauty spot")) fill(l, rect(CX - s * 9 + dx, head.mouthY - 3, CX - s * 9 + dx + 2, head.mouthY - 1), skin.line);
+}
+
+/**
+ * Scars and tattoos, which lie on the skin and so go on over the brows: a scar parts one. `bare` is the skin
+ * that no hair or eyewear covers.
+ */
+function drawInk(l: Layer, look: HumanLook, head: Head, skin: Skin, dx: number, bare: Area): void {
+  const { eyeY, mouthY } = head;
+  const only = (tone: number) => (x: number, y: number, under: number) => (bare(x, y) ? tone : under);
+  // The side an eyepatch is on suits a scar, and the other one a tattoo: a headset and a scar are in its way.
+  const scarSide = look.side;
+  const inkSide = look.scar !== "none" || look.eyewear === "eyepatch" || look.marks.includes("headset") ? -look.side : look.side;
+  if (look.scar !== "none") {
+    // A pale ridge with its shadow beside it.
+    const cut = (...points: Point[]) => {
+      stroke(l, points.map(([x, y]) => [x + dx + 1, y] as Point), 1, only(Math.max(0, skin.shadow - 1)));
+      stroke(l, points.map(([x, y]) => [x + dx, y] as Point), 1, only(clampTone(skin.base + 1)));
+    };
+    const x = CX + scarSide * look.eyeGap;
+    if (look.scar === "brow scar") {
+      cut([x - scarSide * 3, eyeY - 14], [x + scarSide, eyeY - 5]);
+      cut([x + scarSide * 2, eyeY + 4], [x + scarSide * 4, eyeY + 12]);
     } else {
-      const path: Point[] = [[x + 3, head.eyeY + 7], [x - 2, head.eyeY + 12]];
-      stroke(l, path, 1, skin.light === skin.base ? skin.shadow : skin.light);
-      for (const [px, py] of [[x + 2, head.eyeY + 10], [x, head.eyeY + 8]] as Point[]) stroke(l, [[px - 1.5, py - 1], [px, py + 0.5]], 1, skin.shadow);
+      const [from, to]: [Point, Point] = look.scar === "cheek scar"
+        ? [[CX + scarSide * 7, eyeY + 13], [CX + scarSide * 18, eyeY + 4]]
+        : [[CX - scarSide * 6, eyeY + 4], [CX + scarSide * 8, eyeY + 10]];
+      cut(from, to);
+      // Stitch marks across the longer one. The nose is busy enough without.
+      if (look.scar === "cheek scar") {
+        for (const t of [0.25, 0.55, 0.85]) {
+          const px = from[0] + (to[0] - from[0]) * t + dx, py = from[1] + (to[1] - from[1]) * t;
+          stroke(l, [[px - scarSide, py - 2], [px + scarSide, py + 2]], 1, only(Math.max(0, skin.shadow - 1)));
+        }
+      }
     }
   }
-  if (look.marks.includes("cheek stripes")) {
-    for (const row of [7, 10]) stroke(l, [[CX + s * 9 + dx, head.eyeY + row], [CX + s * 17 + dx, head.eyeY + row - 2]], 1, skin.shadow - 0.75);
+  if (look.tattoo === "none") return;
+  const ink = only(skin.base === 2 ? 0 : 1);
+  const line = (width: number, ...points: Point[]) => stroke(l, points.map(([x, y]) => [x + dx, y] as Point), width, ink);
+  const x = CX + inkSide * 14;
+  switch (look.tattoo) {
+    case "cheek stripes":
+      for (const row of [6, 10]) line(2, [CX + inkSide * 8, eyeY + row + 1], [CX + inkSide * 19, eyeY + row - 2]);
+      return;
+    case "eye dots":
+      for (const [along, drop] of [[-5, 9], [0, 11], [5, 8]] as const) line(2.4, [x + inkSide * along, eyeY + drop], [x + inkSide * along + 0.5, eyeY + drop]);
+      return;
+    case "brow sigil":
+      line(1, [CX, eyeY - 12], [CX - 3, eyeY - 8], [CX, eyeY - 4], [CX + 3, eyeY - 8], [CX, eyeY - 12]);
+      line(1, [CX - 0.5, eyeY - 4], [CX - 0.5, eyeY + 1]);
+      line(2, [CX, eyeY - 8.5], [CX, eyeY - 8]);
+      return;
+    case "tear lines":
+      for (const side of [-1, 1] as const) line(1.6, [CX + side * look.eyeGap, eyeY + 6], [CX + side * (look.eyeGap + 1), eyeY + 14]);
+      return;
+    case "cheek diamond":
+      line(1.6, [x, eyeY + 5], [x + 4, eyeY + 9.5], [x, mouthY - 1], [x - 4, eyeY + 9.5], [x, eyeY + 5]);
+      line(2, [x, eyeY + 9.5], [x + 0.5, eyeY + 9.5]);
+      return;
   }
-  if (look.marks.includes("beauty spot")) fill(l, rect(CX - s * 9 + dx, head.mouthY - 3, CX - s * 9 + dx + 2, head.mouthY - 1), skin.line);
 }
 
 function drawHeadset(l: Layer, look: HumanLook, head: Head): void {
@@ -1128,16 +1361,19 @@ export function drawHuman(seed: number, look: HumanLook, pose: Pose): Portrait {
 
   const body = layer();
   drawBody(body, look, still, skin, lift, stream(seed, "clothes"));
+  drawPendant(body, look, lift);
 
   const face = layer();
-  drawEars(face, look, still, skin, 0);
+  drawEars(face, still, skin);
   drawSkin(face, head, skin, still);
   drawPlanes(face, look, head, skin, dx);
   drawMarks(face, look, head, skin, dx, stream(seed, "marks"));
   drawNose(face, look, head, skin, dx);
   drawMouth(face, look, head, skin, pose, dx);
   drawFacialHair(face, look, head, skin, pose, dx, stream(seed, "beard"));
-  for (const side of [-1, 1] as const) drawEye(face, look, head, skin, pose, side, dx);
+  // Nothing of a covered eye may peek out, or blink.
+  const hidden = look.eyewear === "eyepatch" || look.eyewear === "implant" ? look.side : 0;
+  for (const side of [-1, 1] as const) if (side !== hidden) drawEye(face, look, head, skin, pose, side, dx);
 
   const top = layer();
   if (look.headwear !== "hood" && look.headwear !== "flight helmet") drawFrontHair(top, look, still, skin, stream(seed, "front hair"));
@@ -1149,9 +1385,15 @@ export function drawHuman(seed: number, look: HumanLook, pose: Pose): Portrait {
     fill(top, (x, y) => window(x, y) && at(hair, Math.floor(x), Math.floor(y)) >= 0, (x, y) => at(hair, Math.floor(x), Math.floor(y)));
   }
   over(face, top, 0, 0, look.hair === "bald" ? undefined : skin.shadow - 1);
+  const specs = layer();
+  drawEyewear(specs, look, head, skin, dx);
+  over(face, specs);
+  // Brows go over the frames, so no eyewear takes an expression away.
   for (const side of [-1, 1] as const) drawBrow(face, look, head, skin, pose, side, dx);
-  drawEyewear(face, look, head, skin, dx);
+  const open = (x: number, y: number) => at(top, Math.floor(x), Math.floor(y)) < 0 && at(specs, Math.floor(x), Math.floor(y)) < 0;
+  drawInk(face, look, head, skin, dx, both(head.area, open));
   drawHeadwear(face, look, still, stream(seed, "headwear"));
+  drawEarrings(face, look, still);
   drawHeadset(face, look, still);
 
   const out = layer();

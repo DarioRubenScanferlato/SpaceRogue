@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { alienLook, drawAlien, type AlienLook } from "./alienPortrait";
+import { drawHuman, genders, humanLook, type HumanLook } from "./humanPortrait";
+import { CX } from "./portrait";
 import {
   SIZE, character, expressions, frames, mouthFor, mouthMs, mouths, poseAt, races, sampleText, shadesOf, talkingMouth, tints, toPixels, typed,
-  type Expression, type Portrait, type Pose,
+  type Expression, type Portrait, type Pose, type Race,
 } from "./character";
 
 const resting = (expression: Expression = "calm"): Pose => ({ expression, mouth: 0, lids: "open", bob: 0 });
@@ -89,6 +92,128 @@ describe.each(races)("%s characters", { timeout: 30_000 }, (race) => {
         expect(idle.every((frame) => frame.pose.mouth === 0 && frame.pose.expression === expression)).toBe(true);
         const talk = frames(who, expression, length, sampleText);
         expect(new Set(talk.map((frame) => frame.pose.mouth)).size).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+/** Everything one face wears or is marked with, each with the portrait it would have without it. */
+function extras(seed: number, race: Race): { name: string; without: (pose: Pose) => Portrait }[] {
+  if (race === "human") {
+    const look = humanLook(seed);
+    const bare = (name: string, changes: Partial<HumanLook>) => ({ name, without: (pose: Pose) => drawHuman(seed, { ...look, ...changes }, pose) });
+    return [
+      ...(look.eyewear === "none" ? [] : [bare(look.eyewear, { eyewear: "none" })]),
+      ...look.jewels.map((jewel) => bare(jewel, { jewels: look.jewels.filter((other) => other !== jewel) })),
+      ...(look.scar === "none" ? [] : [bare(look.scar, { scar: "none" })]),
+      ...(look.tattoo === "none" ? [] : [bare(`${look.tattoo} tattoo`, { tattoo: "none" })]),
+    ];
+  }
+  const look = alienLook(seed);
+  const bare = (name: string, changes: Partial<AlienLook>) => ({ name, without: (pose: Pose) => drawAlien(seed, { ...look, ...changes }, pose) });
+  return [
+    ...(look.lens === "none" ? [] : [bare(look.lens, { lens: "none" })]),
+    ...look.jewels.map((jewel) => bare(jewel, { jewels: look.jewels.filter((other) => other !== jewel) })),
+    ...(look.scar === "none" ? [] : [bare(look.scar, { scar: "none" })]),
+    ...(look.tattoo === "none" ? [] : [bare(`${look.tattoo} tattoo`, { tattoo: "none" })]),
+  ];
+}
+
+const accessories: Record<Race, string[]> = {
+  human: [
+    "round glasses", "square glasses", "goggles", "eyepatch", "monocle", "implant",
+    "ear studs", "hoop earrings", "drop earrings", "pendant", "nose stud", "septum ring", "brow ring", "lip ring",
+    "brow scar", "cheek scar", "nose scar",
+    "cheek stripes tattoo", "eye dots tattoo", "brow sigil tattoo", "tear lines tattoo", "cheek diamond tattoo",
+  ],
+  "long table": [
+    "monocle", "pince-nez", "spectacles", "goggles", "eyepatch",
+    "feeler rings", "frill rings", "beads", "brow studs", "pendant", "lip ring", "nose ring",
+    "brow scar", "jowl scar", "cheek dots tattoo", "brow glyph tattoo",
+  ],
+};
+/** The first seed to have each accessory. */
+function wearers(race: Race): Map<string, number> {
+  const found = new Map<string, number>();
+  for (let seed = 1; seed <= 6000 && found.size < accessories[race].length; seed++) {
+    for (const name of character(seed, race).traits) {
+      if (accessories[race].includes(name) && !found.has(name)) found.set(name, seed);
+    }
+  }
+  return found;
+}
+
+describe.each(races)("%s accessories", { timeout: 30_000 }, (race) => {
+  it("gives each one to somebody, and keeps every expression, mouth and blink with it on", () => {
+    const found = wearers(race);
+    expect([...found.keys()].sort()).toEqual([...accessories[race]].sort());
+    for (const [name, seed] of found) {
+      const who = character(seed, race);
+      expect(new Set(expressions.map((expression) => picture(who.draw(resting(expression))))).size, name).toBe(expressions.length);
+      for (const expression of expressions) {
+        const rest = resting(expression);
+        expect(new Set(mouths.map((mouth) => picture(who.draw({ ...rest, mouth })))).size, `${name} ${expression} mouths`).toBe(mouths.length);
+        expect(picture(who.draw({ ...rest, lids: "shut" })), `${name} ${expression} blink`).not.toBe(picture(who.draw(rest)));
+      }
+    }
+  });
+
+  it("shows every one it lists, with nothing else drawn over all of it", () => {
+    for (const seed of seeds(300)) {
+      const shown = character(seed, race).draw(resting());
+      for (const { name, without } of extras(seed, race)) {
+        expect(changed(shown, without(resting())), `seed ${seed} ${name}`).toBeGreaterThan(2);
+      }
+    }
+  });
+});
+
+describe("how often", () => {
+  const share = <T>(looks: T[], has: (look: T) => boolean) => looks.filter(has).length / looks.length;
+
+  it("has women, men and nonbinary people", () => {
+    const looks = seeds(2000).map(humanLook);
+    for (const gender of genders) expect(share(looks, (look) => look.gender === gender), gender).toBeGreaterThan(0.05);
+  });
+
+  it("makes scars and tattoos clearly rarer than any other accessory", () => {
+    const humans = seeds(5000).map(humanLook), aliens = seeds(5000).map(alienLook);
+    const wears = (...names: string[]) => (look: HumanLook) => look.jewels.some((jewel) => names.includes(jewel));
+    const others = [
+      share(humans, (look) => look.eyewear === "round glasses" || look.eyewear === "square glasses"),
+      share(humans, (look) => look.eyewear === "eyepatch"),
+      share(humans, (look) => look.eyewear === "goggles" || look.headwear === "goggles"),
+      share(humans, wears("ear studs", "hoop earrings", "drop earrings")),
+      share(humans, wears("pendant")),
+      share(humans, wears("nose stud", "septum ring", "brow ring", "lip ring")),
+      share(aliens, (look) => look.lens === "eyepatch"),
+      share(aliens, (look) => look.lens === "goggles"),
+      share(aliens, (look) => look.lens === "spectacles" || look.lens === "pince-nez" || look.lens === "monocle"),
+      share(aliens, (look) => look.jewels.length > 0),
+    ];
+    const marked = [
+      share(humans, (look) => look.scar !== "none"), share(humans, (look) => look.tattoo !== "none"),
+      share(aliens, (look) => look.scar !== "none"), share(aliens, (look) => look.tattoo !== "none"),
+    ];
+    expect(Math.min(...marked)).toBeGreaterThan(0.01);
+    expect(Math.max(...marked)).toBeLessThan(Math.min(...others) * 0.75);
+  });
+});
+
+describe("an eyepatch", () => {
+  it("leaves only the other eye to blink, whatever the expression", () => {
+    const patched = seeds(600).filter((seed) => humanLook(seed).eyewear === "eyepatch").slice(0, 12);
+    expect(patched).toHaveLength(12);
+    for (const seed of patched) {
+      const who = character(seed, "human");
+      const { side } = humanLook(seed);
+      for (const expression of expressions) {
+        const open = who.draw(resting(expression)).levels;
+        for (const lids of ["half", "shut"] as const) {
+          const columns = [...who.draw({ ...resting(expression), lids }).levels].flatMap((level, i) => (level === open[i] ? [] : [(i % SIZE) + 0.5 - CX]));
+          expect(columns.length, `seed ${seed} ${expression} ${lids}`).toBeGreaterThan(0);
+          expect(columns.every((column) => column * side < 0), `seed ${seed} ${expression} ${lids}`).toBe(true);
+        }
       }
     }
   });

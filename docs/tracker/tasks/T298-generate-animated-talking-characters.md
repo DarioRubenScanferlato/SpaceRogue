@@ -3,14 +3,18 @@ id: T298
 title: Generate animated pixel art talking characters
 epic: E8
 kind: build
-status: todo
+status: in_review
 depends_on: []
 version: v1
 ---
 
 ## Review brief
 
-Code now draws animated talking characters from a seed: humans and The Long Table, in amber or green. Each has calm, pleased, wary and alarmed faces that blink, bob and talk. Nothing shows them in the game yet. The dialog screen, named characters and events are later work.
+Changed on your note: humans are now women, men or nonbinary (45 / 45 / 10 in 100) and wear glasses, goggles, eyepatches and jewels. Scars (4 in 100) and face tattoos (3 in 100) are rare. The Long Table have no genders, but get accessories where their anatomy allows.
+
+![Every accessory, scar and tattoo](../../design/pictures/t298-accessories.png)
+
+Code draws animated talking characters from a seed: humans and The Long Table, in amber or green. Each has calm, pleased, wary and alarmed faces that blink, bob and talk. Nothing shows them in the game yet. The dialog screen, named characters and events are later work.
 
 ![Two humans and two of The Long Table idling and talking](../../design/pictures/t298-talking.png)
 
@@ -22,7 +26,7 @@ Code now draws animated talking characters from a seed: humans and The Long Tabl
 
 **Watch them move.** Run `npm run dev` and open <http://localhost:5173/tools/characters/>. Use the arrow keys or the seed field for more characters, and Space to talk.
 
-**Trade-offs.** The faces read and the expressions are clear, but the humans look related: hair, headwear and kit set them apart more than faces do. Age is faint, dark skin with black hair is the dimmest portrait, and white hair can look flat. The Long Table hold up better. [More on the limits](../../design/characters.md#what-is-built-t298).
+**Trade-offs.** The faces read and the expressions are clear, but some humans still look related. A long-haired man without a beard, and many nonbinary faces, can be read either way. Piercings are only a few pixels. Age is faint, dark skin with black hair is the dimmest portrait, and white hair can look flat. The Long Table hold up better. [More on the limits](../../design/characters.md#what-is-built-t298).
 
 **Not checked.** The portraits have only been seen on this page, not inside a dialog screen. Green was checked less than amber. Not every seed has been looked at.
 
@@ -65,3 +69,5 @@ add different genders, and other accessories (glasses, eye patches, goggles, jew
 
 - 2026-12-31: started on `development`. An agent at high reasoning effort builds it, as the requirements ask.
 - 2026-12-31: built the generator (`src/scenes/art/portrait.ts`, `humanPortrait.ts`, `alienPortrait.ts`, `character.ts`, with tests), the browsing page and picture script (`tools/characters/`), four pictures and the review brief. The Long Table is the alien race. Checked the page in muted headless Chrome: idle and talking animate, both races, the four expressions and both colours switch. 1,500 seeds of each race stay inside the canvas. Not checked: inside a dialog screen (none exists), and by ear (there is no sound).
+- 2026-12-31: owner note (genders, accessories, rarer scars and face tattoos), on `development`. An agent at high reasoning effort does the rework.
+- 2026-12-31: rework done: three genders, glasses, goggles, eyepatch, jewels, rarer scars and tattoos, more varied faces; a fifth picture (`t298-accessories.png`). Seeds now give different characters than before. `npm test` 1035 passed, `npm run typecheck` clean; the agent checked the page in muted headless Chrome, and I looked at the human and accessory pictures. Not checked: inside a dialog screen (none exists).

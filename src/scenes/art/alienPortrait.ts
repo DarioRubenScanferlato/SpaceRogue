@@ -1,7 +1,8 @@
 /**
  * Talking characters of The Long Table (T298), the gourmet civilisation of docs/content/factions.md. All of them
- * have heavy lids, a broad lipped mouth and two tasting feelers. The head, eyes, crest, side frills, skin and
- * table dress differ. Crest, frills and feelers move with the mood, so an expression changes the outline too.
+ * have heavy lids, a broad lipped mouth and two tasting feelers. The head, eyes, crest, side frills, skin, table
+ * dress, eyewear and jewels differ, and a few have a scar or a tattoo. Crest, frills and feelers move with the
+ * mood, so an expression changes the outline too.
  */
 import type { HullRng } from "../../game/hull";
 import {
@@ -27,6 +28,9 @@ const frills = ["fins", "lobes", "pods", "none"] as const;
 const patterns = ["plain", "spots", "bands", "speckles", "ridges", "mask"] as const;
 const dresses = ["ruff", "napkin", "banquet collar", "kitchen jacket", "cutlery sash", "cape"] as const;
 const hats = ["none", "cloche", "toque", "skullcap"] as const;
+type Jewel = "feeler rings" | "frill rings" | "beads" | "brow studs" | "pendant" | "lip ring" | "nose ring";
+const scars = ["brow scar", "jowl scar"] as const;
+const tattoos = ["cheek dots", "brow glyph"] as const;
 
 export interface AlienLook {
   head: keyof typeof heads;
@@ -49,8 +53,10 @@ export interface AlienLook {
   mouth: { width: number; lip: number; tusks: boolean };
   dress: (typeof dresses)[number];
   hat: (typeof hats)[number];
-  lens: "none" | "monocle" | "pince-nez";
-  jewels: ("rings" | "beads" | "brow studs")[];
+  lens: "none" | "monocle" | "pince-nez" | "spectacles" | "goggles" | "eyepatch";
+  jewels: Jewel[];
+  scar: "none" | (typeof scars)[number];
+  tattoo: "none" | (typeof tattoos)[number];
   side: -1 | 1;
 }
 
@@ -67,10 +73,25 @@ export function alienLook(seed: number): AlienLook {
   const hat = eyes === "stalks" ? "none" : wear.weighted<AlienLook["hat"]>([["none", 7], ["cloche", 2], ["toque", 1.5], ["skullcap", 1.5]]);
   // A tall hat and a tall crest would fight over the same space.
   const crest = one(crown, hat === "none" ? crests : ["locks", "bare"] as const);
-  const jewels: AlienLook["jewels"] = [];
-  if (wear.chance(0.25)) jewels.push("rings");
-  if (wear.chance(0.15)) jewels.push("beads");
-  if (wear.chance(0.15)) jewels.push("brow studs");
+  const feelers = one(face, feelerKinds);
+  const frill = one(crown, frills);
+  const dress = one(wear, dresses);
+  const worn = stream(seed, "alien accessories");
+  // Only what this one has somewhere to wear.
+  const jewels: Jewel[] = [];
+  const offer = (jewel: Jewel, chance: number, room = true) => { if (worn.chance(chance) && room) jewels.push(jewel); };
+  offer("feeler rings", 0.25, feelers !== "fringe");
+  // A banquet collar stands in front of the ends of lobes and locks.
+  const low = dress !== "banquet collar";
+  offer("frill rings", 0.4, frill === "lobes" && low);
+  offer("beads", 0.5, crest === "locks" && low);
+  offer("brow studs", 0.15, hat === "none");
+  offer("pendant", 0.3, dress !== "ruff" && dress !== "napkin");
+  offer("lip ring", 0.1);
+  offer("nose ring", 0.1);
+  // There is no brow to scar below eyes on stalks, and no room for a glyph under a third eye or among the pits.
+  const scar = worn.chance(0.04) ? one(worn, eyes === "stalks" ? ["jowl scar"] as const : scars) : "none";
+  const tattoo = worn.chance(0.03) ? one(worn, eyes === "two" || eyes === "four" ? tattoos : ["cheek dots"] as const) : "none";
   return {
     head,
     eyes,
@@ -78,21 +99,23 @@ export function alienLook(seed: number): AlienLook {
     eyeGap: face.int(10, 14),
     pupil: one(face, pupils),
     eyeTone: face.chance(0.35) ? "dark" : "pale",
-    feelers: one(face, feelerKinds),
+    feelers,
     feelerLength: face.pick([0.7, 0.9, 1, 1.15]),
     feelerSweep: [face.pick([0.65, 0.9, 1, 1.2]), face.pick([0.5, 0.9, 1.1, 1.3])],
     feelerShade: face.pick([-1, 0, 0, 1]),
     crest,
-    frill: one(crown, frills),
+    frill,
     // With the eyes up on stalks, a mask would leave a blank dark face.
     pattern: one(body, eyes === "stalks" ? patterns.filter((pattern) => pattern !== "mask") : patterns),
     skin: body.chance(0.5) ? "pale" : "dusky",
     muzzle: body.chance(0.3),
     mouth: { width: face.int(18, 30), lip: face.pick([1, 2, 3]), tusks: face.chance(0.3) },
-    dress: one(wear, dresses),
+    dress,
     hat,
-    lens: wear.weighted([["none", 8], ["monocle", 1], ["pince-nez", 1]] as const),
+    lens: worn.weighted([["none", 64], ["monocle", 7], ["pince-nez", 7], ["spectacles", 8], ["goggles", 7], ["eyepatch", 7]] as const),
     jewels,
+    scar,
+    tattoo,
     side: body.chance(0.5) ? -1 : 1,
   };
 }
@@ -105,6 +128,7 @@ export const alienTraits = (look: AlienLook): string[] => [
   ...(look.pattern === "plain" ? [] : [look.pattern]),
   ...(look.mouth.tusks ? ["tusks"] : []),
   look.dress, ...(look.hat === "none" ? [] : [look.hat]), ...(look.lens === "none" ? [] : [look.lens]), ...look.jewels,
+  ...(look.scar === "none" ? [] : [look.scar]), ...(look.tattoo === "none" ? [] : [`${look.tattoo} tattoo`]),
 ];
 
 const moods: Record<Expression, {
@@ -269,7 +293,16 @@ function drawEyes(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Pose
         if (lid(x + 0.5, y + 0.5) && !overTop(x + 0.5, y + 0.5)) dot(l, x, y, skin.deep);
       }
     }
-    // The brow ridge: its inner end drops to frown.
+  }
+}
+
+/** The brow ridge over each eye: its inner end drops to frown. Over any eyewear, so it takes no expression away. */
+function drawRidges(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Pose): void {
+  const mood = moods[pose.expression];
+  for (const eye of eyesOf(look, head)) {
+    const { x: cx, y: cy, side } = eye;
+    const rx = eye.r + (pose.expression === "alarmed" ? 1 : 0);
+    const ry = Math.max(2, Math.round(eye.r * 0.82) + (pose.expression === "alarmed" ? 1 : 0));
     const [inner, outer] = mood.ridge;
     const toward = side || 1;
     const lift = pose.expression === "wary" && side === look.side ? -2 : 0;
@@ -333,6 +366,16 @@ function drawMouth(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Pos
     const thick = Math.round((lip + 1.6) * Math.sqrt(Math.max(0, 1 - s * s)));
     for (let y = under; y < under + thick; y++) dot(l, x, y, y === under && s < 0.3 ? full + 1 : full);
     dot(l, x, under + thick, skin.deep);
+  }
+  if (look.jewels.includes("lip ring")) {
+    // Round the lower lip to one side, so it moves with every word.
+    const s = look.side * 0.5;
+    const x = CX + s * half;
+    const rows = Math.round(gap > 0 ? gap * (round ? Math.sqrt(1 - s * s) : 1 - s * s) : 0);
+    const y = Math.round(cy + corners * s * s - (corners < 0 ? -2 : 0)) + Math.max(1, rows);
+    const loop = curve([[x - 2, y], [x - 2, y + lip + 1], [x, y + lip + 3], [x + 2, y + lip + 1], [x + 2, y]], 6);
+    stroke(l, loop.map(([px, py]) => [px, py + 1] as Point), 1, 0);
+    stroke(l, loop, 1, 4);
   }
   for (const side of [-1, 1] as const) {
     const x = side < 0 ? CX - half - 1 : CX + half;
@@ -413,7 +456,7 @@ function drawFeelers(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: P
       stroke(l, coil, 3, skin.deep);
       stroke(l, coil, 1.4, tone);
     }
-    if (look.jewels.includes("rings")) {
+    if (look.jewels.includes("feeler rings")) {
       const at = path[Math.floor(path.length * 0.45)]!;
       fill(l, ellipse(at[0], at[1], 2.8, 2.8), 4);
       fill(l, ellipse(at[0], at[1], 1.2, 1.2), 1);
@@ -486,7 +529,7 @@ function drawBehind(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Po
       const path = curve(within([root, [root[0] + side * 13, root[1] - 3 - lift * 0.5], [root[0] + side * (16 + Math.max(0, lift) * 0.6), root[1] + 13 - lift], [root[0] + side * (13 + Math.max(0, lift)), root[1] + 26 - lift * 1.6]]), 10);
       stroke(l, path, 8, side < 0 ? skin.base : skin.shadow, 6);
       stroke(l, path.slice(8), 3, side < 0 ? skin.shadow : skin.deep, 2);
-      if (look.jewels.includes("rings")) {
+      if (look.jewels.includes("frill rings")) {
         const end = path[path.length - 1]!;
         fill(l, except(ellipse(end[0], end[1] + 4, 3, 3), ellipse(end[0], end[1] + 4, 1.5, 1.5)), 4);
       }
@@ -592,31 +635,112 @@ function drawHat(l: Layer, look: AlienLook, head: Head, skin: Tones, rng: HullRn
   }
 }
 
-function drawDetails(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Pose): void {
+/** Lenses, goggles or a patch, on the main pair of eyes. */
+function drawEyewear(l: Layer, look: AlienLook, head: Head, skin: Tones): void {
+  if (look.lens === "none") return;
   const eyes = eyesOf(look, head);
-  const mine = eyes.find((eye) => eye.side === look.side)!;
+  const pair = eyes.slice(0, 2);
+  const mine = pair.find((eye) => eye.side === look.side)!;
+  const [left, right] = [pair[0]!, pair[1]!];
   if (look.lens === "monocle") {
     fill(l, except(ellipse(mine.x, mine.y, mine.r + 3.5, mine.r + 3.5), ellipse(mine.x, mine.y, mine.r + 2, mine.r + 2)), 4);
     stroke(l, curve([[mine.x + look.side * (mine.r + 2), mine.y + 4], [mine.x + look.side * (mine.r + 6), mine.y + 18], [CX + look.side * 14, 86]], 10), 1, 3);
   }
   if (look.lens === "pince-nez") {
-    for (const eye of eyes.slice(0, 2)) {
+    for (const eye of pair) {
       const lens = squircle(eye.x, eye.y + eye.r - 1, eye.r + 1.5, 3.6, 2.4);
       fill(l, except(lens, squircle(eye.x, eye.y + eye.r - 1, eye.r + 0.3, 2.4, 2.4)), 4);
       stroke(l, [[eye.x - 2, eye.y + eye.r], [eye.x + 1, eye.y + eye.r - 2]], 1, 4);
     }
-    const [a, b] = eyes;
-    stroke(l, curve([[a!.x + a!.r, a!.y + a!.r - 3], [CX, a!.y + a!.r - 6], [b!.x - b!.r, b!.y + b!.r - 3]], 8), 1, 4);
+    stroke(l, curve([[left.x + left.r, left.y + left.r - 3], [CX, left.y + left.r - 6], [right.x - right.r, right.y + right.r - 3]], 8), 1, 4);
   }
+  // Big enough to take the eye at its widest.
+  const rx = mine.r + 3, ry = Math.round(mine.r * 0.82) + 3;
+  const rims = (thick: number, tone: number) => {
+    stroke(l, [[left.x + rx, left.y], [right.x - rx, right.y]], thick, tone);
+    for (const { x, y } of pair) fill(l, except(ellipse(x, y, rx + thick, ry + thick), ellipse(x, y, rx, ry)), tone);
+  };
+  if (look.lens === "spectacles") rims(1.2, 4);
+  if (look.lens === "goggles") {
+    for (const eye of pair) stroke(l, [[eye.x + eye.side * (rx + 1), eye.y], [CX + eye.side * (head.half(eye.y) + 3), eye.y - 3]], 3.6, 0);
+    rims(2.4, skin.base === 3 ? 4 : 3);
+    for (const { x, y } of pair) stroke(l, [[x - rx + 1.5, y - 1], [x - rx * 0.4, y - ry + 1.5]], 1, 4);
+  }
+  if (look.lens === "eyepatch") {
+    const { x, y } = mine, s = look.side;
+    stroke(l, [[x, y - ry + 1], [CX - s * head.half(head.top + 8), head.top + 8]], 2.6, 0);
+    stroke(l, [[x, y], [CX + s * (head.half(y) + 2), y - 3]], 2.6, 0);
+    fill(l, ellipse(x, y, rx + 1, ry + 1), 0);
+    fill(l, except(ellipse(x, y, rx - 0.5, ry - 0.5), ellipse(x, y, rx - 2, ry - 2)), (px, py) => (px - x + (py - y) < 0 ? 4 : 2));
+  }
+}
+
+/** A scar or a tattoo, on bare skin only. */
+function drawInk(l: Layer, look: AlienLook, head: Head, skin: Tones, bare: Area): void {
+  const s = look.side;
+  const { eyeY, mouthY, top } = head;
+  const only = (tone: number) => (x: number, y: number, under: number) => (bare(x, y) ? tone : under);
+  if (look.scar !== "none") {
+    // A pale ridge with its shadow beside it.
+    const cut = (...points: Point[]) => {
+      stroke(l, points.map(([x, y]) => [x + 1.5, y] as Point), 1.6, only(0));
+      stroke(l, points, 1.6, only(4));
+    };
+    const eye = eyesOf(look, head).find((one) => one.side === s)!;
+    if (look.scar === "brow scar") {
+      cut([eye.x - s * 4, eyeY - eye.r - 11], [eye.x, eyeY - eye.r - 1]);
+      cut([eye.x + s, eyeY + eye.r + 1], [eye.x + s * 4, eyeY + eye.r + 9]);
+    } else {
+      const edge = head.half(mouthY - 5);
+      cut([CX + s * (edge - 2), mouthY - 12], [CX + s * (edge - 11), mouthY + 2]);
+    }
+  }
+  if (look.tattoo === "none") return;
+  const ink = only(skin.base === 3 ? 1 : 0);
+  // Whichever side the scar and the patch are not.
+  const side = look.scar !== "none" || look.lens === "eyepatch" ? -s : s;
+  if (look.tattoo === "cheek dots") {
+    // Close under the eye: the feelers would hide anything lower.
+    const x = CX + side * Math.min(look.eyeGap, head.half(eyeY) - look.eyeSize);
+    for (let n = -1; n <= 1; n++) fill(l, ellipse(x + n * 5, eyeY + look.eyeSize + 3.5 - n * n, 2.1, 2.1), ink);
+  }
+  if (look.tattoo === "brow glyph") {
+    const y = Math.max(top + 9, eyeY - look.eyeSize - 9);
+    stroke(l, [[CX - 5, y - 4], [CX, y + 4], [CX + 5, y - 4]], 2, ink);
+    stroke(l, [[CX, y - 6], [CX, y + 4]], 1.6, ink);
+    fill(l, ellipse(CX, y + 8, 1.6, 1.6), ink);
+  }
+}
+
+/** Metal on the face, over everything else on it. */
+function drawJewels(l: Layer, look: AlienLook, head: Head, skin: Tones, pose: Pose): void {
   if (look.jewels.includes("brow studs")) {
     for (const side of [-1, 1] as const) for (let i = 0; i < 3; i++) {
       const x = CX + side * (3 + i * 3.5), y = head.top + 8 + i * 1.2 + (pose.expression === "alarmed" ? -1 : 0);
-      if (look.hat === "none" && at(l, Math.floor(x), Math.floor(y)) >= 0) {
+      if (at(l, Math.floor(x), Math.floor(y)) >= 0) {
         fill(l, rect(x - 1, y - 1, x + 1, y + 1), 4);
         dot(l, x, y + 1, skin.deep);
       }
     }
   }
+  if (look.jewels.includes("nose ring")) {
+    const y = head.mouthY - 6;
+    const loop = layer();
+    fill(loop, except(ellipse(CX, y, 4, 3.6), either(ellipse(CX, y - 0.5, 2.4, 2.1), rect(CX - 1.5, y - 5, CX + 1.5, y - 1))), 4);
+    over(l, loop, 0, 0, 0);
+  }
+}
+
+/** A tasting stone on a chain, over the dress. */
+function drawPendant(l: Layer, look: AlienLook, dy: number): void {
+  if (!look.jewels.includes("pendant")) return;
+  const chain = curve([[CX - 13, 78 + dy], [CX - 6, 87 + dy], [CX, 89 + dy], [CX + 6, 87 + dy], [CX + 13, 78 + dy]], 10);
+  stroke(l, chain.map(([x, y]) => [x, y + 1] as Point), 1, 0);
+  stroke(l, chain, 1, 4);
+  const stone = layer();
+  fill(stone, ellipse(CX, 91.5 + dy, 3.6, 4.2), 4);
+  fill(stone, ellipse(CX + 0.5, 92 + dy, 1.6, 2), 2);
+  over(l, stone, 0, 0, 0);
 }
 
 function drawBody(l: Layer, look: AlienLook, head: Head, skin: Tones, dy: number, rng: HullRng): void {
@@ -736,6 +860,7 @@ export function drawAlien(seed: number, look: AlienLook, pose: Pose): Portrait {
 
   const body = layer();
   drawBody(body, look, still, skin, lift, stream(seed, "alien dress"));
+  drawPendant(body, look, lift);
 
   const face = layer();
   drawSkin(face, look, head, skin, stream(seed, "alien skin"), still);
@@ -745,7 +870,13 @@ export function drawAlien(seed: number, look: AlienLook, pose: Pose): Portrait {
   drawCrown(face, look, still, skin, pose, stream(seed, "alien horns"));
   drawHat(face, look, still, skin, stream(seed, "alien hat"));
   if (look.eyes === "stalks") drawEyes(face, look, head, skin, pose);
-  drawDetails(face, look, head, skin, pose);
+  const specs = layer();
+  drawEyewear(specs, look, head, skin);
+  // A dark line round heavy frames and leather, so they show on either skin.
+  over(face, specs, 0, 0, look.lens === "monocle" || look.lens === "pince-nez" ? undefined : 0);
+  drawRidges(face, look, head, skin, pose);
+  drawInk(face, look, head, skin, both(head.area, (x, y) => at(specs, Math.floor(x), Math.floor(y)) < 0));
+  drawJewels(face, look, head, skin, pose);
 
   const feelers = layer();
   drawFeelers(feelers, look, head, skin, pose);
