@@ -45,14 +45,11 @@ export function finishOf(seed: number): Finish {
   return names[new Rng((seed ^ hashString("primer")) >>> 0).int(0, names.length - 1)]!;
 }
 
-/** The paint a player's ship leaves the yard in, before any station has worked on it (T249, T258). */
+/** The paint a player's ship leaves the yard in, and keeps (T249, T302). */
 export const primer = (seed: Palette, finish: Finish = "grey"): Palette => ({ ...seed, c: {
   ...seed.c, ...finishes[finish],
   glass: "#7fb4c6", glassHi: "#d9f1f7", glow: "#a9c5cd", glowHi: "#e3f0f2", outline: "#101820", sig: "#c7b37a",
 } });
-
-/** Paint is earned: none, then the seed's colours on the new hardware, then the whole hull. */
-export const paintLevel = (design: ShipDesign) => Math.min(2, (design.parts ?? []).filter(p => p.kind !== "pod").length);
 
 /** Which components have their equipment aboard: a sold or packed module takes its details with it. */
 export function gearOf(ship: Pick<Ship, "installed">): Gear {
@@ -113,9 +110,6 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
   const density = 0.65;
   const g = new Grid(GRID_W, GRID_H);
   const deck = player?.design.deck;
-  const level = player ? paintLevel(player.design) : 0;
-  /** Pixels of new hardware, which take the seed's colours first. */
-  const painted = new Set<number>();
   const thrust: Thruster[] = [];
   /** write a cell and its mirror across the centre axis */
   const putSym = (x: number, d: number, m: number) => {
@@ -302,7 +296,6 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
       put(x, d, m) {
         if (x < 0 || x >= GRID_W || d < 0 || d >= MID) return;
         putSym(x, d, m);
-        painted.add((MID - 1 - d) * GRID_W + x).add((MID + d) * GRID_W + x);
       },
       jet(x, d) { thrust.push({ x, y: MID - 1 - d, len: 6 }, { x, y: MID + d, len: 6 }); },
     }, playerFrame(seed), player.design.parts ?? [], deck!.pitch, gearOf(player), underDeck(player.design));
@@ -552,8 +545,8 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
   const outerD: number[] = new Array(GRID_W).fill(-1);
   for (let x = 0; x < GRID_W; x++) for (let d = 0; d < MID; d++) if (g.get(x, MID - 1 - d) !== M.EMPTY) outerD[x] = d;
 
-  // A first station adds a stripe, a second the seed's full livery.
-  switch (!player || level > 1 ? genes.livery : level) {
+  // A player's ship has no livery: colour is a part it has to get (T302).
+  switch (player ? 0 : genes.livery) {
     case 1: {
       // race stripes: a line tracking the silhouette + a spine stripe
       for (let x = 0; x < GRID_W; x++) {
@@ -663,7 +656,7 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
       panel(edge - 2, sign < 0 ? SHADE.DARK : SHADE.DEEP);
       if ((x - tailX) % 10 < 7) panel(edge - 1, sign < 0 ? SHADE.LIGHT : SHADE.MID);
       if ((x - tailX) % 10 === 7) panel(edge - 1, M.MECH);
-      if ((x - tailX) % 16 === 5 && (!player || level > 0)) panel(edge - 2, M.GLOW);
+      if ((x - tailX) % 16 === 5 && !player) panel(edge - 2, M.GLOW);
     }
   }
   // Heat sinks on each engine casing.
@@ -744,13 +737,11 @@ function build(seed: number, fleet?: FleetArt, player?: Player): { image: Pixels
   }
 
   const own = fleet?.palette ?? PALETTES[seedNum % PALETTES.length]!;
-  const palette = player && level < 2 ? primer(own, finishOf(seed)) : own;
+  const palette = player ? primer(own, finishOf(seed)) : own;
   const image = canvas(GRID_W, GRID_H);
   g.data.forEach((mat, i) => {
     if (!mat) return;
-    // After one station the new hardware and the stripe wear the seed's colours.
-    const bright = player && level === 1 && (painted.has(i) || mat === M.TRIM);
-    image.data[i] = materialColor(mat, bright ? own : palette).slice(1);
+    image.data[i] = materialColor(mat, palette).slice(1);
   });
   for (const jet of thrust) {
     for (let i = 0; i < Math.min(jet.len, 5); i++) {

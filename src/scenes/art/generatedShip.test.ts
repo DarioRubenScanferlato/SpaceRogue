@@ -117,16 +117,17 @@ it("draws every reward's shape on an even grid, with its bare mounting the same 
   }
 });
 
-it("earns colour: primer at first, then the seed's paint on the new hardware, then the whole hull", () => {
+it("keeps its primer through station rewards, which still change its shape (T302)", () => {
   const ship = offers(3)[1]!;
   const own = PALETTES[ship.design.deck!.seed % PALETTES.length]!;
   const plain = new Set(Object.values(primer(own, finishOf(ship.design.deck!.seed)).c).map(colour => colour.slice(1)));
   const painted = (of: Ship) => playerSprite(of).data.filter(pixel => pixel && !plain.has(pixel)).length;
+  const solid = (of: Ship) => playerSprite(of).data.map(Boolean);
   const one = attachReward(ship, battery);
   const two = attachReward(one, vane);
-  expect(painted(ship)).toBe(0);
-  expect(painted(one)).toBeGreaterThan(0);
-  expect(painted(two)).toBeGreaterThan(painted(one));
+  expect([painted(ship), painted(one), painted(two)]).toEqual([0, 0, 0]);
+  expect(solid(one)).not.toEqual(solid(ship));
+  expect(solid(two)).not.toEqual(solid(one));
 });
 
 it("leaves the yard in one of four neutral finishes, the same one every time", () => {
@@ -140,12 +141,12 @@ it("leaves the yard in one of four neutral finishes, the same one every time", (
     expect(finishOf(offers(seed).find(o => o.design.id === ship.design.id)!.design.deck!.seed)).toBe(finish);
   }
   expect([...seen].sort()).toEqual([...finishNames].sort());
-  // The second station paints over it, whichever it was.
-  const painted = attachReward(attachReward(offers(3)[1]!, battery), vane);
-  for (const name of finishNames) expect(playerSprite(painted).data).not.toContain(hullColour(name));
+  // Two stations later it is still in the same one.
+  const worked = attachReward(attachReward(offers(3)[1]!, battery), vane);
+  expect(finishNames.filter(name => playerSprite(worked).data.includes(hullColour(name)))).toEqual([finishOf(worked.design.deck!.seed)]);
 });
 
-it("drops the equipment's details when it leaves, and keeps the structure and paint", () => {
+it("drops the equipment's details when it leaves, and keeps the structure", () => {
   const ship = offers(5)[0]!;
   const solid = (of: Ship) => playerSprite(of).data.map(Boolean);
   for (const module of stationModules) {
@@ -157,6 +158,5 @@ it("drops the equipment's details when it leaves, and keeps the structure and pa
     const gone = before.filter((filled, i) => filled && !kept[i]).length;
     expect(gone).toBeLessThan(before.filter(Boolean).length / 8);
     expect(kept.filter(Boolean).length).toBeGreaterThan(solid(ship).filter(Boolean).length);
-    expect(playerSprite(without).data).toContain(PALETTES[ship.design.deck!.seed % PALETTES.length]!.c.trim.slice(1));
   }
 });

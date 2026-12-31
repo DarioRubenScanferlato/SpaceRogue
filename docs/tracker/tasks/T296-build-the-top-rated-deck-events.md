@@ -3,7 +3,7 @@ id: T296
 title: Build the top rated deck events
 epic: E5
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

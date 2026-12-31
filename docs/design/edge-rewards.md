@@ -56,13 +56,13 @@ The component is drawn on both sides of the axis, whichever side holds the cells
 
 ## What stays and what goes
 
-The cells, the component and its paint belong to the ship for the run. Moving, packing or selling the module leaves them, and the cells take anything that fits. While no module of that kind is installed, the component loses its equipment: barrels, armour plates, or lit nozzles.
+The cells and the component belong to the ship for the run. They are drawn in the hull’s primer: since T302 no reward adds colour. Moving, packing or selling the module leaves them, and the cells take anything that fits. While no module of that kind is installed, the component loses its equipment: barrels, armour plates, or lit nozzles.
 
 ![The same ship across three acts, two ways](pictures/t258-three-acts.png)
 
 ## Port hull refit
 
-The port's grid extension bonus (2 cells) comes two ways, about half the time each (`refitChance` in `src/content/port.ts`). Either the player places the cells, or it is a hull refit: a pair of blisters, one cell each side, previewed before it is taken. A refit adds no paint. Cells bought by hand stay inside the hull's own outline.
+The port's grid extension bonus (2 cells) comes two ways, about half the time each (`refitChance` in `src/content/port.ts`). Either the player places the cells, or it is a hull refit: a pair of blisters, one cell each side, previewed before it is taken. Cells bought by hand stay inside the hull's own outline.
 
 ![Hull refit preview](pictures/t258-port-refit.png)
 
@@ -74,5 +74,5 @@ The owner decided on 2026-12-31 that station rewards become **ship parts** (E10,
 - The nine rewards above become ship parts with a type.
 - A station offers three parts of three different types, never one the ship already has, and the offer can be skipped. A part of a type the ship holds shows what it replaces.
 - A replaced part's cells and bonus leave with it. Its modules move to free cells, or else into cargo. If neither fits, the choice can't be confirmed and the screen says why.
-- Paint adds no cells. Colour is no longer given for free: a ship keeps its starting primer until it takes a paint part (T302).
+- Paint adds no cells. Colour is no longer given for free: a ship keeps its starting primer until it takes a paint part. T302 removed the free colour; the paint parts come with T306.
 - The port's hull refit stays as cells only and is not a ship part.
