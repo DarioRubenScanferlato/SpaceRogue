@@ -3,7 +3,7 @@ import { perks } from "./perks";
 import { baseModule, canUpgrade, cellsOf, type Shape } from "../game/ship";
 import type { EventChoice } from "../game/event";
 import { betaRun } from "./run";
-import { courierEvents, escortEvent, events, lastingEvents } from "./events";
+import { courierEvents, escortEvent, events, lastingEvents, upgradeEvent } from "./events";
 import { startingModules } from "./modules";
 import { describeEffect, moduleNotes, moduleStats } from "../scenes/stats";
 import { enemyExamples } from "./wikiFleet";
@@ -36,6 +36,7 @@ function terms(choice: EventChoice): string {
         case "refit": return `upgrade one module for ${effect.units} ${effect.good.name.toLowerCase()}`;
         case "cabins": return effect.guarded ? "win a fight for a ship mod" : "a ship mod";
         case "rescue": return "fight beside them; if they survive the win they escort you until the next act";
+        case "perk": return "one of the [station upgrades](ship-upgrades.md) you don't have, shown first";
         default: throw Error("Missing event description");
       }
     });
@@ -166,7 +167,7 @@ it("keeps docs/content/enemies-in-game.md in step with src/content/enemies.ts", 
 });
 
 it("keeps docs/content/events-in-game.md in step with src/content/events.ts", async () => {
-  const entries = [...events, ...courierEvents, ...lastingEvents, escortEvent].map((event) =>
+  const entries = [...events, ...courierEvents, ...lastingEvents, escortEvent, upgradeEvent].map((event) =>
     [
       `## ${event.name}`,
       event.situation,
@@ -191,7 +192,7 @@ it("keeps docs/content/ship-upgrades.md in step with src/content/perks.ts", asyn
   const markdown = [
     "# Station upgrades",
     generatedNote("src/content/perks.ts"),
-    "Offered beside the three station modules before Acts 2 and 3. Three of them are drawn, and an upgrade the ship has is not offered again. Each takes no deck space and stays for the run.",
+    "Ship parts, offered with the three station modules before Acts 2 and 3: one part each of three types, never one the ship has. Each takes no deck space, and stays until another part of its type replaces it.",
     table(["Upgrade", "What it does", "Component"], perks.map(perk => [perk.name, perk.description, hardware[perk.fitting]])),
   ].join("\n\n");
   await expect(`${markdown}\n`).toMatchFileSnapshot("../../docs/content/ship-upgrades.md");

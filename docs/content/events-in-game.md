@@ -322,3 +322,13 @@ A small courier is losing a fight with a raider. It asks, politely, for help.
 | --- | --- |
 | Help them | fight beside them; if they survive the win they escort you until the next act |
 | Leave them | no change |
+
+## Moonlighting welder
+
+A welder has one upgrade left on her tug. Part of the last ship is still attached to it.
+
+| Choice | Price and odds |
+| --- | --- |
+| Pay 45 credits | Pay 45 credits. one of the [station upgrades](ship-upgrades.md) you don't have, shown first |
+| Hold the torch | 50%: one of the [station upgrades](ship-upgrades.md) you don't have, shown first. 50%: lose 6 hull |
+| Move along | no change |

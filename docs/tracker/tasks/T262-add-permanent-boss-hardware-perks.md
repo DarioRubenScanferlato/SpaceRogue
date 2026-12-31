@@ -3,7 +3,7 @@ id: T262
 title: Add permanent perks to boss hull hardware
 epic: E6
 kind: build
-status: in_review
+status: done
 depends_on: [D60, D61, T258]
 version: beta
 ---

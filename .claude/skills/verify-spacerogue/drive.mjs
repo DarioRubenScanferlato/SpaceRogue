@@ -39,9 +39,10 @@ const at = {
   rest: [690, 235], explore: [918, 235],
   leave: [1171, 666],
   newRun: [640, 690],
-  /** Battle: start and pause, the speed, a point on a module's energy slider (0 none, 1 full), and the button on the result. */
+  /** Battle: start and pause, the speed, a module's off switch (rate 0) or power cell, and the button on the result.
+   *  `extra` is how far a ship with few rows pushes them down: go by a screenshot. */
   start: [99, 680], speed: [241, 680],
-  slider: (row, part) => [448 + part * 90, 414 + row * 62],
+  power: (row, rate, extra = 0) => [rate === 0 ? 446 : 469 + (rate / 0.5 - 1) * 17, 427 + extra + row * 62],
   result: [640, 440],
   // With something to take or to make room for, the result's buttons move with what it holds: go by a screenshot.
   /** Event: a choice's button, top to bottom, and the button on what came of it. */

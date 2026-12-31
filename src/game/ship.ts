@@ -58,6 +58,16 @@ export type Effect =
   | { kind: "energyWeapons"; cooldownFactor: number; energyPerShot: number }
   | { kind: "kineticWeapons"; damage: number; ammoSize: number }
   | { kind: "shieldRate"; factor: number }
+  /** When a weapon next to it fires, every other weapon next to it gains this much charge. */
+  | { kind: "jumper"; seconds: number }
+  /** Once a run, the hit that would destroy the ship leaves it at 1 hull and loads its weapons. */
+  | { kind: "deadMan" }
+  /** Once a fight, when the hull drops below half: maximum hull for the run, and repairs. */
+  | { kind: "scar"; maxHull: number; repair: number }
+  /** A reactor runs on while its store is full, and every `per` spare energy deals `damage`. */
+  | { kind: "overflow"; per: number; damage: number }
+  /** Each ship or drone destroyed gives every weapon `fraction` of a full charge. */
+  | { kind: "chain"; fraction: number }
   /** Added to every shield module's cap. */
   | { kind: "shieldCapacity"; amount: number }
   /** Maximum hull for each installed module of at least `cells` cells, up to `max`. */
@@ -106,6 +116,8 @@ export type Fitting = "mount" | "wing" | "drive" | "pod";
  * pixels, so they stay put when the grid grows up or left. The drawing shapes it around them. */
 export interface Part {
   kind: Fitting;
+  /** The station reward it came with, which decides its shape (T288). A port's pod has none. */
+  from?: string;
   cells: readonly Cell[];
   /** A perk's component: it brought no deck cells, and its equipment can't leave. */
   fixed?: true;
@@ -136,6 +148,8 @@ export interface Reactor extends ModuleBase {
   secondsPerFuel: number;
   /** One direct hull damage per interval of active generation. */
   hullDamageSeconds?: number;
+  /** What it makes instead while the hull is below half. A unit of fuel is worth the same, so it burns faster. */
+  hurtEnergyPerSecond?: number;
 }
 
 /** Extra behaviour of a weapon. */
@@ -163,6 +177,8 @@ export interface Brownout {
 }
 
 export interface Weapon extends ModuleBase {
+  /** Hull repaired by each of its shots that damages an enemy hull. */
+  leech?: number;
   /** Damage is multiplied by this while no other weapon is on the deck. */
   loneFactor?: number;
   /** Overheat stacks a shot adds while the weapon touches a thruster. */
@@ -195,6 +211,16 @@ export interface Weapon extends ModuleBase {
    * releasing early scales down its damage and Overheat, or its number of shots.
    */
   release?: "damage" | "shots";
+  /** The two guns a fused one was made of, kept whole so that each keeps its own numbers (T296). */
+  barrels?: readonly [Weapon, Weapon];
+  /** Fires whatever another of your guns fired last, and pays its ammo (T301). */
+  echo?: true;
+  /** A fused gun's other volley, which follows the first. */
+  second?: Weapon;
+  /** Set on the ship's copy: what the run has done to this gun. */
+  graft?: Graft;
+  vowed?: true;
+  loan?: number;
 }
 
 export interface Shield extends ModuleBase {
@@ -213,6 +239,8 @@ export interface Shield extends ModuleBase {
   emergency?: { points: number; energy: number };
   /** Damage the attacker takes when this shield alone stops a whole shot. */
   mirror?: number;
+  /** Damage the attacker takes for each shot this shield stops any of. */
+  bounce?: number;
   /** A faster mode built in, at this cost: 1 hull for every `hullEvery` points it restores. */
   overclock?: { restoreSeconds: number; energyPerPoint: number; hullEvery: number };
   /** Seconds of Weak it gives the attacker when it absorbs damage. */
@@ -350,10 +378,24 @@ export interface Hold {
   goods: readonly { good: TradeGood; units: number }[];
 }
 
+export type Sealing = "weld" | "workshop";
+export type Graft = "splinter" | "leech" | "spark";
+
+/** What a Vow of one gun multiplies the gun's damage by. */
+export const vowFactor = 1.6;
+/** Hull a Leech graft repairs for each kill. */
+export const graftRepair = 3;
+
+/** True for a weapon the vow keeps off the deck. Pass no uid for one the ship doesn't have yet. */
+export const vowedOut = (ship: Pick<Ship, "vow">, uid: number | undefined, module: Pick<Module, "type">): boolean =>
+  ship.vow !== undefined && module.type === "weapon" && uid !== ship.vow;
+
 export interface ShipDesign {
   deck?: Deck;
   parts?: readonly Part[];
   reserved?: readonly (Cell & { type: "thrusters" | "weapon" })[];
+  /** Cells an encounter took off the deck for good: welded shut, or given to a tinker (T296). */
+  sealed?: readonly (Cell & { by: Sealing })[];
   id: string;
   name: string;
   description: string;
@@ -371,6 +413,10 @@ export interface OwnedModule {
   kills?: number;
   /** Deals double damage: the Glass gunner bonus. */
   doubled?: boolean;
+  /** What a ship surgeon added to this weapon (T297). */
+  graft?: Graft;
+  /** Borrowed: the credits that keep it, at a shop, before the act's station. */
+  loan?: number;
   /** The reactor the player plugged it into. Without one, it takes the one with most to spare. */
   reactorUid?: number;
 }
@@ -383,6 +429,10 @@ export interface InstalledModule extends OwnedModule {
 }
 
 export interface Ship {
+  /** The one weapon a gunnery monk tuned. No other can be fitted for the run. */
+  vow?: number;
+  /** A stowaway tinker aboard, and the fights won since their last upgrade. */
+  tinker?: { wins: number };
   delivery?: { space: number; payout: number };
   /** Riding in the cargo bays until the ship reaches `to`. */
   passenger?: { to: string; space: number; payout: number; mod: boolean };
@@ -394,6 +444,8 @@ export interface Ship {
   items: { uid: number; item: Item }[];
   /** Permanent effects that can't be sold. */
   buffs: Effect[];
+  /** Ship mods used up for the run, which shops no longer offer. */
+  spent?: readonly string[];
   /** Station upgrades taken instead of a module. */
   perks?: readonly Perk[];
   /** Plans that turn Scrap into a module, once each. */
@@ -453,6 +505,7 @@ function accepts(reserved: ShipDesign["reserved"], module: Module, cell: Cell) {
 
 /** Check every rotated cell for bounds, occupancy and type restrictions. */
 export function canPlace(ship: Ship, uid: number, module: Module, x: number, y: number, rotation: Rotation): boolean {
+  if (vowedOut(ship, uid, module)) return false;
   const grid = new Set(cellsOf(ship.design.grid).map(key));
   const taken = new Set(ship.installed.filter((other) => other.uid !== uid).flatMap(coveredCells).map(key));
   return cellsAt(module, x, y, rotation).every((cell) => grid.has(key(cell)) && !taken.has(key(cell)) && accepts(ship.design.reserved, module, cell));
@@ -480,6 +533,7 @@ function* placements({ grid, reserved }: ShipDesign, module: Module) {
 }
 
 export function firstPlacement(ship: Ship, module: Module): Position | undefined {
+  if (vowedOut(ship, undefined, module)) return undefined;
   const taken = new Set(ship.installed.flatMap(coveredCells).map(key));
   const preferred = new Set(ship.design.reserved?.filter(c => c.type === module.type && !taken.has(key(c))).map(key));
   let fallback: Position | undefined;
@@ -491,12 +545,44 @@ export function firstPlacement(ship: Ship, module: Module): Position | undefined
   return fallback;
 }
 
+/**
+ * Where two modules would go if they traded places, or nothing if they can't. Most of the other's old
+ * cells covered wins, then keeping the way each is turned, then the nearest corner.
+ */
+export function swapSpots(ship: Ship, first: InstalledModule, second: InstalledModule): [Position, Position] | undefined {
+  const rest = new Set(ship.installed.filter((m) => m.uid !== first.uid && m.uid !== second.uid).flatMap(coveredCells).map(key));
+  const options = (mover: InstalledModule, into: InstalledModule) => {
+    const target = new Set(coveredCells(into).map(key));
+    return [...placements(ship.design, mover.module)]
+      .filter(({ cells }) => !cells.some((c) => rest.has(c)) && cells.some((c) => target.has(c)))
+      .map(({ spot, cells }) => {
+        // A turn that leaves the shape as it was isn't one: the module keeps facing as before.
+        const same = rotate(mover.module.shape, spot.rotation).join("/") === rotate(mover.module.shape, mover.rotation).join("/");
+        return {
+          spot: same ? { ...spot, rotation: mover.rotation } : spot, cells,
+          score: cells.filter((c) => target.has(c)).length * 1000 - Number(!same) * 100 -
+            Math.abs(spot.x - into.x) - Math.abs(spot.y - into.y),
+        };
+      });
+  };
+  const seconds = options(second, first);
+  let best: { score: number; spots: [Position, Position] } | undefined;
+  for (const a of options(first, second)) {
+    for (const b of seconds) {
+      if (a.score + b.score <= (best?.score ?? -Infinity) || b.cells.some((c) => a.cells.includes(c))) continue;
+      best = { score: a.score + b.score, spots: [a.spot, b.spot] };
+    }
+  }
+  return best?.spots;
+}
+
 export function hasRoomFor(ship: Ship, module: Module): boolean {
   return firstPlacement(ship, module) !== undefined;
 }
 
 /** Only used when both the current layout and cargo fail. No modules actually move. */
 export function canRearrange(ship: Ship, extra: Module): boolean {
+  if (vowedOut(ship, undefined, extra)) return false;
   const grid = ship.design.grid;
   const modules = [...ship.installed.map(i => i.module), extra];
   const cells = cellsOf(grid);
@@ -627,6 +713,13 @@ function boosted(ship: Ship, owned: OwnedModule, base: Weapon): Weapon {
 /** The module's numbers on this ship, with its upgrade and every ship-wide effect. */
 export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
   let module = baseModule(owned);
+  if (module.type === "weapon" && module.barrels) {
+    // Each barrel meets the ship's effects as the gun it was, and then they share one trigger.
+    const [one, two] = module.barrels.map(gun => moduleOnShip(ship, { ...owned, module: gun, upgrades: 0 }) as Weapon);
+    const fused = combineBarrels({ ...module, barrels: module.barrels }, one!, two!);
+    // The pair starts charged when a graft says so, whichever half is slower to fill.
+    return owned.graft ? { ...fused, graft: owned.graft, ...(owned.graft === "spark" && { openingCharge: 1 }) } : fused;
+  }
   if (module.type === "weapon" && module.grows && owned.kills) {
     // Its draw stays the same, so each kill costs the energy of one more second.
     const cooldownSeconds = module.cooldownSeconds + owned.kills;
@@ -751,6 +844,9 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
     const lone = module.loneFactor && placed && !ship.installed.some(m => m.module.type === "weapon" && m.uid !== owned.uid);
     const factor = (lone ? module.loneFactor! : 1) * (owned.doubled ? 2 : 1);
     if (factor !== 1) module = { ...module, damage: module.damage * factor };
+    if (ship.vow === owned.uid) module = { ...module, damage: Math.round(module.damage * vowFactor), vowed: true };
+    if (owned.graft) module = { ...module, graft: owned.graft, ...(owned.graft === "spark" && { openingCharge: 1 }) };
+    if (owned.loan !== undefined) module = { ...module, loan: owned.loan };
   }
   if (module.type === "shield" && module.perOtherShield) {
     const others = ship.installed.filter((other) => other.module.type === "shield" && other.uid !== owned.uid);
@@ -762,6 +858,23 @@ export function moduleOnShip(ship: Ship, owned: OwnedModule): Module {
     module = { ...module, evasion: Math.min(max, round(evasion * small)) };
   }
   return module;
+}
+
+/** Both guns' damage and costs at the slower cooldown, on one trigger (T296). */
+export function combineBarrels(fused: Weapon, one: Weapon, two: Weapon): Weapon {
+  const cooldownSeconds = Math.max(one.cooldownSeconds, two.cooldownSeconds);
+  // What that leaves uneven is taken up to the next half an energy a second.
+  const perSecond = Math.ceil((one.energyPerShot + two.energyPerShot) / cooldownSeconds * 2 - 1e-9) / 2;
+  const { id, name, shape, price, barrels } = fused;
+  const openingCharge = Math.min(one.openingCharge ?? 0, two.openingCharge ?? 0);
+  return {
+    ...one, id, name, shape, price, ...(barrels && { barrels }),
+    cooldownSeconds,
+    energyPerShot: round(perSecond * cooldownSeconds),
+    ammoPerShot: one.ammoPerShot + two.ammoPerShot,
+    openingCharge,
+    second: two,
+  };
 }
 
 export function maxHull(ship: Ship): number {
@@ -884,7 +997,7 @@ export function buildShip(design: ShipDesign, modules: readonly Module[]): Ship 
  */
 export function extensionSpots({ design }: Pick<Ship, "design">): Cell[] {
   const cells = cellsOf(design.grid);
-  const taken = new Set(cells.map(key));
+  const taken = new Set([...cells, ...design.sealed ?? []].map(key));
   const deck = design.deck;
   const frame = deck && playerFrame(deck.seed);
   const rows = design.grid.length;
@@ -976,6 +1089,51 @@ export function moveCell(ship: Ship, from: Cell, to: Cell): Ship {
   return addDeckCells(withoutCell(ship, from), [to]);
 }
 
+/** Deck cells with nothing in them. */
+export function emptyCells(ship: Ship): Cell[] {
+  const taken = new Set(ship.installed.flatMap(coveredCells).map(key));
+  return cellsOf(ship.design.grid).filter(cell => !taken.has(key(cell)));
+}
+
+/** Takes empty cells off the deck for good. */
+export function sealCells(ship: Ship, cells: readonly Cell[], by: Sealing): Ship {
+  const empty = new Set(emptyCells(ship).map(key));
+  const chosen = new Set(cells.map(key));
+  if (chosen.size !== cells.length || ![...chosen].every(cell => empty.has(cell))) {
+    throw new Rejected("Only empty deck cells can be given up");
+  }
+  return cells.reduce<Ship>((after, cell) => {
+    const without = withoutCell(after, cell);
+    return { ...without, design: { ...without.design, sealed: [...without.design.sealed ?? [], { x: cell.x, y: cell.y, by }] } };
+  }, ship);
+}
+
+/** Takes a ship part's cells off the grid, and trims what that leaves empty round the edge. Nothing
+ * may stand on them. The deck moves with the trim, so every other cell keeps its place on the hull. */
+export function removeDeckCells(ship: Ship, gone: readonly Cell[]): Ship {
+  if (!gone.length) return ship;
+  const off = new Set(gone.map(key));
+  const stays = <T extends Cell>(list: readonly T[]) => list.filter(cell => !off.has(key(cell)));
+  const cells = stays(cellsOf(ship.design.grid)), sealed = stays(ship.design.sealed ?? []);
+  const all = [...cells, ...sealed];
+  const dx = Math.min(...all.map(c => c.x)), dy = Math.min(...all.map(c => c.y));
+  const move = <T extends Cell>(list: readonly T[]) => list.map(c => ({ ...c, x: c.x - dx, y: c.y - dy }));
+  const kept = new Set(move(cells).map(key));
+  const width = Math.max(...move(all).map(c => c.x)) + 1;
+  const grid = Array.from({ length: Math.max(...move(all).map(c => c.y)) + 1 }, (_, y) =>
+    Array.from({ length: width }, (_, x) => (kept.has(key({ x, y })) ? "#" : ".")).join(""));
+  const { design } = ship;
+  return {
+    ...ship,
+    design: { ...design, grid,
+      ...(design.reserved && { reserved: move(stays(design.reserved)) }),
+      ...(design.sealed && { sealed: move(sealed) }),
+      ...(design.deck && { deck: { ...design.deck, x: design.deck.x + dx * design.deck.pitch, y: design.deck.y + dy * design.deck.pitch } }),
+    },
+    installed: move(ship.installed),
+  };
+}
+
 /** Adds cells anywhere around the grid. Callers check that they are legal. */
 export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
   const all = [...cellsOf(ship.design.grid), ...extra];
@@ -990,6 +1148,7 @@ export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
     ...ship,
     design: { ...ship.design, grid,
       ...(ship.design.reserved && { reserved: ship.design.reserved.map(r => ({ ...r, x: r.x + shift.x, y: r.y + shift.y })) }),
+      ...(ship.design.sealed && { sealed: ship.design.sealed.map(c => ({ ...c, x: c.x + shift.x, y: c.y + shift.y })) }),
       ...(ship.design.deck && { deck: {
       ...ship.design.deck,
       x: ship.design.deck.x - shift.x * ship.design.deck.pitch,

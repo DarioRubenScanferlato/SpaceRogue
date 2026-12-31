@@ -18,7 +18,7 @@ A weapon with a cooldown between 3 and 5 seconds, such as the Slug cannon, is ne
 Keeping shields up: your defence becomes your damage.
 
 - Builds with: [Deflector screen](../content/modules/shields.md#deflector-screen), [Heavy screen](../content/modules/shields.md#heavy-screen), [Bastion lattice](../content/modules/shields.md#bastion-lattice), [Pip screen](../content/modules/shields.md#pip-screen), [Shield amplifier](../content/modules/utilities.md#shield-amplifier).
-- Pays off with: [Ward hammer](../content/modules/weapons.md#ward-hammer), [Mirror coating](../content/items.md#mirror-coating), [Mirror veil](../content/modules/shields.md#mirror-veil).
+- Pays off with: [Ward hammer](../content/modules/weapons.md#ward-hammer), [Mirror coating](../content/modules/shields.md#mirror-coating), [Mirror veil](../content/modules/shields.md#mirror-veil).
 - Struggles against: Piercing and breaker shots, and little energy left for other weapons.
 
 ### Rapid fire

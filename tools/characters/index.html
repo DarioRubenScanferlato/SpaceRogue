@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talking characters</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { --tint: #ffb347; --dim: #785421; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; color: var(--tint); font: 16px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+      /* Scanlines stay in the background: the portraits and the text are drawn over them. */
+      background: #000 repeating-linear-gradient(#000 0 3px, #111 3px 4px);
+    }
+    h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+    button, input { font: inherit; color: var(--tint); background: #000; border: 1px solid var(--tint); padding: 4px 12px; }
+    button { cursor: pointer; }
+    button[aria-pressed="true"] { color: #000; background: var(--tint); }
+    input[type="number"] { width: 9ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+    .group { display: flex; gap: 6px; align-items: center; }
+    .stage { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+    canvas { display: block; image-rendering: pixelated; background: #000; }
+    #portrait { width: 384px; height: 384px; border: 1px solid var(--dim); }
+    .side { width: 520px; max-width: 100%; }
+    #traits { margin: 0 0 16px; }
+    #typed { min-height: 4.5em; margin: 0 0 8px; }
+    #typed::after { content: "\2588"; }
+    #line { width: 100%; }
+    #gallery { display: grid; grid-template-columns: repeat(auto-fill, 194px); gap: 12px; margin-top: 24px; }
+    #gallery button { padding: 0; border-color: var(--dim); color: var(--tint); background: #000; }
+    #gallery button[aria-pressed="true"] { border-color: var(--tint); outline: 2px solid var(--tint); }
+    #gallery canvas { width: 192px; height: 192px; }
+    #gallery span { display: block; padding: 2px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>&gt; TALKING CHARACTERS (T298)</h1>
+  <div class="bar">
+    <div class="group">
+      <button id="previous" title="Left arrow">&lt; Prev</button>
+      <label>Seed <input id="seed" type="number" min="0" step="1"></label>
+      <button id="next" title="Right arrow">Next &gt;</button>
+      <button id="random">Random</button>
+    </div>
+    <div class="group" id="races"></div>
+    <div class="group" id="expressions"></div>
+    <div class="group"><button id="talk" title="Space">Talk</button></div>
+    <div class="group" id="tints"></div>
+  </div>
+  <div class="stage">
+    <canvas id="portrait" width="96" height="96"></canvas>
+    <div class="side">
+      <p id="traits"></p>
+      <p id="typed"></p>
+      <label>Line to say<br><input id="line" type="text"></label>
+    </div>
+  </div>
+  <div id="gallery"></div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

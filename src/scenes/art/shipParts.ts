@@ -1,12 +1,13 @@
 /** T258. The components a player's hull grows, drawn around the deck cells they brought. They are
  * drawn in pairs about the axis, so the ship stays a ship whichever side holds the cells. */
-import { MID } from "../../game/hull";
+import { GRID_W, MID } from "../../game/hull";
 import type { Frame } from "../../game/frame";
-import type { Fitting, Part } from "../../game/ship";
+import type { Part } from "../../game/ship";
+import { type RewardShape, rewardShapes } from "./rewardShapes";
 import { M } from "./shipPalettes";
 
-/** How many of each component have their equipment aboard. */
-export type Gear = Partial<Record<Fitting, number>>;
+/** How many of each station module are aboard, by its id. */
+export type Gear = Partial<Record<string, number>>;
 
 export interface Brush {
   /** Paints a pixel and its mirror: `d` counts rows out from the axis. */
@@ -55,110 +56,114 @@ function housing(brush: Brush, frame: Frame, part: ReturnType<typeof footprint>)
   }
 }
 
-/** Gun mounts: a turret out past the hull's edge and, with the battery aboard, its barrels. */
-function mount(brush: Brush, frame: Frame, part: ReturnType<typeof footprint>, level: number, guns: number) {
-  const { to, rows } = part;
-  const [, outer] = rows(to);
-  const top = Math.min(reach - 1, Math.max(outer + 2, (frame.half[to + 2] ?? 0) + 2));
-  const centre = to + 2;
-  // A round turret on a short neck, proud of the plate it stands on.
-  for (let x = to - 2; x <= to + 6; x++) {
-    const off = Math.abs(x - centre);
-    const lip = top - Math.max(0, off - 2);
-    for (let d = Math.min(outer + 1, top - 5); d <= lip; d++) {
-      const dome = off <= 2 && d >= top - 4;
-      brush.put(x, d, d === lip || off === 4 ? M.MECH : dome ? M.METAL : M.HULL);
-    }
-  }
-  brush.put(centre, top - 2, M.SIGNATURE);
-  if (!guns) {
-    // The empty socket stays where the gun sat.
-    brush.put(centre, top - 2, M.MECH);
-    return;
-  }
-  const barrel = (d: number, length: number) => {
-    const end = Math.min(73, to + 4 + length);
-    for (let x = centre + 1; x < end; x++) {
-      brush.put(x, d, x === end - 3 ? M.MECH : M.METAL);
-      // A shadow along its inner side, so it reads against plating as well as against space.
-      brush.put(x, d - 1, M.MECH);
-    }
-    // A muzzle brake, a pixel fatter than the barrel.
-    for (let side = -1; side <= 1; side++) brush.put(end, d + side, side ? M.MECH : M.GLOW);
-  };
-  barrel(top - 2, 4 + level * 3);
-  // The second battery gives each turret a twin barrel.
-  if (guns > 1) barrel(top - 5, 4 + level * 3);
+/** Where a shape goes: its left column and the row from the axis that its inner edge sits on. */
+interface Berth {
+  x: number;
+  d: number;
 }
 
-/** Armoured wings: a plate swept aft from the hull's edge, shaped by the seed. */
-function wing(brush: Brush, frame: Frame, part: ReturnType<typeof footprint>, level: number, armoured: boolean) {
-  const { from, to, rows } = part;
-  const style = frame.genes.wing % 4;
-  const aft = Math.max(2, from - 5 - level * 3);
-  const span = 2 + level * 2;
-  for (let x = aft; x <= to + 2; x++) {
-    const [, outer] = rows(x);
-    /** 0 at the leading edge, 1 at the aft tip. */
-    const u = (to + 2 - x) / Math.max(1, to + 2 - aft);
-    const shape = [u, Math.min(1, u * 1.6), u > 0.12 ? 1 : u * 6, 0.35 + 0.65 * Math.min(1, u * 2)][style]!;
-    const half = frame.half[x] ?? 0;
-    const edge = Math.max(outer + 2, half);
-    const tip = Math.min(reach, edge + Math.round(span * shape) + (u > 0.3 ? 1 : 0));
-    const root = x < from - 3 ? Math.max(0, Math.min(half - 1, outer - 3)) : outer + 2;
-    for (let d = root; d <= tip; d++) brush.put(x, d, M.WING);
-    brush.put(x, tip - 1, M.TRIM);
-    if (x === aft) for (let d = root; d <= tip - 1; d++) brush.put(x, d, M.MECH);
-    // Bolted armour, while the bunker is there to need it.
-    if (armoured && (x - aft) % 5 > 1) {
-      for (let d = Math.max(root, tip - 4); d <= tip - 2; d++) brush.put(x, d, (x - aft) % 5 === 3 && d === tip - 3 ? M.MECH : M.METAL);
+const glyphs: Record<string, number> = {
+  H: M.HULL, W: M.WING, m: M.METAL, M: M.MECH, T: M.TRIM, A: M.ACCENT, G: M.GLOW, S: M.SIGNATURE,
+};
+
+const pixelsOf = (rows: readonly string[]) => rows.flatMap((row, r) =>
+  [...row].flatMap((glyph, x) => (glyph === "." ? [] : [{ x, d: rows.length - 1 - r, glyph }])));
+
+/**
+ * The free place nearest the reward's own: off every deck cell, which the fight paints over, clear of the
+ * shapes already there, and close enough to the hull to be bolted to it. A crowded hull keeps the
+ * nominal place, overlap and all, so a reward is never left out.
+ */
+function berth(frame: Frame, rows: readonly string[], want: Berth, taken: (x: number, d: number) => boolean): Berth {
+  const pixels = pixelsOf(rows);
+  const height = rows.length;
+  const free = (at: Berth) => pixels.every(p => {
+    const x = at.x + p.x, d = at.d + p.d;
+    return x >= 1 && x <= GRID_W - 2 && d <= reach && !taken(x, d);
+  }) && pixels.some(p => p.d === 0 && at.d <= (frame.half[at.x + p.x] ?? 0) + 3 && (frame.half[at.x + p.x] ?? 0) > 0);
+  let best: Berth | undefined, price = Infinity;
+  for (let shift = -40; shift <= 40; shift++) {
+    for (let d = 1; d <= reach - height + 1; d++) {
+      const cost = Math.abs(shift) + 3 * Math.abs(d - want.d);
+      if (cost < price && free({ x: want.x + shift, d })) [best, price] = [{ x: want.x + shift, d }, cost];
     }
+  }
+  return best ?? want;
+}
+
+/** Bolts a shape on: a seam where it lies on plating, struts where it stands off it. */
+function bolt(brush: Brush, frame: Frame, shape: RewardShape, rows: readonly string[], at: Berth,
+  claim: (x: number, d: number) => void, taken: (x: number, d: number) => boolean): void {
+  const pixels = pixelsOf(rows);
+  const own = new Set(pixels.map(p => `${at.x + p.x},${at.d + p.d}`));
+  for (const p of pixels) {
+    for (const [dx, dd] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const x = at.x + p.x + dx, d = at.d + p.d + dd;
+      if (d >= 0 && d <= (frame.half[x] ?? 0) && !own.has(`${x},${d}`) && !taken(x, d)) brush.put(x, d, M.MECH);
+    }
+  }
+  for (const p of pixels) {
+    if (p.d !== 0 || p.x % 3 !== 1) continue;
+    const x = at.x + p.x, hull = frame.half[x] ?? 0;
+    for (let d = hull + 1; hull && d < at.d; d++) if (!taken(x, d)) brush.put(x, d, M.METAL);
+  }
+  for (const p of pixels) {
+    const x = at.x + p.x, d = at.d + p.d;
+    brush.put(x, d, glyphs[p.glyph]!);
+    if (shape.jets && p.x === 0 && p.glyph === "G") brush.jet(x - 1, d);
+  }
+  // A pixel of clear space all round, so two rewards never run into one another.
+  for (const p of pixels) {
+    for (let dx = -1; dx <= 1; dx++) for (let dd = -1; dd <= 1; dd++) claim(at.x + p.x + dx, at.d + p.d + dd);
   }
 }
 
-/** A drive assembly: engine pods at the hull's edge, trailing past the stern, and a wider bell. */
-function drive(brush: Brush, frame: Frame, part: ReturnType<typeof footprint>, level: number, powered: boolean) {
-  const { from, rows } = part;
-  const [, outer] = rows(from);
-  const bell = (rear: number, front: number, d0: number, d1: number) => {
-    for (let x = rear; x <= front; x++) {
-      for (let d = d0; d <= d1; d++) {
-        const lip = x === rear + 2 || x === front || d === d0 || d === d1;
-        brush.put(x, d, x === rear ? (powered ? M.GLOW : M.MECH) : lip ? M.MECH : M.METAL);
-      }
+/** The stern bell, widened for a ship that has been feeding it. */
+function wideBell(brush: Brush, frame: Frame) {
+  const rear = Math.max(2, frame.engine.rear - 2), half = frame.engine.half + 1;
+  for (let x = rear; x <= frame.engine.front; x++) {
+    for (let d = 0; d <= half; d++) {
+      brush.put(x, d, x === rear ? M.GLOW : x === rear + 2 || x === frame.engine.front || d === half ? M.MECH : M.METAL);
     }
-    // Flared nozzle lips, so the pod reads as an engine.
-    brush.put(rear, d0 - 1, M.MECH);
-    brush.put(rear, Math.min(reach, d1 + 1), M.MECH);
-    if (powered) for (let d = d0 + 1; d < d1; d += 2) brush.jet(rear - 1, d);
-  };
-  const rear = Math.max(3, Math.min(from - 8, frame.tailX + 1) - level * 2);
-  const front = Math.max(from - 2, rear + 9);
-  const out = Math.min(reach - 1, Math.max(outer + 2, (frame.half[rear + 4] ?? 0) + 3));
-  // A pylon carries a pod that sits out beyond its cells.
-  for (let x = from - 3; x <= from; x++) for (let d = outer; d <= out - 2; d++) brush.put(x, d, M.HULL);
-  bell(rear, front, out - 3 - level, out);
-  if (level > 1) bell(rear + 3, front - 1, Math.max(1, out - 10), Math.max(4, out - 7));
-  bell(Math.max(2, frame.engine.rear - 1 - level), frame.engine.front, 0, frame.engine.half + level);
-  if (!powered) return;
-  for (let x = from; x <= part.to; x += 3) brush.put(x, Math.min(reach, rows(x)[1] + 1), M.GLOW);
+  }
+  for (let d = 0; d < half; d += 2) brush.jet(rear - 1, d);
 }
 
-export function drawParts(brush: Brush, frame: Frame, parts: readonly Part[], pitch: number, gear: Gear): void {
-  const prints = parts.map(part => ({ kind: part.kind, fixed: part.fixed, print: footprint(part, pitch) }));
+/** Where each reward's shape went, as its pixels on the upper side. */
+export interface Placed {
+  from: string;
+  pixels: readonly (Berth & { glyph: string })[];
+}
+
+/** `covered` says which pixels lie under a deck cell. */
+export function drawParts(brush: Brush, frame: Frame, parts: readonly Part[], pitch: number, gear: Gear,
+  covered: (x: number, d: number) => boolean): Placed[] {
+  const placed: Placed[] = [];
+  const prints = parts.map(part => ({ from: part.from, print: footprint(part, pitch), fixed: part.fixed }));
   // Every blister first, then what bolts onto them, so none of it is plated over.
   for (const { print } of prints) housing(brush, frame, print);
-  // Last first: a twin with nothing to show must not paint over the one that has.
-  for (let i = prints.length - 1; i >= 0; i--) {
-    const { kind, fixed, print } = prints[i]!;
-    const nth = prints.slice(0, i + 1).filter(other => other.kind === kind && !other.fixed).length;
-    // A second of a kind develops both, since each is drawn on both sides.
-    const level = parts.filter(part => part.kind === kind).length;
-    const aboard = gear[kind] ?? 0;
+  const claimed = new Set<string>();
+  const taken = (x: number, d: number) => claimed.has(`${x},${d}`) || covered(x, d);
+  const claim = (x: number, d: number) => void claimed.add(`${x},${d}`);
+  const seen: Record<string, number> = {};
+  // In the order they were taken, so a new reward never moves an old one.
+  for (const { from, print, fixed } of prints) {
+    const shape = from && rewardShapes[from];
+    if (!shape) continue;
+    const nth = (seen[from] = (seen[from] ?? 0) + 1);
     // A perk's equipment is part of the ship.
-    const equipped = fixed ? level : nth <= aboard ? Math.min(level, aboard) : 0;
-    if (kind === "mount") mount(brush, frame, print, level, equipped);
-    else if (kind === "wing") wing(brush, frame, print, level, equipped > 0);
-    else if (kind === "drive") drive(brush, frame, print, level, equipped > 0);
+    const rows = fixed || nth <= (gear[from] ?? 0) ? shape.rows : shape.bare ?? shape.rows;
+    const width = shape.rows[0]!.length;
+    const hull = frame.half[Math.round((print.from + print.to) / 2)] ?? 0;
+    const want = {
+      x: shape.start(print.from, print.to, width),
+      d: Math.max(1, Math.min(reach - shape.rows.length + 1, Math.max(print.outer + 1, hull - 1))),
+    };
+    // Its place is chosen with the equipment aboard, so selling a module leaves the mounting where it was.
+    const at = berth(frame, shape.rows, want, taken);
+    bolt(brush, frame, shape, rows, at, claim, taken);
+    placed.push({ from, pixels: pixelsOf(rows).map(p => ({ x: at.x + p.x, d: at.d + p.d, glyph: p.glyph })) });
+    if (from === "exhaust-feed") wideBell(brush, frame);
   }
+  return placed;
 }

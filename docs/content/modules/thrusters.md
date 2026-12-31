@@ -241,13 +241,32 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Ramming jets
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 27 credits
-- Trade-off: Dodge for damage using power your guns could use.
+- Trade-off: Dodge to hit harder, using power your guns could use.
 - Type: Thruster
 - Starter: No
 - Shape: `##` (2 cells)
-- Stats: Give 15% evasion. Each dodge deals 2 damage to the attacker.
+- Stats: Give 15% evasion. Each dodge adds 2 damage to your next volley. Several dodges add up.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 3
+> - Flags: Interesting but rework
+> - Batch: 10
+> - Rarity: Uncommon
+> - Cost: 27 credits
+> - Trade-off: Dodge for damage using power your guns could use.
+> - Type: Thruster
+> - Starter: No
+> - Shape: `##` (2 cells)
+> - Stats: Give 15% evasion. Each dodge deals 2 damage to the attacker.
+>
+> > **Owner comment:** each dodge adds 2 dmg to the next volley

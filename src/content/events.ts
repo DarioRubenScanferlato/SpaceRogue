@@ -71,6 +71,19 @@ export const recutEvent: GameEvent = {
   ],
 };
 
+/** T285, awaiting the owner's review. It has no picture of its own until the entry is approved. */
+export const upgradeEvent: GameEvent = {
+  id: "moonlighting-welder",
+  name: "Moonlighting welder",
+  situation: "A welder has one upgrade left on her tug. Part of the last ship is still attached to it.",
+  choices: [
+    deal("Pay 45 credits", "She counts them twice, then welds with the visor up.", { creditCost: 45 }, { kind: "perk" }),
+    risk("Hold the torch", {}, 50, "The seam holds. She asks if you’ve done this before. You have not.", [{ kind: "perk" }],
+      "The torch finds a fuel line. She keeps the part and you keep the hole.", [damage(6)]),
+    deal("Move along", "She covers the part with a tarp shaped exactly like it.", {}),
+  ],
+};
+
 export const events: NonEmpty<GameEvent> = [
   {
     id: "silent-freighter",
@@ -256,4 +269,60 @@ export const courierEvents: readonly GameEvent[] = [
       "The rack leaves first. In pieces.", [damage(6)]),
     risk("Disarm it", { fuelCost: 4 }, 90, "The timer blinks twelve o’clock.", [{ kind: "module", pool: "weapon" }],
       "There was a second timer.", [damage(3)])),
+];
+
+/** Approved in Batch 10, built by T296: they change the shape and use of the deck. */
+export const deckEvents: GameEvent[] = [
+  { id: "foundry-twins", name: "Foundry twins", situation: "“Two guns. One trigger.” The foundry offers to fuse a pair.",
+    choices: [
+      deal("Fuse two guns", "Sparks, a clang, and one very smug gun.", {}, { kind: "fuse" }),
+      deal("Leave", "Your guns stay single.", {}),
+    ] },
+  { id: "sealed-gallery", name: "Sealed gallery", situation: "A vault door is wedged into a station wreck.",
+    choices: [
+      deal("Weld two cells", "The door is braced. Grab it quickly.", {}, { kind: "weld", by: "weld" }, { kind: "vault" }),
+      deal("Leave the door", "It stays wedged for the next visitor.", {}),
+    ] },
+  { id: "shipwrights-crate", name: "Shipwright’s crate", situation: "A shipwright wants a crate hauled to the station.",
+    choices: [
+      deal("Haul it", "It is marked DO NOT UNFOLD. Yet.", {}, { kind: "crate" }),
+      deal("Refuse", "The shipwright sits on the crate and waits.", {}),
+    ] },
+  { id: "stowaway-tinker", name: "The stowaway tinker", situation: "A mechanic is living in your vents.",
+    choices: [
+      deal("Give them a workshop", "They move in with forty spanners and a kettle.", {}, { kind: "weld", by: "workshop", adjacent: true }),
+      deal("Drop them at the next dock", "They leave a note and take your good spoon.", {}),
+    ] },
+];
+
+/** Not met on the map: it opens after every third win with a tinker aboard. */
+export const tinkerWork: GameEvent = {
+  id: "tinker-work",
+  name: "The tinker",
+  situation: "Three wins. The tinker climbs out of the vents with a spanner.",
+  choices: [deal("Pick a module", "Done. Don’t ask about the spare screws.", {}, { kind: "tinker" })],
+};
+
+const graft = (label: string, text: string, kind: "splinter" | "leech" | "spark") =>
+  deal(label, text, {}, { kind: "graft", graft: kind, hull: 4 });
+
+/** Approved in Batch 10, built by T297: they change what you carry and how your guns work. */
+export const weaponEvents: GameEvent[] = [
+  { id: "vow-of-one-gun", name: "Vow of one gun", situation: "A gunnery monk will tune one weapon, if you give up the rest.",
+    choices: [
+      deal("Take the vow", "The monk hums at the barrel for an hour. It is very good now.", {}, { kind: "vow" }),
+      deal("Decline", "The monk nods at your other guns, politely.", {}),
+    ] },
+  { id: "loaned-legend", name: "Loaned legend", situation: "A rental clerk has polished the serial number off a Legendary module.",
+    choices: [
+      deal("Borrow it", "Sign here, here, and on the warhead.", {}, { kind: "loan", price: 30 }),
+      deal("Leave", "The clerk shines it again.", {}),
+    ] },
+  { id: "grafting-table", name: "The grafting table", situation: "A ship surgeon can graft one trait onto a weapon. It costs some hull.",
+    choices: [
+      graft("Splinter", "It now shares itself around.", "splinter"),
+      graft("Leech", "It looks hungry.", "leech"),
+      graft("Spark", "It hasn’t stopped ticking.", "spark"),
+      deal("Leave", "The surgeon puts the saw away.", {}),
+    ] },
 ];

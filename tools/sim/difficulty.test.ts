@@ -7,6 +7,6 @@ it("records where and why an unfinished run ended, the same each time", () => {
   expect(run.end).not.toBe("win");
   expect(run.death).toMatchObject({ act: run.entries.length });
   expect(campaign(1, 0, "Cautious", "blockade")).toEqual(run);
-  expect(campaign(68, 0, "Cautious", "dealer").death).toBeUndefined();
+  expect(campaign(61, 0, "Cautious", "dealer").death).toBeUndefined();
   expect(difficulty([run])).toContain(run.death!.cause);
 });

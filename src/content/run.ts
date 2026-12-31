@@ -1,14 +1,15 @@
 import type { ActConfig, RunConfig } from "../game/run";
+import { factions } from "./factions";
 import { bellBuoy, dreadnought, enemies, nightShift, scrapperTender } from "./enemies";
 import { consumables } from "./consumables";
 import { betaVoice } from "./eventVoice";
-import { courierEvents, escortEvent, events, lastingEvents, recutEvent } from "./events";
-import { betaWeapons, heirloomGun, plasmaSpark } from "./modules/weapons";
+import { weaponEvents, courierEvents, deckEvents, escortEvent, events, lastingEvents, recutEvent, tinkerWork, upgradeEvent } from "./events";
+import { betaWeapons, heirloomGun, plasmaSpark, bloodLance } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
-import { overdriveCore, weldingPlant } from "./modules/reactors";
-import { betaShields, flywheelBarrier } from "./modules/shields";
-import { betaUtilities } from "./modules/utilities";
+import { cowardsCore, overdriveCore, weldingPlant } from "./modules/reactors";
+import { betaShields, bounceScreen, flywheelBarrier } from "./modules/shields";
+import { betaUtilities, jumperCables, shipwrightCrate } from "./modules/utilities";
 import { escapeBurner } from "./modules/thrusters";
 import { boosters } from "./modules/boosters";
 import { dronePorts } from "./modules/dronePorts";
@@ -36,12 +37,14 @@ export const defaultRun: RunConfig = {
 };
 
 const betaLayers = 15; // The sixteenth jump is the station.
-const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent]);
+const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, escortEvent, recutEvent, upgradeEvent,
+  ...deckEvents, ...weaponEvents]);
 
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
   "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
-  "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper"];
+  "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper",
+  "cowards-core", "blood-lance", "echo-barrel"];
 
 // D37: ordinary enemies of each later act in thirds, weakest first. Ranked by `npm run sim -- --ratings`:
 // enemy wins, then hull taken from the fleets entering that act.
@@ -114,6 +117,12 @@ export const betaRun: RunConfig = {
   },
   events: betaEvents,
   scarceModules,
+  // The catalogue's Rare modules. Last gun is Unique and Backdraft Legendary.
+  vaultModules: scarceModules.filter((id) => id !== "last-gun" && id !== "backdraft"),
+  crate: shipwrightCrate,
+  legendaryModules: ["backdraft"],
+  tinkerWork,
+  factions,
   fightChoices: true,
   transitionRepair: 0.5,
   spreadWeaponPower: true,
@@ -123,7 +132,8 @@ export const betaRun: RunConfig = {
     ...port,
     consumables,
     items: betaItems,
-    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper],
+    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper,
+      cowardsCore, bounceScreen, jumperCables, bloodLance],
     bonus: { ...port.bonus, special: { chance: 0.6, heirloom: heirloomGun } },
     perks,
     prices: { ...port.prices, droneUnits: 6, repair: 3 },

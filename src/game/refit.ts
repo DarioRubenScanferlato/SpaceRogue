@@ -108,7 +108,7 @@ export function stationFit(ship: Ship, module: Pick<Module, "shape" | "fitting">
 export function attachReward(ship: Ship, module: Module): Ship {
   const fit = stationFit(ship, module);
   if (!fit) throw new Rejected("The hull has no room for that component");
-  const grown = grow(ship, fit.cells, module.fitting ?? "pod");
+  const grown = grow(ship, fit.cells, module.fitting ?? "pod", module.id);
   const { x, y, rotation } = fit;
   // Growing left or up moved the grid over, and the new cells with it.
   const placed = { module, rotation, x: Math.max(0, x), y: Math.max(0, y), uid: ship.nextUid, upgrades: 0 };
@@ -123,7 +123,7 @@ export function attachPerk(ship: Ship, perk: Perk): Ship {
   const { deck, parts = [] } = ship.design;
   const fit = deck && stationFit(ship, { shape: ["##"], fitting: perk.fitting });
   if (!fit) return after;
-  const part: Part = { kind: perk.fitting, fixed: true,
+  const part: Part = { kind: perk.fitting, fixed: true, from: perk.id,
     cells: fit.cells.map(c => ({ x: deck.x + c.x * deck.pitch, y: deck.y + c.y * deck.pitch })) };
   return { ...after, design: { ...after.design, parts: [...parts, part] } };
 }
@@ -157,10 +157,11 @@ export function attachPods(ship: Ship, count: number): Ship {
   return grow(ship, cells, "pod");
 }
 
-function grow(ship: Ship, cells: Cell[], kind: Part["kind"]): Ship {
+function grow(ship: Ship, cells: Cell[], kind: Part["kind"], from?: string): Ship {
   const { deck, parts = [] } = ship.design;
   const grown = addDeckCells(ship, cells);
   if (!deck) return grown;
-  const part: Part = { kind, cells: cells.map(c => ({ x: deck.x + c.x * deck.pitch, y: deck.y + c.y * deck.pitch })) };
+  const part: Part = { kind, ...(from && { from }),
+    cells: cells.map(c => ({ x: deck.x + c.x * deck.pitch, y: deck.y + c.y * deck.pitch })) };
   return { ...grown, design: { ...grown.design, parts: [...parts, part] } };
 }

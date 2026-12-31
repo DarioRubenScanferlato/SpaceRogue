@@ -2,12 +2,14 @@ import { expect, it } from "vitest";
 import { stationModules } from "../../content/modules/station";
 import { betaRun, defaultRun } from "../../content/run";
 import { paintCount } from "../../game/hull";
-import { attachPods, attachReward, podFit } from "../../game/refit";
+import { attachPods, attachPerk, attachReward, podFit } from "../../game/refit";
 import { Rng } from "../../game/rng";
 import { createRun } from "../../game/run";
 import { cellsOf, extendGrid, extensionSpots, type Cell, type Module, type Ship } from "../../game/ship";
-import { type Finish, finishes, finishOf, generatedSprite, playerNozzles, playerSprite, primer } from "./generatedShip";
+import { type Finish, finishes, finishOf, generatedSprite, playerNozzles, playerSprite, primer, rewardPlaces } from "./generatedShip";
 import { PALETTES } from "./shipPalettes";
+import { perks } from "../../content/perks";
+import { rewardShapes } from "./rewardShapes";
 
 const [battery, bunker, vane] = stationModules as [Module, Module, Module];
 const finishNames = Object.keys(finishes) as Finish[];
@@ -74,16 +76,58 @@ it("replays the same pixels, and gives each upgrade path its own shape", () => {
   expect(new Set(silhouettes).size).toBe(paths.length);
 });
 
-it("earns colour: primer at first, then the seed's paint on the new hardware, then the whole hull", () => {
+/** How many of these pixels, on either side of the hull, fall under a deck cell. */
+function covered(ship: Ship, pixels: readonly string[]): number {
+  const deck = ship.design.deck!;
+  const cells = new Set(cellsOf(ship.design.grid).map(cell => `${cell.x},${cell.y}`));
+  return pixels.filter(pixel => {
+    const [x, d] = pixel.split(",").map(Number) as [number, number];
+    return [23 - d, 24 + d].some(y => cells.has(`${Math.floor((x - deck.x) / deck.pitch)},${Math.floor((y - deck.y) / deck.pitch)}`));
+  }).length;
+}
+
+it("gives each station reward its own shape, alone and beside any other (T288)", () => {
+  const rewards = [
+    ...perks.map(perk => (ship: Ship) => attachPerk(ship, perk)),
+    ...stationModules.map(module => (ship: Ship) => attachReward(ship, module)),
+  ];
+  expect(rewards).toHaveLength(Object.keys(rewardShapes).length);
+  for (const seed of [1, 3, 4, 8, 12]) {
+    const ship = offers(seed)[seed % 3]!;
+    const shape = (of: Ship) => playerSprite(of).data.map(pixel => (pixel ? "1" : "0")).join("");
+    const alone = rewards.map(give => shape(give(ship)));
+    const pairs = rewards.flatMap((first, i) => rewards.slice(i + 1).map((second, j) =>
+      ({ i, j: i + 1 + j, drawn: shape(second(first(ship))) })));
+    const all = [shape(ship), ...alone, ...pairs.map(pair => pair.drawn)];
+    expect({ seed, shapes: new Set(all).size }).toEqual({ seed, shapes: all.length });
+    // Neither of a pair hides behind the other, and neither lies under a deck cell, where a fight paints over it.
+    for (const { i, j } of pairs) {
+      const grown = rewards[j]!(rewards[i]!(ship));
+      const [first, second] = rewardPlaces(grown).map(placed => new Set(placed.pixels.map(p => `${p.x},${p.d}`)));
+      const shared = [...first!].filter(pixel => second!.has(pixel)).length;
+      expect({ seed, i, j, shared, under: covered(grown, [...first!, ...second!]) }).toEqual({ seed, i, j, shared: 0, under: 0 });
+    }
+  }
+}, 30_000);
+
+it("draws every reward's shape on an even grid, with its bare mounting the same size", () => {
+  for (const [id, { rows, bare = rows }] of Object.entries(rewardShapes)) {
+    expect({ id, widths: new Set([...rows, ...bare].map(row => row.length)).size }).toEqual({ id, widths: 1 });
+    expect({ id, height: bare.length }).toEqual({ id, height: rows.length });
+  }
+});
+
+it("keeps its primer through station rewards, which still change its shape (T302)", () => {
   const ship = offers(3)[1]!;
   const own = PALETTES[ship.design.deck!.seed % PALETTES.length]!;
   const plain = new Set(Object.values(primer(own, finishOf(ship.design.deck!.seed)).c).map(colour => colour.slice(1)));
   const painted = (of: Ship) => playerSprite(of).data.filter(pixel => pixel && !plain.has(pixel)).length;
+  const solid = (of: Ship) => playerSprite(of).data.map(Boolean);
   const one = attachReward(ship, battery);
   const two = attachReward(one, vane);
-  expect(painted(ship)).toBe(0);
-  expect(painted(one)).toBeGreaterThan(0);
-  expect(painted(two)).toBeGreaterThan(painted(one));
+  expect([painted(ship), painted(one), painted(two)]).toEqual([0, 0, 0]);
+  expect(solid(one)).not.toEqual(solid(ship));
+  expect(solid(two)).not.toEqual(solid(one));
 });
 
 it("leaves the yard in one of four neutral finishes, the same one every time", () => {
@@ -97,12 +141,12 @@ it("leaves the yard in one of four neutral finishes, the same one every time", (
     expect(finishOf(offers(seed).find(o => o.design.id === ship.design.id)!.design.deck!.seed)).toBe(finish);
   }
   expect([...seen].sort()).toEqual([...finishNames].sort());
-  // The second station paints over it, whichever it was.
-  const painted = attachReward(attachReward(offers(3)[1]!, battery), vane);
-  for (const name of finishNames) expect(playerSprite(painted).data).not.toContain(hullColour(name));
+  // Two stations later it is still in the same one.
+  const worked = attachReward(attachReward(offers(3)[1]!, battery), vane);
+  expect(finishNames.filter(name => playerSprite(worked).data.includes(hullColour(name)))).toEqual([finishOf(worked.design.deck!.seed)]);
 });
 
-it("drops the equipment's details when it leaves, and keeps the structure and paint", () => {
+it("drops the equipment's details when it leaves, and keeps the structure", () => {
   const ship = offers(5)[0]!;
   const solid = (of: Ship) => playerSprite(of).data.map(Boolean);
   for (const module of stationModules) {
@@ -114,6 +158,5 @@ it("drops the equipment's details when it leaves, and keeps the structure and pa
     const gone = before.filter((filled, i) => filled && !kept[i]).length;
     expect(gone).toBeLessThan(before.filter(Boolean).length / 8);
     expect(kept.filter(Boolean).length).toBeGreaterThan(solid(ship).filter(Boolean).length);
-    expect(playerSprite(without).data).toContain(PALETTES[ship.design.deck!.seed % PALETTES.length]!.c.trim.slice(1));
   }
 });

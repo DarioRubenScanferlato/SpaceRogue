@@ -1,6 +1,6 @@
 import { releaseMinimum } from "../game/battle";
 import { runConfig } from "./runConfig";
-import { cellsOf, baseModule, type Effect, type Job, type Module, type WeaponTrait } from "../game/ship";
+import { graftRepair, cellsOf, baseModule, type Effect, type Job, type Module, type WeaponTrait } from "../game/ship";
 
 export interface Stat {
   label: string;
@@ -39,7 +39,8 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
   switch (module.type) {
     case "reactor":
       return [
-        { label: "Energy/s", value: module.energyPerSecond, text: `${module.energyPerSecond}` },
+        { label: "Energy/s", value: module.energyPerSecond, text: module.hurtEnergyPerSecond
+          ? `${module.energyPerSecond}, ${module.hurtEnergyPerSecond} hurt` : `${module.energyPerSecond}` },
         { label: "Energy cap", value: module.energyCap, text: `${module.energyCap}` },
         { label: "Start energy", value: module.startingEnergy, text: `${module.startingEnergy}` },
         { label: "Fuel economy", value: module.secondsPerFuel, text: `${module.secondsPerFuel} s/fuel` },
@@ -47,6 +48,12 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
       ];
     case "weapon": {
       const perSecond = (amount: number) => Math.round((amount / module.cooldownSeconds) * 100) / 100;
+      // An Echo barrel has no damage of its own to show.
+      if (module.echo) return [
+        { label: "Cooldown", value: module.cooldownSeconds, text: `${module.cooldownSeconds} s`, isCost: true },
+        { label: "Energy used/s", value: perSecond(module.energyPerShot), text: `${perSecond(module.energyPerShot)}`, isCost: true },
+        cells,
+      ];
       // A ramping weapon shows its first and best numbers, with the bar at its best.
       const ramp = module.trait?.kind === "ramp" ? module.trait : undefined;
       // An upgrade raises the first hit, and the ramp's limit stays where it is.
@@ -109,6 +116,18 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
 }
 
 /** What a module does that bars can't show. */
+/** What an event has done to this weapon on your ship (T297). */
+export function gunMarks(module: Module): string[] {
+  if (module.type !== "weapon") return [];
+  return [
+    ...(module.vowed ? ["Your one gun: 60% more damage, and it stays fitted"] : []),
+    ...(module.graft === "splinter" ? ["Splinter graft: half damage to every other ship and drone"] : []),
+    ...(module.graft === "leech" ? [`Leech graft: a kill repairs ${graftRepair} hull`] : []),
+    ...(module.graft === "spark" ? ["Spark graft: starts each fight charged"] : []),
+    ...(module.loan !== undefined ? [`On loan: pay ${module.loan} credits at a shop, or lose it at the station`] : []),
+  ];
+}
+
 export function moduleNotes(module: Module): string {
   if (module.type === "booster") {
     const b = module.boost;
@@ -125,6 +144,10 @@ export function moduleNotes(module: Module): string {
     }
   }
   const notes = "effects" in module ? (module.effects ?? []).map(describeEffect) : [];
+  if (module.type === "weapon" && module.echo) {
+    notes.push("Repeats the last volley another gun fired, and pays its ammo. Waits, charged, until there is one. Damage boosts beside it do nothing");
+  }
+  notes.push(...gunMarks(module));
   if (module.type === "weapon" && module.slow) {
     const { target, seconds } = module.slow;
     const who = target === "all" ? "all enemy modules" : target === "random" ? "one random enemy module" : target.name;
@@ -164,9 +187,14 @@ export function moduleNotes(module: Module): string {
     notes.push(`Brownout cuts enemy reactor output by ${reduction}/s for ${seconds}s. Hits stack independently.`);
   }
   if (module.type === "weapon" && module.trait) notes.push(describeTrait(module.trait));
+  if (module.type === "weapon" && module.leech) notes.push(`Each shot that damages a hull repairs ${module.leech} of yours`);
   if (module.type === "weapon" && module.loneFactor) notes.push("Double damage while it is the only weapon on the deck");
   if (module.type === "weapon" && module.exhaust) notes.push(`Touching a thruster, each shot adds ${module.exhaust} Overheat`);
   if (module.type === "weapon" && module.grows) notes.push("Each enemy ship it kills adds 1 damage and 1s of cooldown for the run");
+  if (module.type === "reactor" && module.hurtEnergyPerSecond) {
+    notes.push(`Makes ${module.hurtEnergyPerSecond} energy/s while your hull is below half`);
+  }
+  if (module.type === "shield" && module.bounce) notes.push(`Each shot it stops costs the attacker ${module.bounce} hull`);
   if (module.type === "reactor" && module.perWeapon) notes.push(`+${module.perWeapon} energy/s for each weapon it touches`);
   if (module.type === "cargoBay") {
     for (const effect of module.effects ?? []) if (effect.kind === "hopper") notes.push(describeEffect(effect));
@@ -180,6 +208,13 @@ export function moduleNotes(module: Module): string {
     notes.push(`${job} every ${action.seconds}s. Launch: 1 drone unit and ${launchEnergy} energy. Upkeep: ${upkeep}/s.`);
   }
   if (module.type === "utility" && module.job) notes.push(describeJob(module.job));
+  if (module.id === "shipwright-crate") notes.push("Dead weight. Keep it on the deck: at the act’s station it unfolds into 3 new cells");
+  if (module.type === "weapon" && module.second) {
+    const { name, shots, damage, firstHit } = module.second;
+    notes.push(`Then ${name}: ${shots} × ${damage}${firstHit ? ` + ${firstHit}` : ""} damage on the same charge`);
+    const extra = moduleNotes(module.second);
+    if (extra) notes.push(extra);
+  }
   if (module.type === "weapon" && module.release) {
     const scales = module.release === "shots" ? "Shots scale" : module.overheat ? "Damage and Overheat scale" : "Damage scales";
     notes.push(`Stores up to ${module.energyPerShot} energy and fires when you press Release, from ${releaseMinimum} energy. ${scales} with the store. Keeps its store without power`);
@@ -225,8 +260,14 @@ export function describeEffect(effect: Effect): string {
     case "tuning": return effect.output
       ? `First reactor +${effect.output}/s · all burn fuel ${Math.round((1 / effect.fuelFactor - 1) * 100)}% faster`
       : `First reactor ${effect.capacity} storage · this run`;
+    case "deadMan": return "Once a run, a killing hit leaves you at 1 hull with your weapons charged";
+    case "scar": return `The first time each fight your hull drops below half: +${effect.maxHull} maximum hull for the run, and repair ${effect.repair}`;
+    case "overflow": return `While storage is full the reactor keeps burning, and every ${effect.per} spare energy deals ${effect.damage} damage`;
+    case "chain": return `Destroying a ship or drone adds ${effect.fraction === 0.5 ? "half" : `${effect.fraction * 100}% of`} a charge to all your weapons`;
     case "maxHull":
       return `${signed(effect.amount)} maximum hull`;
+    case "jumper":
+      return `When a weapon beside it fires, every other weapon beside it gains ${effect.seconds}s of charge`;
     case "evasion": return `+${Math.round(effect.amount * 100)}% evasion, with nothing to power`;
     case "crit": return `${Math.round(effect.chance * 100)}% chance a weapon shot deals ×${effect.factor} damage`;
     case "fuelHeat": return `Each fuel burnt in a fight adds ${effect.stacks} Overheat to the enemy`;

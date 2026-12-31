@@ -4,9 +4,9 @@ import { campaign, sample, type Attempt } from "./campaign";
 import { actReport, compare, seedMargin } from "./campaignReport";
 
 it.each([
-  [17, 0, "dealer"],
-  [17, 0, "blockade"],
-  [7, 1, "smugglers"],
+  [61, 0, "dealer"],
+  [9, 0, "blockade"],
+  [209, 0, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);
   expect(result).toMatchObject({ end: "win", jumps: 48 });
@@ -15,8 +15,8 @@ it.each([
 });
 
 it("distinguishes a fatal station fight from a clear and from running out of fuel", () => {
-  expect(campaign(4, 0, "Cautious", "blockade")).toMatchObject({ end: "hull", jumps: 16 });
-  expect(campaign(105, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 27 });
+  expect(campaign(6, 0, "Cautious", "blockade")).toMatchObject({ end: "hull", jumps: 16 });
+  expect(campaign(3, 0, "Cautious", "smugglers")).toMatchObject({ end: "fuel", jumps: 19 });
 });
 
 it("replays both routes for each ship and applies the same mod to every offer", () => {
@@ -63,8 +63,8 @@ it("records each rest choice once and can force exploration without changing the
 });
 
 it("reports each act separately and distinguishes arrival from victory", () => {
-  const win = campaign(17, 0, "Cautious", "dealer");
-  const loss = campaign(4, 0, "Cautious", "blockade");
+  const win = campaign(61, 0, "Cautious", "dealer");
+  const loss = campaign(6, 0, "Cautious", "blockade");
   const report = actReport([win, loss]);
   expect(report).toContain("1 | 2 | 1 | 50.0%");
   expect(report).toContain("2 | 1 | 1 | 100.0%");

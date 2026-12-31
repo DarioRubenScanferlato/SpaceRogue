@@ -17,7 +17,7 @@ export function shipComparison(ship: Ship) {
       { label: "Free cells", value: free, color: colors.goods },
     ],
     equipment: [
-      [weapon.name, `${weapon.shots} × ${weapon.damage}${heat} every ${weapon.cooldownSeconds}s`],
+      [weapon.name, `${weapon.echo ? "Repeats a volley" : `${weapon.shots} × ${weapon.damage}`}${heat} every ${weapon.cooldownSeconds}s`],
       [reactor.name, `${reactor.energyPerSecond}/s   •   ${reactor.startingEnergy}/${reactor.energyCap} stored`],
       [bay.name, `${bay.capacity} cargo`],
     ],

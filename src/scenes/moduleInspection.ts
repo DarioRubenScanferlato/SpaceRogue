@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { boostDetails } from "./boosterLinks";
 import { resolvedDeck } from "../game/battle";
 import { pinnedInspection } from "./itemInspection";
@@ -65,7 +66,10 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
   const bindings = new Map<GameObjects.GameObject, Subject>();
   let current: Subject | undefined;
   let pinned = false;
+  let unpin: (() => void) | undefined;
   function hide() {
+    unpin?.();
+    unpin = undefined;
     if (pinnedInspection.get(scene) === card) pinnedInspection.delete(scene);
     current = undefined;
     pinned = false;
@@ -84,6 +88,7 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
   function show(subject: Subject, pin = false) {
     if (!card.active || ((pinned || selected || pinnedInspection.get(scene)?.depth === card.depth) && !pin)) return;
     if (pin) pinnedInspection.set(scene, card);
+    if (pin) unpin ??= closesOnEscape(card, hide);
     current = subject;
     pinned = pin;
     const { module } = subject;
@@ -110,7 +115,7 @@ export function moduleInspection(scene: Scene, x: number, y: number, width: numb
       bars.fillStyle(colors.track).fillRect(122, top + 6, w, 5);
       bars.fillStyle(s.isCost ? colors.cost : colors.good).fillRect(122, top + 6, w * Math.min(1, s.value / (s.max || 1)), 5);
     });
-    const volley = module.type === "weapon"
+    const volley = module.type === "weapon" && !module.echo
       ? `Per volley   •   ${module.shots} × ${module.damage}${module.firstHit ? " + " + module.firstHit : ""} damage   /   ${module.ammoPerShot ? module.ammoPerShot + " ammo" : module.energyPerShot + " energy"}` : "";
     description = [volley, moduleNotes(module), subject.note].filter(Boolean).join("\n");
     note.setY(68 + stats.length * 23);

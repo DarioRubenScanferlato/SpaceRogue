@@ -26,13 +26,13 @@ The rule that combat resolves automatically, with the player only allocating ene
 
 **Edges.** With no fuel a reactor stops producing, and stored energy can still be spent. If neither side can hurt the other, the battle ends with no rewards. When both sides fire at once, the player's shot resolves first. The port warns when you leave without a weapon.
 
-**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](shield-study.md) for costs and measured results.
+**Shields.** Rechargeable shields start empty on both sides. Each keeps its own points. A hit drains active shields in random order before reaching hull. Only Ablative shell opens full because it cannot recharge. Emergency bubble starts empty and buys protection once below half hull. See the [shield comparison](shield-study.md) for costs and measured results. A ship holding points shows a shell round its hull: thicker and brighter for each point, faint while stunned, and gone at zero. Shots a shield stops land on it (T289).
 
 The listed time is for one point at full power. Divide energy per point by actual power to get the time at lower power. A Deflector needs 3 energy over at least 3 seconds. At 0.5 energy/s it takes 6 seconds. Charging pauses without power, during Stun or at capacity. Idle-charge needs a full store and Fuel-fed spends one fuel for two points. Extra capacity from a Field spacer starts empty.
 
 **Sharing energy.** Alpha powers the cheapest weapons first. In beta (D36), each reactor gives its assigned weapons 0.5 energy per second in seeded rounds until demand or generation runs out. Other modules retain their priority. The player can still allocate stored power manually.
 
-**Draw rates.** Avoid rates that aren't a multiple of 0.5 a second.
+**Draw rates.** Avoid rates that aren't a multiple of 0.5 a second. Where a card's energy and time give one, keep the time and round the energy up (T104, D63).
 
 **Elites (T101, D34).** Keep the first third of each sixteen-jump beta act free of elites. Scatter three or four visible elite battles on distinct steps from seven through fifteen. Keep a route to the boss that avoids them.
 
@@ -54,7 +54,11 @@ Each gun shows time to impact. Warnings brighten for the last two seconds. Some 
 
 **Timed defences (T223, beta playtest).** Set a powered shield or powered evasion drive to zero for two battle seconds. Its row counts down until ready. Restoring allocation starts two seconds of bonus. A shield triples the charge bought by each unit of energy. A drive adds 35 percentage points of evasion while its upkeep is paid, with the usual 60% total cap. Free charge, passive fins, fuel boosters and shields with no energy draw gain nothing.
 
-Pause to move sliders. Only simulated steps count. Cutting power again ends the burst. A partial setting starts the timer too, so give jets their full upkeep. Stun and power shortages waste time in the window. Keep shields on through rapid volleys, use a long windup to reset, or risk the jets against a piercing shot. Releasing power after a hit leaves more for the gun during an exposed core. [Matched results](opening-study.md#timed-defences-t223).
+Pause to change power. Only simulated steps count. Cutting power again ends the burst. A partial setting starts the timer too, so give jets their full upkeep. Stun and power shortages waste time in the window. Keep shields on through rapid volleys, use a long windup to reset, or risk the jets against a piercing shot. Releasing power after a hit leaves more for the gun during an exposed core. [Matched results](opening-study.md#timed-defences-t223).
+
+## Setting power (T274, T275)
+
+Energy is drawn as blue rectangles, light when full and dark when empty (owner, T274). Each is half a unit: stored energy, a module's charge and its power setting all use them. A module has an off switch and one cell for each 0.5 of energy a second it can use. Click a cell to set that rate, or turn the wheel for one step. Cells its reactor can't feed are striped. A stunned or dry module keeps its setting with a faded switch. The fight and the Power tab draw the same control.
 
 ## Overheat
 
@@ -228,6 +232,40 @@ A rescued ship fights on the player's side. It has 6 hull and one gun (1 damage 
 
 Night Shift dims its station on a clock tied to its floodlight cannon. Both ships lose half their output for four seconds, ending as the cannon fires. The cannon is already charged, so the dark doesn't delay it. Below half hull the dark starts as the cannon fires instead, and the station's shield is down while it lasts. A warning counts down three seconds before each one. Stored energy covers the gap, as with any brownout.
 
+## Crits
+
+A crit is a shot that deals double damage (owner, T293). Content text says “crits” and doesn’t repeat what that means.
+
+## Factions (T273)
+
+Seven ordinary enemies fly for [four factions](../content/factions.md) on map encounters. Each keeps its guns, warning cues, rewards and place in the draw, and gets the faction's ship, name and bonus. Every wing of a split fleet has the bonus. Station guards, event fights, bosses, elites, drone specialists and support ships fly for no one.
+
+- **Armrest, Momentum.** The gun charges 10% faster after 10 seconds of battle and another 10% every 10 seconds, up to 40%. Slow and Stun still apply on top. The countdown allows for it.
+- **Dominion, Parade armour.** The ship has 1 plating on top of its own until its hull is at half or less. Then that plating goes and its guns charge 25% faster.
+- **Omnigrasp, Itemised damage.** Each shot that takes hull bills 2 credits, up to 14 a fight and never more than the player holds as it starts. Dodged and fully shielded shots, Overheat and damage to drones or the escort bill nothing. The credits go when the fight ends, won or escaped.
+- **Long Table, Low and slow.** A shot that takes hull adds 1 Overheat and takes 1 less hull, down to 1. It adds nothing while any shield point is left.
+
+[What the bonuses change](faction-study.md) in simulation.
+
+A faction ship draws its fittings from its own seed, so two ships of one class in a split fleet differ (owner, T273).
+
+## Conditional modules (T294)
+
+**Coward's core** makes 1 energy a second, or 3 while the hull is below half. It follows the hull during a fight, so a repair takes it back down. A unit of fuel is worth 33 energy at either rate, so the raised rate burns fuel three times as fast.
+
+**Bounce screen** costs the attacker 1 hull for each shot it takes any of. A piercing shot passes it and costs nothing. It can destroy a ship.
+
+**Jumper cables** link the weapons beside them. When one fires, each other one gains the charge it would gain in 1 second at full power, at no energy. A gun can't go over full, and a stunned or released one gains nothing. Two cables touching the same guns add up.
+
+## Ship mods that change a fight (T295)
+
+Four owner-rated ship mods, one of each per ship. Exact values are in `src/content/port.ts`.
+
+- **Dead man’s switch** catches a killing enemy shot or Overheat: the ship stays on 1 hull and every gun is loaded. It does not catch the hull a reactor burns. The rest of the volley that set it off goes nowhere. It works once a run and is then gone.
+- **Overflow coil** keeps the reactor running, and burning fuel, while storage is full. This deliberately breaks the usual rule (T295). The saved energy strikes the ship the first gun is aimed at. Shields take it first, plating reduces it, and it can't miss.
+- **Chain reaction** adds half a charge to every gun when a ship or drone is destroyed. A stunned or releasing gun takes none.
+- **Scar tissue** works on the first drop from half hull or more to below half in each fight. The extra maximum hull lasts for the run.
+
 ## Plasma guns (D58, T245)
 
 A Plasma gun charges from its reactor like other energy guns but doesn't fire by itself. Press Release, at any point from 4 stored energy, including while paused. Damage, or the number of shots for Plasma scatter, scales with the store and rounds down. Overheat scales the same way. A full store stops drawing energy and waits. Without power or while stunned the gun keeps its store, and a stunned gun can't be released. The store is lost when the fight ends. The balance is in [plasma-study.md](plasma-study.md).
@@ -239,3 +277,14 @@ The last energy setting you give each module is kept for the run and opens the n
 **Planning the opening (T252).** Click the ship, then Power. The panel previews the next combat roll without advancing it. Output, draw and balance use the same calculation as the reactor in combat. Draw is the current request, which can be below the slider setting for an idle workshop or a drive below upkeep. Each reactor has its own reserve and its own limit. A surplus on one cannot cover a shortfall on another.
 
 Use the half-unit controls between battles. A stored charge allows explicit settings above generation. Planning an excess also saves other active settings on that reactor so they stay in place. Otherwise untouched modules use the normal opening allocation. An empty store limits new demand to generation. A refit that makes a preference too high limits it to sustainable power for that opening and keeps the original preference. The preview reflects the current ship, cargo and event charge. They can change before combat. In a fight the panel shows a read-only snapshot.
+
+## Echo barrel (T301)
+
+It charges like any gun, then fires a copy of the last volley another of your guns fired, at its own target.
+
+- The copy takes the damage and shots as they left the gun, with their effects, such as piercing, Overheat or Slow. A Foundry twin's two volleys are both copied.
+- It pays that volley's ammo again, and waits, charged, while there isn't enough.
+- Until something else has fired in the fight, it holds its charge.
+- Ship mods and grafts apply to its shots as to any others. Boosters beside it change its charge and ammo, not the damage it copies.
+- It can't be fused, upgraded or chosen for the vow.
+

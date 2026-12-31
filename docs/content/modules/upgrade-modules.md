@@ -56,8 +56,6 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 ### Thermal jacket
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 02
 - Rarity: Uncommon
 - Cost: 23 credits
@@ -65,10 +63,27 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 - Tier: Later
 - Shape: `## / #.` (3 cells)
 - Archetype: Overheat
-- Stats: The first hit of each adjacent weapon's volley that reaches hull applies 1 extra Overheat. This also works on weapons without innate Overheat.
-- Trade-off: Three grid cells buy a heat source without another energy draw. A shield that catches the entire volley prevents the effect.
+- Stats: Every hit from an adjacent weapon that reaches hull applies 1 extra Overheat. This also works on weapons without innate Overheat.
+- Trade-off: Three grid cells buy a heat source without another energy draw. Shields still stop it.
 
-> **Owner comment:** the restriction to the first shot is very weakening
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 02
+> - Rarity: Uncommon
+> - Cost: 23 credits
+> - Type: Upgrade module
+> - Tier: Later
+> - Shape: `## / #.` (3 cells)
+> - Archetype: Overheat
+> - Stats: The first hit of each adjacent weapon's volley that reaches hull applies 1 extra Overheat. This also works on weapons without innate Overheat.
+> - Trade-off: Three grid cells buy a heat source without another energy draw. A shield that catches the entire volley prevents the effect.
+>
+> > **Owner comment:** the restriction to the first shot is very weakening
 
 ### Salvage breech
 
@@ -170,37 +185,66 @@ Each letter is one grid cell. Repeated letters in these examples belong to the s
 
 > **Owner comment:** _none yet_
 
-### Hot manifold
+### Turbocharger
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 02
 - Rarity: Uncommon
 - Cost: 28 credits
 - Type: Upgrade module
 - Tier: Later
 - Shape: `###` (3 cells)
-- Stats: Each adjacent reactor produces 0.5 more energy per second. It burns a unit of fuel 2 seconds sooner while generating, with a minimum interval of 1 second.
-- Trade-off: A long strip of grid space and higher fuel consumption buy sustained power. Placing it between two reactors doubles both the benefit and the exposure to fuel shortages.
+- Stats: Each adjacent reactor produces 1 more energy a second and burns fuel 25% faster.
+- Trade-off: Three cells buy more power and spend more fuel.
+- Formerly: Hot manifold
 
-> **Owner comment:** So convoluted. You should add an upgrade module called turbocharger that increases energy output for increased fuel consumption
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 02
+> - Rarity: Uncommon
+> - Cost: 28 credits
+> - Type: Upgrade module
+> - Tier: Later
+> - Shape: `###` (3 cells)
+> - Stats: Each adjacent reactor produces 0.5 more energy per second. It burns a unit of fuel 2 seconds sooner while generating, with a minimum interval of 1 second.
+> - Trade-off: A long strip of grid space and higher fuel consumption buy sustained power. Placing it between two reactors doubles both the benefit and the exposure to fuel shortages.
+>
+> > **Owner comment:** So convoluted. You should add an upgrade module called turbocharger that increases energy output for increased fuel consumption
 
 ### False floor
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 02
 - Rarity: Common
 - Cost: 18 credits
 - Type: Upgrade module
 - Tier: Later
 - Shape: `##` (2 cells)
-- Stats: Each adjacent cargo bay gains 5 capacity of its existing kind. Removing the upgrade restores normal capacity. Resolve any overflow before leaving port.
-- Trade-off: Gives several small bays more room for supplies, but occupying their shared edge can prevent a larger reactor from fitting.
+- Stats: While it touches a cargo bay, your trade goods sell for 25% more. One per ship.
+- Trade-off: Better trade profits for 2 cells a gun or shield could use.
 
-> **Owner comment:** Not very convenient when you can just get another cargo hold
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 02
+> - Rarity: Common
+> - Cost: 18 credits
+> - Type: Upgrade module
+> - Tier: Later
+> - Shape: `##` (2 cells)
+> - Stats: Each adjacent cargo bay gains 5 capacity of its existing kind. Removing the upgrade restores normal capacity. Resolve any overflow before leaving port.
+> - Trade-off: Gives several small bays more room for supplies, but occupying their shared edge can prevent a larger reactor from fitting.
+>
+> > **Owner comment:** Not very convenient when you can just get another cargo hold
 
 ## Combined bonuses
 

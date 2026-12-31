@@ -28,11 +28,11 @@ Clicking a hover target pins its details until an outside click. Moving across a
 
 Dark sockets mark the playable cells, in a shallow recess in the plating. The armour belts follow the hull's own outline.
 
-**Player hulls grow (T258).** A starter wears a neutral primer, with one engine bell and no wings, turrets or greebles. Its hull and cockpit are the seed's. Station rewards add components, drawn by `src/scenes/art/shipParts.ts` around the cells they brought. The first reward paints the new hardware and a stripe in the seed's colours, and the second paints the whole ship. A component's equipment shows only while its module is installed.
+**Player hulls grow (T258).** A starter wears a neutral primer, with one engine bell and no wings, turrets or greebles. Its hull and cockpit are the seed's. Station rewards add components, drawn by `src/scenes/art/shipParts.ts` around the cells they brought, each in its reward's own shape (T288, [the list](edge-rewards.md#how-they-look-t288)). They are drawn in the same primer as the hull: no reward adds colour (T302). Colour will come from paint ship parts (D64). A component's equipment shows only while its module is installed.
 
 **Starting silhouettes (T266).** Starters draw from the generator's nine hulls and four of their own: Hammerhead, Dumbbell, Ziggurat and Teardrop. Enemies and the ship lab keep the nine.
 
-**Primer (T265).** The yard paints a starter grey, white, beige or dark grey, drawn from the hull's own seed in the drawing code, so it moves no gameplay roll. The seed's colours still arrive with the station rewards.
+**Primer (T265).** The yard paints a starter grey, white, beige or dark grey, drawn from the hull's own seed in the drawing code, so it moves no gameplay roll. The ship keeps it for the run (T302).
 
 ![Ship choice](pictures/t258-ship-select.png)
 ![A grown ship in combat](pictures/t258-combat.png)
@@ -47,9 +47,13 @@ Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. 
 
 ![Ship mods, trade goods and events](pictures/sprites-pictures.png)
 
-**Event pictures (T194).** Each illustrated event is its own scene in `src/scenes/art/eventArt.ts`, with no sky or frame. Props are drawn like the station, by `sculpt.ts`: extruded plates with lit edges, glazed walls and an outline. Suns, rocks and gas are lit and dithered. Ships and stations come from their generators.
+**Event pictures (T194).** Each illustrated event is its own scene in `src/scenes/art/eventArt.ts`, with no sky or frame. Props are drawn like the station, by `sculpt.ts`: extruded plates with lit edges, glazed walls and an outline. Suns, rocks and gas are lit and dithered. Ships and stations come from their generators. T291 uses the station’s platforms, people and freight to stage each joke. The gate leaves open sky above and below it. The two numbered auction lots sit under lamps, with only the second one shaking. Both sets live in `eventStages.ts`.
 
 **Backgrounds.** The port and the shops each have their own sky, in `src/scenes/art/backgrounds.ts`. Each place in a run gets its own planet, in colour, size and position.
+
+**Map shops (T282).** A shop on the map is a space convenience store, the Star Stop, drawn by `src/scenes/art/shopfront.ts` over the shop's sky at two screen pixels to one of the art's: a deep roof seen at the station's angle over a lit glass front with stocked shelves, a sign box along the front of the roof, a star on a pylon, fuel pumps and a parking deck with marked bays. Fuel lines lead to the tanks. Ramps join the bays to a raised dock with a freight crane, workshop doors, ship parts, ammunition and drones. Everything at an angle is placed on the ground and drawn through `src/scenes/art/ground.ts`. The shop's seed picks the metal, the store's width, the door and who is parked, with ships from the ship generator. With nothing picked up, the shop screen's lower left is a window onto it. Leaving shows the whole lot while your ship flies off. The space port keeps its station.
+
+![The Star Stop with the shop open](pictures/t282-open.png)
 
 **Icons (T195).** `baseIcons.ts` and `modIcons.ts` draw the resource instruments, ship mods, consumables and trade goods. Check their silhouettes at HUD scale. Keep unconfirmed proposals text-only.
 
@@ -59,11 +63,12 @@ Every enemy comes from the ship generator (T193), in `src/scenes/art/fleet.ts`. 
 
 ## Interface after the generator pass (T145, T146)
 
-Match the tool’s cream text on petrol blue, mint meters, amber primary actions, cyan focus and 44-pixel guide mesh. Use locally packaged Chakra Petch for labels and IBM Plex Mono for controls. Keep the deck at six times the source pixel size in shops, with a separate packed equipment list and narrower stock cards. Keep text free of glow (T206).
+Match the tool’s cream text on petrol blue, mint hull meters, amber primary actions, cyan focus and 44-pixel guide mesh. Follow the [energy colours](art-style.md#interface) for power and charge (T274). Use locally packaged Chakra Petch for labels and IBM Plex Mono for controls. Keep the deck at six times the source pixel size in shops, with a separate packed equipment list and narrower stock cards. Keep text free of glow (T206).
 
 ## Enemies, damage and stations
 
 - **D43:** Enemies are themed by faction, with shared colour and shapes and different classes and strengths. Generation picks a faction, then builds a ship from that faction's rules.
+- **T272:** Introduce the four new factions by reskinning existing enemies so the player meets each faction in battle. Some ships can keep their current appearance. See the [proposed mapping](../content/factions.md#how-they-sit-with-todays-five-families).
 - **T171** Enemy ships should match the player ships’ pixel scale, colours, shading and mechanical detail when seen together in battle. The generators may differ.
 - **D44:** Visible damage on generated hulls is approved.
 - **D45:** Stations get the proposed scenery. On leaving a port, hide the shop interface and show the full station for 3 to 5 seconds while the ship undocks and flies off screen.

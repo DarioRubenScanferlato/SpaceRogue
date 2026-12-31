@@ -1,3 +1,4 @@
+import { closesOnEscape } from "./escape";
 import { GameObjects, type Scene } from "phaser";
 import { runConfig } from "./runConfig";
 import { upgradeTargets } from "../game/port";
@@ -43,7 +44,11 @@ export function claimCopy(scene: Scene, ship: Ship, module: Module, claim: (upgr
   const height = 130 + rows.length * 88;
   const top = 360 - height / 2;
   // Covers the screen, so nothing underneath can be clicked.
-  show(scene.add.rectangle(0, 0, 1280, 720, 0x000000, 0.75).setOrigin(0).setInteractive(), 2000);
+  const shade = show(scene.add.rectangle(0, 0, 1280, 720, 0x000000, 0.75).setOrigin(0).setInteractive(), 2000);
+  const cancel = () => {
+    for (const object of shown) object.destroy();
+  };
+  closesOnEscape(shade, cancel, 2);
   show(scene.add.rectangle(330, top, 620, height, colors.panel).setOrigin(0).setStrokeStyle(1, colors.route), 2001);
   show(addText(scene, 640, top + 26, "Pick which copy to upgrade", 20).setOrigin(0.5), 2002);
   const before = new Set(scene.children.list);
@@ -53,9 +58,7 @@ export function claimCopy(scene: Scene, ship: Ship, module: Module, claim: (upgr
     addButton(scene, { x: 350, y, width: 580, height: 34 }, `${current.name}, ${place(ship, owned.uid)}`, () => claim(owned.uid));
     addText(scene, 350, y + 40, changes, 13, colors.mutedText).setWordWrapWidth(580);
   });
-  addButton(scene, { x: 560, y: top + height - 54, width: 160, height: 36 }, "Cancel", () => {
-    for (const object of shown) object.destroy();
-  });
+  addButton(scene, { x: 560, y: top + height - 54, width: 160, height: 36 }, "Cancel", cancel);
   for (const object of scene.children.list.filter((child) => !before.has(child))) {
     show(object as GameObjects.Text, 2002);
   }

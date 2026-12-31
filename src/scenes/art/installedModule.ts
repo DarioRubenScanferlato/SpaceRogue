@@ -53,7 +53,8 @@ export function installedSprite(module: Module, rotation: Rotation, seed: number
   const height = module.shape.length * size;
   const parts = canvas(width, height);
   const cells = cellsOf(module.shape);
-  const mark = moduleMarks[module.id];
+  // A fused gun wears the marking of the gun whose footprint it kept.
+  const mark = moduleMarks[module.type === "weapon" && module.barrels ? module.barrels[0].id : module.id];
   if (!mark) throw new Error(`No drawing for ${module.id}`);
   const [ramp, glyph] = mark;
   const inks: Record<string, string> = { "*": ramps[ramp][1], "+": ramps[ramp][2], "#": ramps.steel[1] };

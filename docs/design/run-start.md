@@ -4,7 +4,7 @@
 
 The home screen (T184) shows New Game, Tutorial and Options in that order. Options is disabled. The ship flying on the home screen is an illustration. The game draws the three starting offers when the player chooses New Game. Local boss and reward playtest links skip the menu.
 
-Tutorial (T185) uses the regular beta rules with seed 1629 (moved by T270). The suggested route is Quoin of Charter, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a power slider ends guidance and the run continues. New Game and restarts have no guidance.
+Tutorial (T185) uses the regular beta rules with seed 1629 (moved by T270). The suggested route is Quoin of Charter, Reinforced hull, Vector jets, then the red battle. Hover a prompt to read more, click to pin it and click elsewhere to close it. Players can choose differently. The guide waits for a battle if they take the event. Changing a module’s power ends guidance and the run continues. New Game and restarts have no guidance.
 
 A run starts with three steps, in this order:
 
@@ -16,7 +16,7 @@ All three steps are built. Every number here is a first guess for playtesting, a
 
 ## Pick a ship
 
-The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. Starters wear grey, white, beige or dark grey primer (T265) and a single engine, and earn colour, wings and hardware from station rewards (T258). The deck is centred on the axis and narrows where the hull does. Every cell, and every cell that can be bought, lies on the plating between the engine and the cockpit. Reinforced weapon bays are the exception (T168). A deck can land one cell either side of its drawn size, within its band. One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [how the offers are generated](../content/ships.md) (T191). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
+The player picks one of three offers. T142 generates a compact, medium and spacious deck in shuffled order. The run seed determines each silhouette, paint, name, layout and hull health. Hover to reveal the deck. Starters wear grey, white, beige or dark grey primer (T265) and a single engine, and earn wings and hardware from [ship parts](edge-rewards.md#ship-parts-t303). Colour comes only from a paint part (T302). The deck is centred on the axis and narrows where the hull does. Every cell, and every cell that can be bought, lies on the plating between the engine and the cockpit. Reinforced weapon bays are the exception (T168). A deck can land one cell either side of its drawn size, within its band. One starting weapon applies [Overheat](combat.md#overheat). Bars compare the resulting stats. See [how the offers are generated](../content/ships.md) (T191). Each ship comes with one reactor, one weapon and one cargo bay, drawn at random from the [starting modules](../content/starting-modules.md) with the run's seed. Ships have no fixed loadouts, and two offers can get the same module.
 
 The ships trade hull health against ship space. The toughest ship has the fewest grid cells, and the weakest has the most. More cells leave more room for the modules found later. The game places the starting modules on the grid by itself. Later, the player can rearrange, rotate, remove and sell modules at a port, as long as what stays fits the ship's grid.
 
@@ -129,7 +129,7 @@ Taking a module the ship already has, installed or packed, upgrades that one by 
 
 ## Changing the ship
 
-While docked, the player can move, rotate, remove and sell modules.
+While docked, the player can move, rotate, remove and sell modules. With one picked up, clicking another swaps them (T279): each takes a spot over the other's old cells, turning or using free cells beside it if the shapes differ, and nothing changes if either can't fit.
 
 - Modules and ship mods sell for half their list price, rounded down. In shops, sell owned ship mods from Outfit or the ship panel (T183). Rest sites and fight rewards use the ship panel for discards. A starting module lists at 10.
 - A change can leave too little cargo space or hull. It has to be put right before leaving the port, shop or rest stop. Cargo can be thrown away for that.
@@ -175,4 +175,4 @@ Each act has a seeded sky that moves more slowly than the route. Returning from 
 
 ## Boss module placement (T133)
 
-The first attachment adds permanent cells to that ship for the run. Moving, packing or selling the reward leaves the cells fixed and available to other modules. See [station rewards](edge-rewards.md).
+The part adds cells to that ship. Moving, packing or selling its module leaves the cells in place and available to other modules. Another part of the same type takes them away. See [ship parts](edge-rewards.md).

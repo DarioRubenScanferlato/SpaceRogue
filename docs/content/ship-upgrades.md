@@ -2,7 +2,7 @@
 
 <!-- Generated from src/content/perks.ts by `npm run docs`. Edit that file, not this one. -->
 
-Offered beside the three station modules before Acts 2 and 3. Three of them are drawn, and an upgrade the ship has is not offered again. Each takes no deck space and stays for the run.
+Ship parts, offered with the three station modules before Acts 2 and 3: one part each of three types, never one the ship has. Each takes no deck space, and stays until another part of its type replaces it.
 
 | Upgrade | What it does | Component |
 | --- | --- | --- |

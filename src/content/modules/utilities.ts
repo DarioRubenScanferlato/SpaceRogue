@@ -66,3 +66,13 @@ export const betaUtilities: readonly Utility[] = [
     effects: [{ kind: "hampered", damage: 2 }],
   },
 ];
+
+export const jumperCables: Utility = {
+  type: "utility", id: "jumper-cables", name: "Jumper cables", price: 24, shape: ["#"],
+  effects: [{ kind: "jumper", seconds: 1 }],
+};
+
+/** Never sold: the Shipwright’s crate event puts it aboard, and the act’s station takes it off (T296). */
+export const shipwrightCrate: Utility = {
+  type: "utility", id: "shipwright-crate", name: "Shipwright’s crate", price: 0, shape: ["##", "#."], effects: [],
+};

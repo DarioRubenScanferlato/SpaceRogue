@@ -3,7 +3,7 @@ id: T268
 title: Redraw encounter markers on the chart
 epic: E8
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

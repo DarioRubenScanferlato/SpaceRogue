@@ -60,7 +60,6 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Breeder core
 
 - Status: Proposed
-- Review: Approved
 - Rarity: Uncommon
 - Cost: 32 credits
 - Trade-off: Over twice the energy per fuel of a Fission core, but only a little more output, and it costs 5 cells and many credits.
@@ -68,8 +67,23 @@ Three reactors are starting modules. The others are found or bought later. Every
 - Tier: Later
 - Shape: `##. / ###` (5 cells)
 - Stats: 3.5 energy a second. Cap 12. Battle-start energy 6. Burns 1 fuel every 20 seconds (70 energy per fuel).
+- Proposed name: Miser core
 
-> **Owner comment:** change the name
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rarity: Uncommon
+> - Cost: 32 credits
+> - Trade-off: Over twice the energy per fuel of a Fission core, but only a little more output, and it costs 5 cells and many credits.
+> - Type: Reactor
+> - Tier: Later
+> - Shape: `##. / ###` (5 cells)
+> - Stats: 3.5 energy a second. Cap 12. Battle-start energy 6. Burns 1 fuel every 20 seconds (70 energy per fuel).
+>
+> > **Owner comment:** change the name
 
 ### Blast core
 
@@ -103,17 +117,30 @@ Three reactors are starting modules. The others are found or bought later. Every
 ### Scrap furnace
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Rarity: Rare
 - Cost: 26 credits
-- Trade-off: Burns ammo instead of fuel. Both cost the same and share cargo space, but kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
+- Trade-off: Scrap you could sell becomes power. With none aboard it is a thirsty fuel reactor.
 - Type: Reactor
 - Tier: Later
 - Shape: `## / ##` (4 cells)
-- Stats: 4 energy a second. Cap 12. Battle-start energy 6. Burns 1 ammo every 8 seconds (32 energy per ammo). Burns no fuel.
+- Stats: 4 energy a second. Cap 12. Battle-start energy 6. Burns 1 Scrap every 12 seconds. With no Scrap aboard it burns 1 fuel every 8 seconds.
 
-> **Owner comment:** unclear how this will fit in other builds or affect the game meaningfully
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Rarity: Rare
+> - Cost: 26 credits
+> - Trade-off: Burns ammo instead of fuel. Both cost the same and share cargo space, but kinetic weapons want the same ammo. This conflicts with AGENTS.md, where the reactor turns fuel into energy.
+> - Type: Reactor
+> - Tier: Later
+> - Shape: `## / ##` (4 cells)
+> - Stats: 4 energy a second. Cap 12. Battle-start energy 6. Burns 1 ammo every 8 seconds (32 energy per ammo). Burns no fuel.
+>
+> > **Owner comment:** unclear how this will fit in other builds or affect the game meaningfully
 
 ### Deep-well core
 
@@ -151,8 +178,6 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Dreadnought core
 
 - Status: Proposed
-- Review: Approved
-- Rating: 2
 - Rarity: Rare
 - Cost: 34 credits
 - Trade-off: Makes large weapons cheaper to fire, but takes 6 cells and burns fuel fast.
@@ -160,9 +185,25 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 - Tier: Later
 - Shape: `### / ###` (6 cells)
 - Archetype: Large frame
-- Stats: 4 energy a second. Cap 14. Battle-start energy 7. Burns 1 fuel every 8 seconds (32 energy per fuel). A weapon of 4 cells or more assigned to it needs 1 less energy a shot.
+- Stats: 4 energy a second. Cap 14. Battle-start energy 7. Burns 1 fuel every 8 seconds (32 energy per fuel). A weapon of 4 cells or more assigned to it needs 25% less energy a shot.
 
-> **Owner comment:** make the payout % based, maybe -25%
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Rarity: Rare
+> - Cost: 34 credits
+> - Trade-off: Makes large weapons cheaper to fire, but takes 6 cells and burns fuel fast.
+> - Type: Reactor
+> - Tier: Later
+> - Shape: `### / ###` (6 cells)
+> - Archetype: Large frame
+> - Stats: 4 energy a second. Cap 14. Battle-start energy 7. Burns 1 fuel every 8 seconds (32 energy per fuel). A weapon of 4 cells or more assigned to it needs 1 less energy a shot.
+>
+> > **Owner comment:** make the payout % based, maybe -25%
 
 ## Review batch 05
 
@@ -252,7 +293,9 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 
 ### Coward’s core
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Rare
 - Cost: 34 credits

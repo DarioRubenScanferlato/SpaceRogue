@@ -365,6 +365,15 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 
 > **Owner comment:** _none yet_
 
+### Moonlighting welder
+
+- Status: In game
+- Cost: Not sold
+- Trade-off: Spend the credits you would shop with, or risk 6 hull, for an upgrade between stations.
+- Situation and choices: A welder has one station upgrade on her tug, named before you choose (T285). Pay 45 credits to have it fitted. Or hold the torch for free: half the time it is fitted, half the time you lose 6 hull and get nothing. Or move along. A ship with every upgrade can only move along. No picture until approved.
+
+> **Owner comment:** _none yet_
+
 ## Review batch 09
 
 ### The last bus
@@ -502,6 +511,8 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 ### Box of bolts
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Stock up for the next fight or carry goods to sell at a shop.
@@ -552,7 +563,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Foundry twins
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Get two guns into one footprint and give up independent aiming and timing.
@@ -574,17 +587,33 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### The grafting table
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A permanent weapon trait for maximum hull.
-- Situation and choices: A ship surgeon grafts one trait to a weapon for 4 maximum hull. Splinter: each volley also hits the oldest drone. Leech: a kill repairs 3 hull. Spark: the gun starts each fight charged. Or leave.
+- Situation and choices: A ship surgeon grafts one trait to a weapon for 4 maximum hull. Splinter: each volley also hits every enemy ship and drone you aren’t targeting for half damage. Leech: a kill repairs 3 hull. Spark: the gun starts each fight charged. Or leave.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 4
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: A permanent weapon trait for maximum hull.
+> - Situation and choices: A ship surgeon grafts one trait to a weapon for 4 maximum hull. Splinter: each volley also hits the oldest drone. Leech: a kill repairs 3 hull. Spark: the gun starts each fight charged. Or leave.
+>
+> > **Owner comment:** rework splinter to do half damage to non targeted enemies
 
 ### Hull barnacle
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A growing deck in exchange for one cell you can never clear.
@@ -594,7 +623,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### The stowaway tinker
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Free upgrades for two cells of deck space.
@@ -605,6 +636,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Flagship spine
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A huge unique gun for a long strip of reserved deck.
@@ -617,14 +650,42 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 - Status: Proposed
 - Batch: 10
 - Cost: Not sold
-- Trade-off: Swap a module you know for a rarer one and lose what it did for your build.
-- Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type for one of them, or walk away.
+- Trade-off: Pay credits and give up a module you built around for a rarer one.
+- Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type and 15 credits for one of them, which arrives with as many upgrades as the one you give up, or walk away.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Approved
+> - Rating: 2
+> - Flags: Underpowered
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Pay credits and lose your upgrades for a rarer module.
+> - Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type and 30 credits for one of them, losing its upgrades, or walk away.
+>
+> > **Owner comment:** _none yet_
+
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Flags: Overpowered
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Swap a module you know for a rarer one and lose what it did for your build.
+> - Situation and choices: A pirate yard lays out three modules one rarity above yours, all shown. Trade one fitted module of the same type for one of them, or walk away.
+>
+> > **Owner comment:** _none yet_
 
 ### The heart in the jar
 
 - Status: Proposed
+- Review: Approved
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A reactor that grows over the run but cannot be swapped out.
@@ -634,7 +695,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Sealed gallery
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Permanent deck space for a rare module.
@@ -645,6 +708,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Meteor wound
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Choose a tougher hull with less room, or a gun port.
@@ -655,6 +720,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### The orphan drone
 
 - Status: Proposed
+- Review: Approved
+- Rating: 2
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A free helper for one cell and a share of your power.
@@ -664,7 +731,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Vow of one gun
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Far more damage from one weapon and no second weapon for the run.
@@ -675,26 +744,58 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Magnetar pass
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
-- Trade-off: Stronger adjacency this act for hull now.
-- Situation and choices: A dead star’s field can magnetise your deck. Fly close for 6 hull damage: until the act ends, adjacency bonuses also reach diagonal neighbours. Or keep your distance.
+- Trade-off: Stronger adjacency for the run at the price of maximum hull.
+- Situation and choices: A dead star’s field can magnetise your deck. Fly close and lose 4 maximum hull: adjacency bonuses also reach diagonal neighbours for the rest of the run. Or keep your distance.
 
 > **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Flags: Interesting but rework
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Stronger adjacency this act for hull now.
+> - Situation and choices: A dead star’s field can magnetise your deck. Fly close for 6 hull damage: until the act ends, adjacency bonuses also reach diagonal neighbours. Or keep your distance.
+>
+> > **Owner comment:** _none yet_
 
 ### Hollow floor
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Permanent cargo space for deck room.
-- Situation and choices: A dockhand offers to cut a hold under your floor. Choose up to three empty edge cells: each becomes 5 permanent cargo space and can never hold a module. Or leave.
+- Situation and choices: A dockhand offers to cut a hold under your floor. Choose up to three empty edge cells: each becomes 10 permanent cargo space and can never hold a module. Or leave.
 
 > **Owner comment:** _none yet_
 
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Flags: Underpowered
+> - Batch: 10
+> - Cost: Not sold
+> - Trade-off: Permanent cargo space for deck room.
+> - Situation and choices: A dockhand offers to cut a hold under your floor. Choose up to three empty edge cells: each becomes 5 permanent cargo space and can never hold a module. Or leave.
+>
+> > **Owner comment:** _none yet_
+
 ### Shipwright’s crate
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Carry dead weight until the boss to earn a bigger deck.
@@ -705,6 +806,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Melt it down
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Lose a ship mod to push one module further than shops can.
@@ -715,6 +818,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Pink slips
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Stake a module for a chance at a better one.
@@ -725,6 +830,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### The bolted turret
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A strong free gun that you can never move or unplug.
@@ -735,6 +842,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Mirror dock
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: A second copy of a module that shares one power control.
@@ -744,7 +853,9 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 
 ### Loaned legend
 
-- Status: Proposed
+- Status: In game
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Fit a powerful module now and reserve credits to keep it.

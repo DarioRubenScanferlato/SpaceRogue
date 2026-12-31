@@ -1,9 +1,10 @@
+import { closesOnEscape } from "./escape";
 import { hint, tutorial } from "./tutorial";
 import { renderScale } from "./theme";
 import { describeSupply } from "./supplies";
 import { deckSummary } from "./shopDeck";
 import { launch, welds } from "./art/shipyard";
-import { berth as compactBerth } from "./art/station";
+import { shopBerth } from "./art/shopfront";
 import { itemDetails, itemIcon, pinnedInspection } from "./itemInspection";
 import { boostDetails, placementChanges } from "./boosterLinks";
 import { moduleInspection, onDeck, outline, outlineLinks } from "./moduleInspection";
@@ -15,7 +16,7 @@ import { blueprintCost, purchaseDestination, salePrice, sellPrice, type Bonus, t
 import { Rejected } from "../game/rejected";
 import type { RestStage } from "../game/rest";
 import { applyAction, currentNode, type RunAction, type RunState } from "../game/run";
-import {
+import { type InstalledModule, coveredCells, swapSpots,
   ammoSize, maxHull, baseModule, canUpgrade, cargoRoom, droneUnitSize,
   canPlace,
   cellsAt,
@@ -32,13 +33,15 @@ import {
   type Ship,
 } from "../game/ship";
 import { drawShipStatus } from "./shipStatus";
+import { partNames, planPart, typeOf, type PartOffer, type PartPlan } from "../game/parts";
+import { replacement } from "./partText";
 import { rewardTexture, drawBackground, hullTexture, goodTexture, instrumentTexture, itemTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
 import { claimCopy, copyNote, copyTargets } from "./copies";
 import { machinery, shopModule } from "./shopModule";
 import { playerNozzles } from "./art/generatedShip";
 import { fly, type Flight } from "./flight";
-import { describeEffect, moduleNotes, moduleStats, upgradePreview } from "./stats";
+import { describeEffect, gunMarks, moduleNotes, moduleStats, upgradePreview } from "./stats";
 import { colors, moduleStyles, mono } from "./theme";
 import { addDescription, addButton, addStatBars, addText } from "./ui";
 
@@ -102,7 +105,8 @@ export class PortScene extends Scene {
 
     if (stage.name !== "rest") drawBackground(this, kind === "shop" ? "shop" : "port", this.view.run, kind === "shop" ? 0.8 : 0.28);
     if (stage.name === "port") {
-      this.add.rectangle(12, 64, 558, 284, 0x061924, 0.62).setOrigin(0).setStrokeStyle(1, colors.connection);
+      // At a shop the store shows through, behind your ship (T282).
+      this.add.rectangle(12, 64, 558, 284, 0x061924, kind === "shop" ? 0.45 : 0.62).setOrigin(0).setStrokeStyle(1, colors.connection);
       this.add.rectangle(574, 60, 688, 632, colors.background, 0.94).setOrigin(0);
       this.add.rectangle(16, 62, 76, 2, colors.route).setOrigin(0);
     }
@@ -142,6 +146,11 @@ export class PortScene extends Scene {
     this.changes = addText(this, 16, 354, "", 15, "#ffe19c").setBackgroundColor("#0b2936")
       .setPadding(10, 8).setWordWrapWidth(385).setLineSpacing(3).setVisible(false).setDepth(24);
     this.input.keyboard?.on("keydown-R", () => this.turn());
+    // A picked-up module or a held offer is let go by Escape before the menu opens.
+    if (this.view.selected !== undefined || this.view.pinnedOffer !== undefined || this.view.fitting !== undefined) {
+      closesOnEscape(this.ghost, () => this.show({ selected: undefined, rotation: undefined, fitting: undefined }),
+        this.view.fitting === undefined ? 1 : 2);
+    }
   }
 
   /** Applies an action and redraws. A rejected action only shows why. */
@@ -215,7 +224,7 @@ export class PortScene extends Scene {
     drawGrid(this, ship, x, y, cell, reactorTags(ship));
     const adding = run.stage.name === "port" && run.stage.freeCells > 0;
     if (adding) this.drawSpots(ship);
-    if (ship.design.reserved) {
+    if (ship.design.reserved?.length) {
       addText(this, 24, 328, "Reserved   " + reservationLabel(ship), 15, "#ffd76a").setBackgroundColor("#071b26").setPadding(6, 2);
     }
 
@@ -232,8 +241,16 @@ export class PortScene extends Scene {
       );
       if (occupant) this.modules.bind(zone, onDeck(ship, occupant, this.grid));
       if (!editable) continue;
-      // Clicking a cell picks up its module. Any other cell places the selected one there.
-      if (occupant && occupant.uid !== selected) {
+      // Clicking a module picks it up. With one picked up, another module trades places with it (T279),
+      // and any other cell is where it goes.
+      const held = ship.installed.find((installed) => installed.uid === selected);
+      if (occupant && held && occupant.uid !== selected) {
+        zone.on("pointerover", () => this.drawSwap(ship, held, occupant));
+        zone.on("pointerout", () => this.ghost.clear());
+        zone.on("pointerdown", () =>
+          this.act({ type: "swapModules", uid: held.uid, other: occupant.uid }, { selected: undefined, rotation: undefined }),
+        );
+      } else if (occupant && occupant.uid !== selected) {
         zone.on("pointerdown", () => this.select(occupant));
       } else if (chosen) {
         const rotation = this.view.rotation ?? 0;
@@ -262,9 +279,8 @@ export class PortScene extends Scene {
 
   /** The ship as it would be after the chosen bonus, its new cells lit. */
   private drawFitting(ship: Ship, index: number): void {
-    const next = applyAction(runConfig, this.view.run, { type: "takeBonus", index }).stage;
-    if (next.name !== "port") return;
-    const after = next.ship;
+    const after = this.fitted(ship, index);
+    if (!after) return;
     this.grid = deckPosition(after, 66, 62, 6);
     const { x, y, cell } = this.grid;
     drawGrid(this, after, x, y, cell, reactorTags(after));
@@ -276,6 +292,24 @@ export class PortScene extends Scene {
       const left = x + at.x * cell, top = y + at.y * cell;
       outline.fillStyle(0x43e8ac, 0.3).fillRect(left, top, cell, cell);
       outline.lineStyle(2, colors.good).strokeRect(left + 1, top + 1, cell - 2, cell - 2);
+    }
+  }
+
+  /** The ship as a reward would leave it. A part that can't be taken still shows where it would go. */
+  private fitted(ship: Ship, index: number): Ship | undefined {
+    const { stage } = this.view.run;
+    const part = stage.name === "bonus" ? partOf(stage.bonuses[index]!) : undefined;
+    if (part) return planPart(ship, part, this.view.run, runConfig.port.stationModules).ship;
+    const next = applyAction(runConfig, this.view.run, { type: "takeBonus", index }).stage;
+    return next.name === "port" ? next.ship : undefined;
+  }
+
+  /** What a part on offer would do, or nothing if this hull has no room to grow it. */
+  private plan(ship: Ship, part: PartOffer): PartPlan | undefined {
+    try {
+      return planPart(ship, part, this.view.run, runConfig.port.stationModules);
+    } catch (error) {
+      if (!(error instanceof Rejected)) throw error;
     }
   }
 
@@ -306,6 +340,17 @@ export class PortScene extends Scene {
     }
   }
 
+  /** Where the two modules would end up, or both of them in red when they can't trade. */
+  private drawSwap(ship: Ship, held: InstalledModule, other: InstalledModule): void {
+    const { x, y, cell } = this.grid;
+    const spots = swapSpots(ship, held, other);
+    this.ghost.clear().lineStyle(3, spots ? colors.good : 0xff5a5a);
+    const shown = spots
+      ? [held, other].map((part, i) => cellsAt(part.module, spots[i]!.x, spots[i]!.y, spots[i]!.rotation))
+      : [coveredCells(held), coveredCells(other)];
+    for (const at of shown.flat()) this.ghost.strokeRect(x + at.x * cell + 4, y + at.y * cell + 4, cell - 8, cell - 8);
+  }
+
   private drawStowed(ship: Ship, editable: boolean): void {
     const taken = stowedCargo(ship);
     const x = 440;
@@ -329,13 +374,17 @@ export class PortScene extends Scene {
   private drawSelected(ship: Ship, chosen: OwnedModule | undefined, editable: boolean): void {
     const { run } = this.view;
     const top = 362;
+    if (!chosen && run.stage.name === "port" && currentNode(run).kind === "shop") {
+      this.drawStoreWindow(ship);
+      return;
+    }
     this.add.rectangle(16, top - 8, 418, 352, colors.panel).setOrigin(0).setDepth(-1);
     if (!chosen && run.stage.name === "port") {
       deckSummary(this, ship, run);
       return;
     }
     if (!chosen) {
-      const can = run.stage.name === "rest" ? "move it or turn it" : "move it, turn it, sell it or upgrade it";
+      const can = run.stage.name === "rest" ? "move, swap or turn it" : "move, swap, turn, sell or upgrade it";
       const hint = editable ? `Hover for stats. Click to pin a module and ${can}.` :
         (run.act ?? 1) > 1 ? "Attach one module or skip to start shopping." : "Take your free bonus to start shopping.";
       addText(this, 28, top, hint, 15, colors.mutedText).setWordWrapWidth(390);
@@ -364,7 +413,7 @@ export class PortScene extends Scene {
       preview.setScale(Math.min(1, 285 / preview.width));
     }
     let y = addStatBars(this, 28, top + 66, 394, moduleStats(current), after && moduleStats(after));
-    const notes = moduleNotes(baseModule(chosen));
+    const notes = [...gunMarks(current), moduleNotes(baseModule(chosen))].filter(Boolean).join("\n");
     const upgradeNotes = next ? moduleNotes(baseModule(next)) : "";
     const fitted = deck.installed.find(m => m.uid === chosen?.uid);
     const links = fitted ? boostDetails(deck, fitted).note : "";
@@ -403,14 +452,26 @@ export class PortScene extends Scene {
       upgradeButton.on("pointerover", () => comparison.setVisible(true));
       upgradeButton.on("pointerout", () => comparison.setVisible(false));
     }
-    const sell: RunAction = { type: "sellModule", uid: chosen.uid };
+    // A borrowed module can be paid for, never sold.
+    const loan = chosen.loan;
+    const sell: RunAction = loan === undefined ? { type: "sellModule", uid: chosen.uid } : { type: "keepLoan", uid: chosen.uid };
     addButton(
       this,
       { x: 232, y: y + 40, width: 190, height: 32 },
-      `Sell (+${sellPrice(chosen.module)})`,
+      loan === undefined ? `Sell (+${sellPrice(chosen.module)})` : `Keep it (${loan} credits)`,
       () => this.act(sell, { selected: undefined }),
       this.allowed(sell),
     );
+  }
+
+  /** Nothing picked at a shop: a window onto the store, with what the summary there would say. */
+  private drawStoreWindow(ship: Ship): void {
+    this.add.rectangle(16, 354, 418, 352).setOrigin(0).setStrokeStyle(1, colors.connection);
+    this.add.rectangle(17, 650, 416, 55, colors.panel, 0.92).setOrigin(0);
+    const cells = cellsOf(ship.design.grid).length - ship.installed.flatMap(coveredCells).length;
+    const cargo = openCargo(ship, this.view.run);
+    addText(this, 28, 656, `Deck ${cells} cells free   ·   Cargo ${Math.max(0, cargo.size - cargo.used)} free`, 15);
+    addText(this, 28, 680, "Click a fitted module to move, turn or upgrade it.", 14, colors.mutedText);
   }
 
   /** With several reactors, which one the module draws from. A click moves it to the next. */
@@ -438,19 +499,24 @@ export class PortScene extends Scene {
       const bonus = bonuses[fitting]!;
       const reward = bonus.kind === "module";
       const perk = bonus.kind === "perk" ? bonus.perk : undefined;
+      const part = partOf(bonus);
+      const plan = part && this.plan(ship, part);
       addText(this, shopLeft, 148, reward ? bonus.module.name : perk?.name ?? "Hull refit", 24);
       addDescription(this, shopLeft, 192, reward
-        ? "The hull grows a component for it, and the module sits on the green cells. The cells and the component stay if you sell it."
-        : perk ? `${perk.description}\n\nThe hull grows a component for it. The upgrade takes no deck space and stays for the run.`
+        ? "The hull grows a component for it, and the module sits on the green cells. The part stays if you sell the module."
+        : perk ? `${perk.description}\n\nThe hull grows a component for it. The part takes no deck space.`
         : "The hull grows a pair of blisters. Their green cells are free deck space for the rest of the run.", 17)
         .setWordWrapWidth(620);
       if (reward) this.drawModule(shopLeft, 262, bonus.module, 500, ship);
+      const change = plan && replacement(plan);
+      if (change) addText(this, shopLeft, 588, change, 16, "#ffda88").setWordWrapWidth(660);
+      if (plan?.refusal) addText(this, shopLeft, 640, `Can’t fit it: ${plan.refusal}.`, 16, "#ffb4b4").setWordWrapWidth(660);
       addButton(this, { x: 580, y: 530, width: 140, height: 40 }, "Cancel", () => this.show({ fitting: undefined }));
       addButton(this, { x: 730, y: 530, width: 200, height: 40 }, reward || perk ? "Confirm refit" : "Take the refit", () =>
-        this.act({ type: "takeBonus", index: fitting }, { fitting: undefined }), true, true);
+        this.act({ type: "takeBonus", index: fitting }, { fitting: undefined }), !plan?.refusal, true);
       return;
     }
-    if (act > 1) addText(this, shopLeft, 466, "Each reward grows a new component on the hull. A module can be sold, and its new cells stay. An upgrade is permanent.", 16, "#9be8b0")
+    if (act > 1) addText(this, shopLeft, 466, "Each reward is a ship part. A ship holds one part of each type, and another of that type replaces it with its cells and bonus.", 16, "#9be8b0")
       .setWordWrapWidth(660);
     bonuses.forEach((bonus, index) => {
       const x = columns[index] ?? shopLeft;
@@ -465,7 +531,8 @@ export class PortScene extends Scene {
           addText(this, x + 12, 129, "BLUEPRINT", 13, "#8bdcff");
           addText(this, x + 12, 378, cost!, 14, "#ffda88");
         }
-        const preview = this.drawModule(x, blueprint ? 150 : 130, module, blueprint ? 372 : 396, ship);
+        const labelled = blueprint || (bonus.kind === "module" && bonus.edge);
+        const preview = this.drawModule(x, labelled ? 150 : 130, module, blueprint ? 372 : 396, ship);
         const copy = blueprint ? undefined : copyNote(ship, module);
         this.modules.bind(frame.setInteractive(), { ...preview, note: cost ?? copy });
         if (copy) {
@@ -483,10 +550,14 @@ export class PortScene extends Scene {
         const heading = addText(this, x + 12, 244, title, 19).setWordWrapWidth(columnWidth - 24);
         addDescription(this, x + 12, heading.y + heading.height + 10, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
       }
-      if (bonus.kind === "perk") addText(this, x + 12, 129, "SHIP UPGRADE", 13, "#8bdcff");
-      const station = (bonus.kind === "module" && bonus.edge) || bonus.kind === "perk";
-      if (station || (bonus.kind === "gridExtension" && bonus.refit)) {
-        const room = !this.refusal(take);
+      const part = partOf(bonus);
+      const plan = part && this.plan(ship, part);
+      if (part) {
+        addText(this, x + 12, 129, `SHIP PART · ${partNames[typeOf(part)].toUpperCase()}`, 13, "#8bdcff");
+        if (plan?.replaced) addText(this, x + 12, 392, `Replaces ${plan.replaced.name}`, 13, "#ffda88").setOrigin(0, 1);
+      }
+      if (part || (bonus.kind === "gridExtension" && bonus.refit)) {
+        const room = part ? !!plan : !this.refusal(take);
         addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 },
           room ? "Preview on the ship" : "No room on this hull", () => this.show({ fitting: index }), room);
         return;
@@ -783,7 +854,7 @@ export class PortScene extends Scene {
       addButton(this, { x: x + 12, y: 218, width: columnWidth - 24, height: 34 }, button, () => this.act(action), this.allowed(action));
     });
     if (rested) addText(this, shopLeft, 280, describeRest(rested), 17, "#9be8b0");
-    addText(this, shopLeft, 320, "You can also move and turn your modules.", 14, colors.mutedText);
+    addText(this, shopLeft, 320, "You can also move, turn and swap your modules.", 14, colors.mutedText);
     addText(this, shopLeft, 352, "Click SHIP in the top bar to discard ship mods or unload cargo.", 15, "#80d9ee");
     this.drawLeave("Move on");
   }
@@ -862,7 +933,7 @@ export class PortScene extends Scene {
     this.input.enabled = false;
     this.children.removeAll(true);
     const port = currentNode(this.view.run).kind !== "shop";
-    const berth = port ? launch : compactBerth;
+    const berth = port ? launch : shopBerth;
     const sky = drawBackground(this, port ? "port" : "shop", this.view.run);
     const offsetY = sky.y;
     const lights = port ? this.add.graphics() : undefined;
@@ -1025,6 +1096,11 @@ function reactorTags(ship: Ship): Map<number, string> {
       .filter((module) => !("energyPerShot" in module) || module.energyPerShot > 0)
       .map(({ uid, reactorUid }) => [uid, ` ${number(reactorUid)}`] as const),
   ]);
+}
+
+/** The ship part a bonus is, if it is one. */
+function partOf(bonus: Bonus): PartOffer | undefined {
+  return bonus.kind === "perk" || (bonus.kind === "module" && bonus.edge) ? bonus : undefined;
 }
 
 function priceLabel(offer: Offer<unknown>): string {

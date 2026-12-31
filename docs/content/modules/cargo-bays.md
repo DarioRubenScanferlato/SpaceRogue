@@ -193,19 +193,34 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Rail freight cradle
 
 - Status: Proposed
-- Review: Rejected
-- Rating: 1
 - Batch: 05
 - Rarity: Legendary
 - Cost: 48 credits
-- Trade-off: Turn a long weapon lane into 49 cargo for a trade route. Sell or unload the surplus before filling the lane with guns.
+- Trade-off: Keep the deck open for a big hold, or fill it with gear. Sell or unload the surplus before refitting.
 - Type: Cargo bay
 - Tier: Later
 - Shape: `##`
 - Archetype: Large frame
-- Stats: Provides 22 cargo. Each uninterrupted empty cell extending the long axis in either direction adds 9, up to three cells. Recheck capacity after refitting.
+- Stats: Provides 22 cargo, plus 3 for every empty cell on your deck. Recheck capacity after refitting.
 
-> **Owner comment:** change to +3 for any empty cell in general
+> **Owner comment:** _none yet_
+
+#### Before revision T293
+
+> - Status: Proposed
+> - Review: Rejected
+> - Rating: 1
+> - Batch: 05
+> - Rarity: Legendary
+> - Cost: 48 credits
+> - Trade-off: Turn a long weapon lane into 49 cargo for a trade route. Sell or unload the surplus before filling the lane with guns.
+> - Type: Cargo bay
+> - Tier: Later
+> - Shape: `##`
+> - Archetype: Large frame
+> - Stats: Provides 22 cargo. Each uninterrupted empty cell extending the long axis in either direction adds 9, up to three cells. Recheck capacity after refitting.
+>
+> > **Owner comment:** change to +3 for any empty cell in general
 
 ## Review batch 07
 
@@ -276,6 +291,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Pack rat hold
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 22 credits

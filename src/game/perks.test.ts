@@ -3,6 +3,8 @@ import { perks } from "../content/perks";
 import { betaRun } from "../content/run";
 import { createBattle, evasionOf, stepBattle, type BattleState, type Enemy, type EnemyWeapon } from "./battle";
 import { dockAfterBoss } from "./port";
+import { eventTerms } from "./encounters";
+import { whyNot } from "./event";
 import { attachPerk, attachReward } from "./refit";
 import { Rng } from "./rng";
 import { applyAction, createRun, type RunState } from "./run";
@@ -48,12 +50,14 @@ describe("station rewards", () => {
     expect([...seen].sort()).toEqual([...betaRun.port.stationModules.map(m => m.id), ...perks.map(p => p.id)].sort());
   });
 
-  it("never offer an upgrade the ship has, and offer the modules again", () => {
-    const full = with_(starter(), ...perks.map(p => p.id));
-    for (let seed = 0; seed < 20; seed++) {
-      expect(offer(seed, full).sort()).toEqual(betaRun.port.stationModules.map(m => m.id).sort());
-    }
-    expect(() => attachPerk(full, perks[0]!)).toThrow(/upgrade/);
+  it("never offer a part the ship already has, and still offer others of its type", () => {
+    const held = ["trim-fins", "exhaust-feed", "long-barrels"];
+    const ship = with_(starter(), ...held);
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) for (const id of offer(seed, ship)) seen.add(id);
+    expect([...seen].sort()).toEqual([...betaRun.port.stationModules.map(m => m.id), ...perks.map(p => p.id)]
+      .filter(id => !held.includes(id)).sort());
+    expect(() => attachPerk(ship, perk("trim-fins"))).toThrow(/upgrade/);
   });
 
   it("grow a component with no deck cells, and keep the upgrade when a station module is sold", () => {
@@ -207,5 +211,83 @@ describe("Reactive plating", () => {
     expect([after.maxHull - after.hull, after.reactive!.points]).toEqual([4, 3]);
     // At the cap it gains no more.
     expect(stepBattle(primed(after)).state.reactive!.points).toBe(3);
+  });
+});
+
+describe("Moonlighting welder (T285)", () => {
+  const welder = betaRun.events.find(e => e.id === "moonlighting-welder")!;
+  const meet = (ship = starter(), over: Partial<RunState> = {}): RunState => {
+    const state: RunState = { ...createRun(betaRun, 1), fuel: 20, credits: 45, ...over, stage: { name: "travel", ship } };
+    return { ...state, stage: { name: "event", ship, eventId: welder.id, terms: eventTerms(betaRun, state, ship, welder.id) } };
+  };
+  const choose = (state: RunState, index: number) => applyAction(betaRun, state, { type: "choose", index });
+  const after = (state: RunState) => {
+    if (state.stage.name !== "event" || !state.stage.result) throw new Error("expected a result");
+    return { ...state.stage, credits: state.credits, result: state.stage.result };
+  };
+  const offered = (state: RunState) => (state.stage.name === "event" ? state.stage.terms?.perk : undefined);
+  const held = (ship: Ship) => (ship.perks ?? []).map(p => p.id);
+
+  it("shows an upgrade the ship doesn't have, the same one each time", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const ship = with_(starter(), "trim-fins", "long-barrels");
+      const state = meet(ship, { rngState: seed });
+      expect(offered(state)).toBeDefined();
+      expect(held(ship)).not.toContain(offered(state)!.id);
+      expect(offered(meet(ship, { rngState: seed }))).toEqual(offered(state));
+    }
+  });
+
+  it("fits it for exactly 45 credits, not 44, and grows it on the hull", () => {
+    const state = meet();
+    const perk = offered(state)!;
+    const done = after(choose(state, 0));
+    expect(done.credits).toBe(0);
+    expect(held(done.ship)).toEqual([perk.id]);
+    expect(done.ship.design.parts?.some(part => part.fixed && part.kind === perk.fitting)).toBe(true);
+    expect(done.result.gained).toBe(`${perk.name} fitted`);
+    expect(() => choose(meet(starter(), { credits: 44 }), 0)).toThrow("Needs 45 credits");
+  });
+
+  it("can be had for free by holding the torch, or costs 6 hull and nothing is fitted", () => {
+    const seen = new Map<boolean, ReturnType<typeof after>>();
+    const ship = starter();
+    for (let seed = 1; seed <= 60; seed++) {
+      const done = after(choose(meet(ship, { rngState: seed, credits: 0 }), 1));
+      seen.set(held(done.ship).length > 0, done);
+    }
+    expect(seen.get(true)!.ship.hull).toBe(ship.hull);
+    expect(seen.get(true)!.result.hullLost).toBe(0);
+    expect(seen.get(false)!.ship.hull).toBe(ship.hull - 6);
+    expect(seen.get(false)!.credits).toBe(0);
+  });
+
+  it("can destroy a ship with 6 hull, and leaves one with 7 alive", () => {
+    for (const hull of [6, 7]) {
+      let burned: ReturnType<typeof after> | undefined;
+      for (let seed = 1; seed <= 60 && !burned; seed++) {
+        const done = after(choose(meet({ ...starter(), hull }, { rngState: seed }), 1));
+        if (!held(done.ship).length) burned = done;
+      }
+      expect(burned!.ship.hull).toBe(hull - 6);
+    }
+  });
+
+  it("can be walked away from at no cost", () => {
+    const state = meet();
+    const done = after(choose(state, 2));
+    expect(done.credits).toBe(45);
+    expect(done.ship).toEqual(state.stage.name === "event" && state.stage.ship);
+  });
+
+  it("has nothing for a ship with every upgrade, which can only move along", () => {
+    const ship = with_(starter(), ...perks.map(p => p.id));
+    const state = meet(ship);
+    expect(offered(state)).toBeUndefined();
+    for (const index of [0, 1]) {
+      expect(whyNot(state, ship, welder.choices[index]!, {})).toBe("You have every upgrade");
+      expect(() => choose(state, index)).toThrow("You have every upgrade");
+    }
+    expect(after(choose(state, 2)).result.gained).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import { interviewOptions } from "./interview";
+import type { Faction } from "./factions";
 import { canCarry, carry, disembark, eventTerms } from "./encounters";
 import type { Escort } from "./ally";
 import { salvageMods, recycleNow } from "./salvage";
@@ -18,6 +19,7 @@ import {
   type Enemy,
   type PowerSettings,
 } from "./battle";
+import { crateCells, eventFits, reshapes, tinkerWins } from "./deckEvents";
 import { applyEventAction, battleSeed, startBattle, type EventAction, type EventStage, type GameEvent, type Prize } from "./event";
 import { generateMap, paceEncounters, restDue, type MapConfig, type MapNode, type RunMap } from "./map";
 import { alreadyOwned, addItem, cannotImprove, claimModule, offerable, upgradeTargets, applyPortAction, changeGoods, deliverCrates, dock, dockAfterBoss, draw, dumpCargo, openShop, stockShop, type Shop, removeItem, removePacked, type Bounty, type PortAction, type PortConfig, type PortStage } from "./port";
@@ -41,8 +43,7 @@ import {
   type Reactor,
   type Consumable,
   type Ship,
-  type Weapon,
-} from "./ship";
+  type Weapon, baseModule, canUpgrade, type OwnedModule } from "./ship";
 
 export type NonEmpty<T> = readonly [T, ...T[]];
 
@@ -59,6 +60,8 @@ export type ActConfig = Pick<RunConfig, "enemies" | "events" | "boss" | "fightRa
 
 export interface RunConfig {
   spreadWeaponPower?: boolean;
+  /** Who ordinary map enemies fly for (T273). */
+  factions?: readonly Faction[];
   reservedDecks?: boolean;
   /** Each ship on offer brings one item from the shop's pool. */
   starterItems?: boolean;
@@ -74,6 +77,14 @@ export interface RunConfig {
   events: NonEmpty<GameEvent>;
   /** Modules an encounter never gives away: those rarer than uncommon. */
   scarceModules?: readonly string[];
+  /** The Legendary modules a rental clerk lends. */
+  legendaryModules?: readonly string[];
+  /** The Rare modules a sealed vault can hold. */
+  vaultModules?: readonly string[];
+  /** What a shipwright asks to have hauled (T296). */
+  crate?: Module;
+  /** The event a stowaway tinker's free upgrade is taken in. */
+  tinkerWork?: GameEvent;
   /** A battle picks one of these. */
   enemies: NonEmpty<Enemy>;
   boss: Enemy;
@@ -381,10 +392,11 @@ function resolveAction(config: RunConfig, state: RunState, action: RunAction): R
       if (escapeSecondsLeft(state) !== 0) throw new Rejected("Escape is unavailable or still charging");
       return recycleNow(ship, {
         ...state, completedFights: fightTotals(state), fuel: battle.fuel, ammo: battle.ammo, droneUnits: battle.droneUnits,
+        credits: state.credits - (battle.bill?.charged ?? 0),
         ammoVolleys: battle.breech?.volleys,
         // Running from the rescue leaves the other ship to it.
         escort: battle.ally && battle.ally.hull <= 0 ? undefined : state.escort,
-        stage: { name: "travel", ship: { ...withKills(ship, battle), hull: battle.hull } },
+        stage: { name: "travel", ship: { ...afterFight(ship, battle), hull: battle.hull } },
       }, battle.damageTaken ?? 0);
     }
     case "leaveBattle":
@@ -399,6 +411,7 @@ function resolveAction(config: RunConfig, state: RunState, action: RunAction): R
     case "choose":
     case "leaveEvent":
     case "recutCell":
+    case "weld":
       return applyEventAction(state, config, action);
     default:
       return applyPortAction(state, config.port, action);
@@ -512,6 +525,19 @@ function payForPads(state: RunState, stage: BattleStage, battle: BattleState): R
 }
 
 /** What a gun learned in the fight stays with it. */
+/** What a fight changes on the ship for good: kills, Scar tissue's growth and a switch that has gone off. */
+function afterFight(ship: Ship, battle: BattleState): Ship {
+  let after = withKills(ship, battle);
+  if (battle.scarred) after = { ...after, buffs: [...after.buffs, { kind: "maxHull", amount: battle.scarred }] };
+  if (battle.switched) {
+    const used = (item: Item) => item.effects.some(effect => effect.kind === "deadMan");
+    after = { ...after,
+      spent: [...(after.spent ?? []), ...after.items.filter(({ item }) => used(item)).map(({ item }) => item.id)],
+      items: after.items.filter(({ item }) => !used(item)) };
+  }
+  return after;
+}
+
 function withKills(ship: Ship, battle: BattleState): Ship {
   const made = new Map(battle.weapons.flatMap((weapon) => (weapon.kills ? [[weapon.uid, weapon.kills] as const] : [])));
   if (!made.size) return ship;
@@ -538,6 +564,12 @@ export interface BattleReport {
   stake?: { item: Item; taken: boolean };
   /** The part of the credits a bounty paid. */
   bounty: number;
+  /** Credits the enemy's faction took for hits on the hull (T273). */
+  billed?: number;
+  /** Maximum hull Scar tissue grew in the fight. */
+  scarred?: number;
+  /** A Dead man's switch saved the ship and is spent. */
+  switched?: true;
   /** Reward fuel that goes into the cargo bays. */
   fuel: number;
   /** Reward fuel there is no room for. */
@@ -564,7 +596,8 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
   const recovered = battle.outcome === "won" && marked && offerable(ship, marked) &&
     (upgradeTargets(ship, marked).length > 0 ||
       cargoRoom(ship, supplies, "other") >= cellsOf(marked.shape).length * cargoPerModuleCell) ? marked : undefined;
-  const loadedShip = recovered ? claimModule(ship, recovered).ship : ship;
+  const kept = afterFight(ship, battle);
+  const loadedShip = recovered ? claimModule(kept, recovered).ship : kept;
   // What doesn't fit is lost. Fuel is loaded first, then ammo, then trade goods.
   let hold: Hold = supplies;
   const room = (kind: "fuel" | "ammo" | "other", units: number, size = 1) =>
@@ -597,6 +630,8 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
       offer: left.map((prize) => ({ prize, reason: whyNotTake({ ...loadedShip, hull: battle.hull + mods.repair }, carried, prize) })),
     }),
     hullLost: ship.hull - Math.max(0, battle.hull),
+    ...(battle.scarred && { scarred: battle.scarred }),
+    ...(battle.switched && { switched: true as const }),
     fuelBurnt: state.fuel - battle.fuel - (dumped?.fuel ?? 0),
     ammoUsed: state.ammo - battle.ammo - (dumped?.ammo ?? 0),
     ...(recovered && { recovered }),
@@ -604,6 +639,7 @@ export function battleReport(state: RunState, leave: readonly string[] = []): Ba
       taken: !alreadyOwned(loadedShip, stake) && canCarry(loadedShip, carried, [stake]) } }),
     credits: rewards.credits - (recovered ? battle.baseCredits : 0) + bounty + salvaged + mods.bond - mods.spent,
     ...(mods.bond && { bond: mods.bond }),
+    ...(battle.bill?.charged && { billed: battle.bill.charged }),
     ...(mods.repair && { repair: mods.repair }),
     ...(mods.remainder !== undefined && { recycleDamage: mods.remainder }),
     bounty,
@@ -653,14 +689,14 @@ function whyNotTake(ship: Ship, hold: Hold, prize: Prize): string | undefined {
 /** Takes the damage, the supplies used and any rewards back into the run. */
 function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: readonly string[], upgrade?: number): RunState {
   const { ship, battle } = battleStage(state);
-  const { credits, fuel, ammo, goods, bounty, offer, repair, recycleDamage, recovered, stake } = battleReport(state, leave);
+  const { credits, fuel, ammo, goods, bounty, offer, repair, recycleDamage, recovered, stake, billed = 0 } = battleReport(state, leave);
   const escort = escortAfter(state, battle);
   const boss = currentNode(state).kind === "boss";
   const act = state.act ?? 1;
   const next = config.laterActs?.[act - 1];
   if (boss && (!next || battle.outcome !== "won")) throw new Rejected("The run is over");
   if (battle.outcome === "lost") throw new Rejected("Your ship was destroyed. The run is over");
-  let after: Ship = { ...withKills(ship, battle), hull: battle.hull + (repair ?? 0) };
+  let after: Ship = { ...afterFight(ship, battle), hull: battle.hull + (repair ?? 0) };
   // The pick belongs to the chosen module, or to the recovered one when no module is chosen.
   const picksPrize = take !== undefined && offer?.[take]?.prize.kind === "module";
   const limit = config.port.maxUpgrades;
@@ -679,7 +715,7 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
     completedFights: fightTotals(state),
     escort,
     ...(escort && !state.escort && { news: `${escort.name} flies with you until the next act.` }),
-    credits: state.credits + credits + (prize?.kind === "credits" ? prize.amount : 0),
+    credits: state.credits + credits - billed + (prize?.kind === "credits" ? prize.amount : 0),
     ammoVolleys: battle.breech?.volleys,
     recycleDamage,
     bounty: bounty > 0 ? undefined : state.bounty,
@@ -689,7 +725,22 @@ function leaveBattle(config: RunConfig, state: RunState, take?: number, leave?: 
     goods: mergeGoods(state, goods),
     stage: { name: "travel", ship: after },
   };
-  return boss ? completeAct(config, result, after) : result;
+  const tinkered = tinkering(config, result, after, battle.outcome === "won");
+  if (boss) return completeAct(config, tinkered.state, tinkered.ship, tinkered.ready ? 1 : 0);
+  if (!tinkered.ready) return tinkered.state;
+  const terms = eventTerms(config, tinkered.state, tinkered.ship, config.tinkerWork!.id);
+  return { ...tinkered.state, stage: { name: "event", ship: tinkered.ship, eventId: config.tinkerWork!.id, ...(terms && { terms }) } };
+}
+
+/** Counts a win towards the tinker's next upgrade, and says whether it is due. */
+function tinkering(config: RunConfig, state: RunState, ship: Ship, won: boolean): { state: RunState; ship: Ship; ready: boolean } {
+  if (!ship.tinker || !won) return { state, ship, ready: false };
+  const wins = ship.tinker.wins + 1;
+  // With nothing left to upgrade, the wins wait for something that can be.
+  const ready = wins >= tinkerWins && !!config.tinkerWork && [...ship.installed, ...ship.stowed]
+    .some((owned) => owned.loan === undefined && owned.upgrades < config.port.maxUpgrades && canUpgrade(baseModule(owned)));
+  const after = { ...ship, tinker: { wins: ready ? 0 : wins } };
+  return { state: { ...state, stage: { name: "travel", ship: after } }, ship: after, ready };
 }
 
 /** An escort that dies is gone. A rescued ship joins only after a win. */
@@ -699,7 +750,7 @@ function escortAfter(state: RunState, battle: BattleState): Escort | undefined {
   return rescue && battle.outcome === "won" ? rescue : state.escort;
 }
 
-function completeAct(config: RunConfig, result: RunState, after: Ship): RunState {
+function completeAct(config: RunConfig, result: RunState, after: Ship, upgrades = 0): RunState {
   const act = result.act ?? 1;
   const next = config.laterActs?.[act - 1];
   if (!next) return { ...result, stage: { name: "victory", ship: after } };
@@ -711,9 +762,20 @@ function completeAct(config: RunConfig, result: RunState, after: Ship): RunState
   const missing = Math.max(0, maxHull(after) - after.hull);
   const repaired = Math.ceil(missing * (config.transitionRepair ?? 0));
   // The marked stop is behind the ship now.
-  const { passenger, ...unladen } = after;
-  const stage = dockAfterBoss(config.port, unladen, rng, repaired);
+  const { passenger, ...aboard } = after;
+  // A crate hauled on the deck unfolds here. One left in the hold is simply collected.
+  const crate = (m: { module: Module }) => m.module.id === config.crate?.id;
+  const cells = aboard.installed.some(crate) ? crateCells : 0;
+  // The rental clerk collects here what wasn't paid for.
+  const gone = (m: OwnedModule) => crate(m) || m.loan !== undefined;
+  const collected = [...aboard.installed, ...aboard.stowed].filter((m) => m.loan !== undefined);
+  const cleared = { ...aboard, installed: aboard.installed.filter((m) => !gone(m)), stowed: aboard.stowed.filter((m) => !gone(m)) };
+  const unladen = { ...cleared, hull: aboard.hull + maxHull(cleared) - maxHull(aboard) };
+  const docked = dockAfterBoss(config.port, unladen, rng, repaired);
+  // Owed at the port that follows, on top of the act reward.
+  const stage = cells || upgrades ? { ...docked, gift: { cells, upgrades } } : docked;
   const news = [passenger && "Your passenger gets off at the port without paying.",
+    collected.length && `The clerk collects the ${collected.map((m) => m.module.name).join(" and ")}.`,
     result.escort && `${result.escort.name} heads home.`].filter(Boolean).join(" ") || undefined;
   return { ...result, news, escort: undefined, act: act + 1, map, currentNodeId: start.id, stage, rngState: rng.state };
 
@@ -765,10 +827,7 @@ function arrive(config: RunConfig, from: RunState, aboard: Ship): RunState {
     return startBattle(config, state, ship, enemy);
   }
   if (kind === "event") {
-    const { encounter } = currentNode(state);
-    if (!config.events.some((event) => event.id === encounter)) throw new Error(`Unknown event ${encounter}`);
-    const terms = eventTerms(config, state, ship, encounter!);
-    return { ...state, stage: { name: "event", ship, eventId: encounter!, ...(terms && { terms }) } };
+    return meetEvent(config, state, ship);
   }
   if (kind !== "shop") return state;
   const rng = new Rng(currentNode(state).shopSeed ?? state.rngState);
@@ -776,6 +835,22 @@ function arrive(config: RunConfig, from: RunState, aboard: Ship): RunState {
   const chit = effectsOf(ship).find(e => e.kind === "fuelChit");
   const credits = state.credits + (state.jumpsSinceShop ?? 0) * (chit?.credits ?? 0);
   return deliverCrates({ ...state, credits, jumpsSinceShop: 0, rngState: rng.state, stage });
+}
+
+/** An event that reshapes the deck gives way to another when the ship can't take it up. */
+function meetEvent(config: RunConfig, state: RunState, ship: Ship): RunState {
+  const { encounter } = currentNode(state);
+  let event = config.events.find((candidate) => candidate.id === encounter);
+  if (!event) throw new Error(`Unknown event ${encounter}`);
+  let terms = eventTerms(config, state, ship, event.id);
+  if (reshapes(event) && !eventFits(config, state, ship, event, terms)) {
+    const others = config.events.filter((candidate) => !reshapes(candidate));
+    event = new Rng(state.rngState ^ 0x296).pick([others[0]!, ...others.slice(1)]);
+    terms = eventTerms(config, state, ship, event.id);
+    // The map remembers what was met.
+    state = { ...state, map: { ...state.map, [state.currentNodeId]: { ...currentNode(state), encounter: event.id } } };
+  }
+  return { ...state, stage: { name: "event", ship, eventId: event.id, ...(terms && { terms }) } };
 }
 
 export const gatePrice = 40;
@@ -788,7 +863,8 @@ export function stationGuard(config: ActConfig, lane: "dealer" | "smugglers"): E
 }
 
 export function stationWeapons(ship: Ship) {
-  return [...ship.installed, ...ship.stowed].filter(m => m.module.type === "weapon");
+  // A borrowed gun isn't yours to hand over.
+  return [...ship.installed, ...ship.stowed].filter(m => m.module.type === "weapon" && m.loan === undefined);
 }
 
 function surrenderWeapons(ship: Ship, weapons: number[]): Ship {

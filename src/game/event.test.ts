@@ -5,7 +5,7 @@ import { betaRun, defaultRun } from "../content/run";
 import { ore } from "../content/tradeGoods";
 import { whyNot } from "./event";
 import { applyAction, createRun, type RunAction, type RunState } from "./run";
-import { buildShip, moduleOnShip, cargoRoom, type Module, type Ship } from "./ship";
+import { buildShip, maxHull, moduleOnShip, cargoRoom, type Module, type Ship } from "./ship";
 
 const { reactors, weapons, cargoBays } = defaultRun.startingModules;
 const design = { id: "test", name: "Test", description: "", maxHull: 20, grid: ["#####", "#####", "#####"] };
@@ -327,6 +327,28 @@ describe("courier and wreck encounters", () => {
       }
       expect(seen.size).toBe(outcomes);
     }
+  });
+
+  it.each([[17, "hull-bracing", 20], [70, "keel-frame", 13]] as const)(
+    "preserves missing hull when fitting a pilot reward (seed %i, %s)",
+    (rngState, id, hull) => {
+      const won = play(at("stranded-pilot", { rngState }, testShip(hull)), choice(0));
+      expect(resultOf(won).offer?.id).toBe(id);
+      const { stage } = play(won, { ...leave, take: true });
+      if (stage.name !== "travel") throw Error();
+      expect(maxHull(stage.ship)).toBeGreaterThan(20);
+      expect(maxHull(stage.ship) - stage.ship.hull).toBe(20 - hull);
+      expect(play(won, leave).stage).toMatchObject({ ship: testShip(hull) });
+    },
+  );
+
+  it("grants no hull for bracing packed into cargo", () => {
+    const ship = buildShip({ ...design, grid: ["#", "#"] }, [cargoBays[0]]);
+    const won = play(at("stranded-pilot", { rngState: 17 }, ship), choice(0));
+    const { stage } = play(won, { ...leave, take: true });
+    if (stage.name !== "travel") throw Error();
+    expect(stage.ship.stowed[0]?.module.id).toBe("hull-bracing");
+    expect(stage.ship.hull).toBe(maxHull(ship));
   });
 
   it("allows packing or declining a module when the grid is full", () => {
