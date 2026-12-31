@@ -65,3 +65,14 @@ The cells, the component and its paint belong to the ship for the run. Moving, p
 The port's grid extension bonus (2 cells) comes two ways, about half the time each (`refitChance` in `src/content/port.ts`). Either the player places the cells, or it is a hull refit: a pair of blisters, one cell each side, previewed before it is taken. A refit adds no paint. Cells bought by hand stay inside the hull's own outline.
 
 ![Hull refit preview](pictures/t258-port-refit.png)
+
+## Ship parts (D64, not built yet)
+
+The owner decided on 2026-12-31 that station rewards become **ship parts** (E10, T302 to T307). Until those tasks are built, the sections above describe the game.
+
+- There are five types: wings, thrusters, weapon racks, paint and cockpit. A ship holds at most one part of each, and another of the same type replaces it.
+- The nine rewards above become ship parts with a type.
+- A station offers three parts of three different types, never one the ship already has, and the offer can be skipped. A part of a type the ship holds shows what it replaces.
+- A replaced part's cells and bonus leave with it. Its modules move to free cells, or else into cargo. If neither fits, the choice can't be confirmed and the screen says why.
+- Paint adds no cells. Colour is no longer given for free: a ship keeps its starting primer until it takes a paint part (T302).
+- The port's hull refit stays as cells only and is not a ship part.
