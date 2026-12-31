@@ -329,7 +329,7 @@ describe("courier and wreck encounters", () => {
     }
   });
 
-  it.each([[17, "hull-bracing", 20], [69, "keel-frame", 13]] as const)(
+  it.each([[17, "hull-bracing", 20], [70, "keel-frame", 13]] as const)(
     "preserves missing hull when fitting a pilot reward (seed %i, %s)",
     (rngState, id, hull) => {
       const won = play(at("stranded-pilot", { rngState }, testShip(hull)), choice(0));

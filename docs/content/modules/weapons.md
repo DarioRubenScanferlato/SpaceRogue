@@ -624,6 +624,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Blood lance
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Rare
 - Cost: 42 credits

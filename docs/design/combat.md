@@ -243,6 +243,14 @@ Seven ordinary enemies fly for [four factions](../content/factions.md) on map en
 
 [What the bonuses change](faction-study.md) in simulation.
 
+## Conditional modules (T294)
+
+**Coward's core** makes 1 energy a second, or 3 while the hull is below half. It follows the hull during a fight, so a repair takes it back down. A unit of fuel is worth 33 energy at either rate, so the raised rate burns fuel three times as fast.
+
+**Bounce screen** costs the attacker 1 hull for each shot it takes any of. A piercing shot passes it and costs nothing. It can destroy a ship.
+
+**Jumper cables** link the weapons beside them. When one fires, each other one gains the charge it would gain in 1 second at full power, at no energy. A gun can't go over full, and a stunned or released one gains nothing. Two cables touching the same guns add up.
+
 ## Plasma guns (D58, T245)
 
 A Plasma gun charges from its reactor like other energy guns but doesn't fire by itself. Press Release, at any point from 4 stored energy, including while paused. Damage, or the number of shots for Plasma scatter, scales with the store and rounds down. Overheat scales the same way. A full store stops drawing energy and waits. Without power or while stunned the gun keeps its store, and a stunned gun can't be released. The store is lost when the fight ends. The balance is in [plasma-study.md](plasma-study.md).

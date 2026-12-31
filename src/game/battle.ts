@@ -4,7 +4,7 @@ import type { NonEmpty } from "./run";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import { allyDraw, type AllyState } from "./ally";
-import { baseModule, ammoSize, cargoUsed, cellsOf, cargoRoom, droneUnitSize, type Consumable, effectsOf, maxHull, moduleOnShip, type ModuleEffect, type DronePort, type Brownout, type Hold, type Ship, type WeaponTrait, type Shield, type Thrusters } from "./ship";
+import { adjacent, baseModule, ammoSize, cargoUsed, cellsOf, cargoRoom, droneUnitSize, type Consumable, effectsOf, maxHull, moduleOnShip, type ModuleEffect, type DronePort, type Brownout, type Hold, type Ship, type WeaponTrait, type Shield, type Thrusters } from "./ship";
 
 /** Combat advances in steps of this length, whatever the frame rate. */
 export const stepSeconds = 0.1;
@@ -133,6 +133,8 @@ export interface BattleReactor extends Output {
   /** Energy still to come out of the unit already burning. */
   fuelLeft: number;
   wear?: { every: number; remaining: number };
+  /** Extra output while the hull is below half, and whether it is on. */
+  surge?: { bonus: number; on: boolean };
 }
 
 /** A module the player gives energy to. */
@@ -186,6 +188,8 @@ export interface BattleWeapon extends Charging, ShotTraits {
   fired?: number;
   /** The shots of the current volley still to leave (T269). */
   volley?: Volley;
+  /** Guns this one's volleys charge, through Jumper cables. */
+  jumps?: readonly { uid: number; steps: number }[];
 }
 
 /** A volley's shots leave one step apart. What was settled when the first one left travels with it. */
@@ -237,6 +241,7 @@ export interface BattleShield extends Charging, DefensiveTiming {
   /** Points still paid for by the last unit of fuel. */
   paid?: number;
   mirror?: number;
+  bounce?: number;
   siphon?: number;
   weakens?: number;
   hardened?: boolean;
@@ -563,6 +568,10 @@ function preparePower(
           energy: Math.min(module.startingEnergy, module.energyCap),
           energyPerFuel: module.energyPerSecond * module.secondsPerFuel,
           fuelLeft: 0,
+          ...(module.hurtEnergyPerSecond && { surge: {
+            bonus: module.hurtEnergyPerSecond - module.energyPerSecond,
+            on: ship.hull < maxHull(ship) / 2,
+          } }),
           ...(module.hullDamageSeconds && { wear: {
             every: steps(module.hullDamageSeconds), remaining: steps(module.hullDamageSeconds),
           } }),
@@ -613,6 +622,7 @@ function preparePower(
         ...(module.restores && { restores: module.restores }),
         ...(module.emergency && { emergency: module.emergency }),
         ...(module.mirror && { mirror: module.mirror }),
+        ...(module.bounce && { bounce: module.bounce }),
         ...(module.siphon && { siphon: module.siphon }),
         ...(module.weakens && { weakens: module.weakens }),
         ...(module.overclock && {
@@ -689,6 +699,9 @@ function preparePower(
     for (const reactor of reactors) reactor.energy = Math.floor(reactor.energy / 2);
     for (const weapon of weapons) weapon.charge = weapon.energyPerShot || weapon.cooldownSteps;
   }
+  // After every penalty, so those leave the unhurt rate alone to work from.
+  for (const reactor of reactors) if (reactor.surge?.on) reactor.energyPerSecond += reactor.surge.bonus;
+  wireJumpers(ship, weapons);
   const others = [...shields, ...devices, ...workshops];
   if (rng) {
     // Which reactor each one plugs into is settled first, so it matches what the port shows.
@@ -700,6 +713,22 @@ function preparePower(
   const ties = rng ? tieBreaks([weapons, others], rng) : new Map<User, number>();
   share(reactors, weapons, others, (user) => ties.get(user) ?? 0);
   return { reactors, weapons, shields, devices, ...(workshops.length > 0 && { workshops }) };
+}
+
+/** Jumper cables join the guns around them: each one's volley charges the others. */
+function wireJumpers(ship: Ship, weapons: BattleWeapon[]): void {
+  for (const cable of ship.installed) {
+    const module = baseModule(cable);
+    if (module.type !== "utility") continue;
+    for (const effect of module.effects) {
+      if (effect.kind !== "jumper") continue;
+      const near = weapons.filter((gun) => adjacent(cable, ship.installed.find((owned) => owned.uid === gun.uid)!));
+      for (const gun of near) {
+        const others = near.filter((other) => other !== gun).map((other) => ({ uid: other.uid, steps: steps(effect.seconds) }));
+        if (others.length) gun.jumps = [...(gun.jumps ?? []), ...others];
+      }
+    }
+  }
 }
 
 /** D36 keeps the port's plugs and weapon budget. Only redistribute that
@@ -1177,7 +1206,10 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
   next.shields.forEach(updateDefence);
   next.devices.forEach(updateDefence);
   for (const enemy of opponents(next)) darken(next, enemy);
-  for (const reactor of next.reactors) power(next, reactor);
+  for (const reactor of next.reactors) {
+    surge(next, reactor);
+    power(next, reactor);
+  }
   for (const weapon of next.weapons) {
     if (weapon.energyPerShot > 0) continue;
     // A full enough magazine loads ammo weapons faster.
@@ -1266,6 +1298,15 @@ export function stepBattle(state: BattleState): { state: BattleState; events: Ba
     events.push({ type: "ended", outcome: next.outcome });
   }
   return { state: next, events };
+}
+
+/** A Coward's core raises its output as the hull drops below half, and drops it again on repairs. */
+function surge(state: BattleState, reactor: BattleReactor): void {
+  if (!reactor.surge) return;
+  const on = state.hull < state.maxHull / 2;
+  if (on === reactor.surge.on) return;
+  reactor.energyPerSecond += on ? reactor.surge.bonus : -reactor.surge.bonus;
+  reactor.surge = { ...reactor.surge, on };
 }
 
 /**
@@ -1750,6 +1791,7 @@ function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEve
     trait?.kind === "ramp" ? Math.max(weapon.damage, Math.min(trait.max, weapon.damage + weapon.ramp)) : volley.damage;
   if (trait?.kind === "ramp") weapon.ramp += trait.step;
   weapon.charge = 0;
+  jump(state, weapon);
   // A volley commits to one target. Remaining projectiles cannot spill onto the hull.
   weapon.volley = {
     left: shots,
@@ -1760,6 +1802,16 @@ function startVolley(state: BattleState, weapon: BattleWeapon, events: BattleEve
     ...(weapon.targetDrone && weapon.droneIndex !== undefined && { droneIndex: weapon.droneIndex }),
   };
   playerShot(state, weapon, events);
+}
+
+/** A second of charge is what a gun gains in a second at full power. A stunned or released gun takes none. */
+function jump(state: BattleState, from: BattleWeapon): void {
+  for (const { uid, steps: gained } of from.jumps ?? []) {
+    const gun = state.weapons.find((weapon) => weapon.uid === uid)!;
+    if (gun.stunLeft || gun.releasing) continue;
+    const full = gun.energyPerShot || gun.cooldownSteps;
+    gun.charge = Math.min(full, gun.charge + (full / gun.cooldownSteps) * gained);
+  }
 }
 
 /** The shields that a slow gun's volley feeds get their points once it has all left. */
@@ -2115,6 +2167,11 @@ function shieldsAnswer(
     if (shield.mirror && took === damage) {
       enemy.hull -= shield.mirror;
       events.push({ type: "shot", ...slot(state, enemy), by: "player", name: shield.name, damage: shield.mirror });
+      if (enemy.hull <= 0) destroyed(state, enemy);
+    }
+    if (shield.bounce && took > 0 && enemy.hull > 0) {
+      enemy.hull -= shield.bounce;
+      events.push({ type: "shot", ...slot(state, enemy), by: "player", name: shield.name, damage: shield.bounce });
       if (enemy.hull <= 0) destroyed(state, enemy);
     }
   }

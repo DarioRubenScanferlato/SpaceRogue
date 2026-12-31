@@ -117,9 +117,10 @@ describe("energy a second", () => {
 it("gives every eligible beta module two distinct mechanical refits on the original footprint", () => {
   const stock = [...startingModules.reactors, ...startingModules.weapons, ...startingModules.cargoBays, ...betaRun.port.modules];
   for (const module of stock) {
-    // The T270 modules have no reviewed refits yet.
+    // The T270 and T294 modules have no reviewed refits yet.
     const fixed = module.type === "booster" || module.type === "dronePort" ||
-      ["sensor-mast", "backdraft", "last-gun", "welding-plant", "feed-hopper"].includes(module.id);
+      ["sensor-mast", "backdraft", "last-gun", "welding-plant", "feed-hopper",
+        "cowards-core", "bounce-screen", "jumper-cables"].includes(module.id);
     let last = module;
     for (const upgrades of [1, 2]) {
       const current = baseModule({ module, uid: 1, upgrades });

@@ -511,6 +511,8 @@ Shared mechanics, such as trade goods and maximum hull, are defined once in [mod
 ### Box of bolts
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 09
 - Cost: Not sold
 - Trade-off: Stock up for the next fight or carry goods to sell at a shop.
@@ -756,6 +758,8 @@ These entries assume new deck rules. A **new edge cell** must join the deck. A *
 ### Hollow floor
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Cost: Not sold
 - Trade-off: Permanent cargo space for deck room.

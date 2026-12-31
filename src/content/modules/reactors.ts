@@ -67,3 +67,8 @@ export const weldingPlant: Reactor = {
   type: "reactor", id: "welding-plant", name: "Welding plant", price: 30, shape: ["##", "#."],
   energyPerSecond: 3, energyCap: 10, startingEnergy: 2, secondsPerFuel: 8, perWeapon: 1,
 };
+
+export const cowardsCore: Reactor = {
+  type: "reactor", id: "cowards-core", name: "Coward’s core", price: 34, shape: ["##"],
+  energyPerSecond: 1, hurtEnergyPerSecond: 3, energyCap: 8, startingEnergy: 2, secondsPerFuel: 33,
+};

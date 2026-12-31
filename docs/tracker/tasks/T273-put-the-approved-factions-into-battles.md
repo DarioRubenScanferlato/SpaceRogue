@@ -3,7 +3,7 @@ id: T273
 title: Put the approved factions into battles
 epic: E7
 kind: build
-status: in_review
+status: todo
 depends_on: [T272, D62]
 version: beta
 ---
@@ -56,6 +56,10 @@ Fights belong to factions you can recognise and prepare for.
 - A simulation report compares runs with and without the bonuses.
 - Each faction is seen in a fight in the browser, with screenshots.
 - Run `npm test` and `npm run typecheck`.
+
+## Owner note
+
+You must draw enemies procedurally, so in multi enemy fights I expect the ships of the same class to be slightly different
 
 ## Progress log
 

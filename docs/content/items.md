@@ -1018,6 +1018,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Loose change
 
 - Status: Proposed
+- Review: Approved
 - Batch: 08
 - Rarity: Common
 - Cost: 20 credits
@@ -1107,6 +1108,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Lone star
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 08
 - Rarity: Rare
 - Cost: 30 credits
@@ -1211,6 +1214,9 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Spare barrel
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
+- Prior rating: 2
 - Batch: 09
 - Rarity: Uncommon
 - Cost: 25 credits
@@ -1283,6 +1289,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Crate hooks
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 09
 - Rarity: Uncommon
 - Cost: 18 credits
@@ -1404,6 +1412,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Opening salvo
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 28 credits
@@ -1412,7 +1422,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Limit: One per ship
 - Effect: Only the first volley you fire in a fight deals double damage.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** reword: The first volley you fire always crits
 
 #### Before revision T293
 
@@ -1433,6 +1443,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### War chest
 
 - Status: Proposed
+- Review: Rejected
+- Rating: 1
 - Batch: 10
 - Rarity: Rare
 - Cost: 32 credits
@@ -1441,7 +1453,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Limit: One per ship
 - Effect: Every gun deals 1 more damage per hit for each 40 credits you hold, up to 2.
 
-> **Owner comment:** _none yet_
+> **Owner comment:** remove cap
 
 #### Before revision T293
 
@@ -1462,6 +1474,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Scar tissue
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Rare
 - Cost: 34 credits
@@ -1491,6 +1505,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Chain reaction
 
 - Status: Proposed
+- Review: Approved
+- Rating: 3
 - Batch: 10
 - Rarity: Rare
 - Cost: 36 credits
@@ -1520,6 +1536,8 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 ### Lucky fifth
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 26 credits
@@ -1529,7 +1547,7 @@ Ten alternatives to Batch 06 (T220). Each effect fits in one sentence.
 - Effect: Every fifth volley you fire in a fight is a guaranteed crit and deals double damage.
 - Formerly: Lucky seventh
 
-> **Owner comment:** _none yet_
+> **Owner comment:** Ok, no need to say it deals double damage - that's what a crit is - update the mechanics documentation so I don't need to repeat myself!
 
 #### Before revision T293
 

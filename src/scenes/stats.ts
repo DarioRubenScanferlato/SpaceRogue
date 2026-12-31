@@ -39,7 +39,8 @@ function rawStats(module: Module): Omit<Stat, "max">[] {
   switch (module.type) {
     case "reactor":
       return [
-        { label: "Energy/s", value: module.energyPerSecond, text: `${module.energyPerSecond}` },
+        { label: "Energy/s", value: module.energyPerSecond, text: module.hurtEnergyPerSecond
+          ? `${module.energyPerSecond}, ${module.hurtEnergyPerSecond} hurt` : `${module.energyPerSecond}` },
         { label: "Energy cap", value: module.energyCap, text: `${module.energyCap}` },
         { label: "Start energy", value: module.startingEnergy, text: `${module.startingEnergy}` },
         { label: "Fuel economy", value: module.secondsPerFuel, text: `${module.secondsPerFuel} s/fuel` },
@@ -167,6 +168,10 @@ export function moduleNotes(module: Module): string {
   if (module.type === "weapon" && module.loneFactor) notes.push("Double damage while it is the only weapon on the deck");
   if (module.type === "weapon" && module.exhaust) notes.push(`Touching a thruster, each shot adds ${module.exhaust} Overheat`);
   if (module.type === "weapon" && module.grows) notes.push("Each enemy ship it kills adds 1 damage and 1s of cooldown for the run");
+  if (module.type === "reactor" && module.hurtEnergyPerSecond) {
+    notes.push(`Makes ${module.hurtEnergyPerSecond} energy/s while your hull is below half`);
+  }
+  if (module.type === "shield" && module.bounce) notes.push(`Each shot it stops costs the attacker ${module.bounce} hull`);
   if (module.type === "reactor" && module.perWeapon) notes.push(`+${module.perWeapon} energy/s for each weapon it touches`);
   if (module.type === "cargoBay") {
     for (const effect of module.effects ?? []) if (effect.kind === "hopper") notes.push(describeEffect(effect));
@@ -227,6 +232,8 @@ export function describeEffect(effect: Effect): string {
       : `First reactor ${effect.capacity} storage · this run`;
     case "maxHull":
       return `${signed(effect.amount)} maximum hull`;
+    case "jumper":
+      return `When a weapon beside it fires, every other weapon beside it gains ${effect.seconds}s of charge`;
     case "evasion": return `+${Math.round(effect.amount * 100)}% evasion, with nothing to power`;
     case "crit": return `${Math.round(effect.chance * 100)}% chance a weapon shot deals ×${effect.factor} damage`;
     case "fuelHeat": return `Each fuel burnt in a fight adds ${effect.stacks} Overheat to the enemy`;

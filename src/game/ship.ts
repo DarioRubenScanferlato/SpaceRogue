@@ -58,6 +58,8 @@ export type Effect =
   | { kind: "energyWeapons"; cooldownFactor: number; energyPerShot: number }
   | { kind: "kineticWeapons"; damage: number; ammoSize: number }
   | { kind: "shieldRate"; factor: number }
+  /** When a weapon next to it fires, every other weapon next to it gains this much charge. */
+  | { kind: "jumper"; seconds: number }
   /** Added to every shield module's cap. */
   | { kind: "shieldCapacity"; amount: number }
   /** Maximum hull for each installed module of at least `cells` cells, up to `max`. */
@@ -138,6 +140,8 @@ export interface Reactor extends ModuleBase {
   secondsPerFuel: number;
   /** One direct hull damage per interval of active generation. */
   hullDamageSeconds?: number;
+  /** What it makes instead while the hull is below half. A unit of fuel is worth the same, so it burns faster. */
+  hurtEnergyPerSecond?: number;
 }
 
 /** Extra behaviour of a weapon. */
@@ -215,6 +219,8 @@ export interface Shield extends ModuleBase {
   emergency?: { points: number; energy: number };
   /** Damage the attacker takes when this shield alone stops a whole shot. */
   mirror?: number;
+  /** Damage the attacker takes for each shot this shield stops any of. */
+  bounce?: number;
   /** A faster mode built in, at this cost: 1 hull for every `hullEvery` points it restores. */
   overclock?: { restoreSeconds: number; energyPerPoint: number; hullEvery: number };
   /** Seconds of Weak it gives the attacker when it absorbs damage. */

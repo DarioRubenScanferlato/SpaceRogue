@@ -66,3 +66,8 @@ export const betaUtilities: readonly Utility[] = [
     effects: [{ kind: "hampered", damage: 2 }],
   },
 ];
+
+export const jumperCables: Utility = {
+  type: "utility", id: "jumper-cables", name: "Jumper cables", price: 24, shape: ["#"],
+  effects: [{ kind: "jumper", seconds: 1 }],
+};

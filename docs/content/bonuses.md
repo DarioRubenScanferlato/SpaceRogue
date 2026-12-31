@@ -7,6 +7,8 @@ Proposed starting bonuses, fight rewards and act rewards (T246). Show only affor
 ### Gunner’s advance
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 09
 - Cost: Reward only
 - Trade-off: Commit deck space to an ammo weapon or keep it open for other gear.

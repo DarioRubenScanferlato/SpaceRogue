@@ -241,6 +241,8 @@ Written to combine with each other: see [archetypes](../../design/archetypes.md)
 ### Ramming jets
 
 - Status: Proposed
+- Review: Approved
+- Rating: 4
 - Batch: 10
 - Rarity: Uncommon
 - Cost: 27 credits

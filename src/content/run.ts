@@ -7,9 +7,9 @@ import { courierEvents, escortEvent, events, lastingEvents, recutEvent, upgradeE
 import { betaWeapons, heirloomGun, plasmaSpark } from "./modules/weapons";
 import { feedHopper } from "./modules/cargoBays";
 import { perks } from "./perks";
-import { overdriveCore, weldingPlant } from "./modules/reactors";
-import { betaShields, flywheelBarrier } from "./modules/shields";
-import { betaUtilities } from "./modules/utilities";
+import { cowardsCore, overdriveCore, weldingPlant } from "./modules/reactors";
+import { betaShields, bounceScreen, flywheelBarrier } from "./modules/shields";
+import { betaUtilities, jumperCables } from "./modules/utilities";
 import { escapeBurner } from "./modules/thrusters";
 import { boosters } from "./modules/boosters";
 import { dronePorts } from "./modules/dronePorts";
@@ -42,7 +42,8 @@ const betaEvents = betaVoice([...events, ...courierEvents, ...lastingEvents, esc
 /** Catalogued as rare. The content test checks this against docs/content/modules. */
 export const scarceModules = ["flash-boiler", "cascade-beam", "repair-gantry", "bastion-lattice", "mirror-veil", "siphon-screen",
   "repair-drone-port", "escape-burner", "leech-beam", "arc-net", "surge-lattice", "opportunist-targeter", "siege-cradle",
-  "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper"];
+  "slipstream-coil", "overdrive-core", "flywheel-barrier", "backdraft", "last-gun", "welding-plant", "feed-hopper",
+  "cowards-core"];
 
 // D37: ordinary enemies of each later act in thirds, weakest first. Ranked by `npm run sim -- --ratings`:
 // enemy wins, then hull taken from the fleets entering that act.
@@ -125,7 +126,8 @@ export const betaRun: RunConfig = {
     ...port,
     consumables,
     items: betaItems,
-    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper],
+    modules: [...port.modules, ...dronePorts, escapeBurner, ...betaWeapons, ...betaShields, ...betaUtilities, ...boosters, overdriveCore, flywheelBarrier, weldingPlant, feedHopper,
+      cowardsCore, bounceScreen, jumperCables],
     bonus: { ...port.bonus, special: { chance: 0.6, heirloom: heirloomGun } },
     perks,
     prices: { ...port.prices, droneUnits: 6, repair: 3 },

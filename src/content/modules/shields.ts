@@ -69,3 +69,8 @@ export const flywheelBarrier: Shield = {
   capacity: 4, restoreSeconds: 0, energyPerPoint: 0,
   restores: { kind: "volley", minCooldown: 5, points: 2, decaySeconds: 3 },
 };
+
+export const bounceScreen: Shield = {
+  type: "shield", id: "bounce-screen", name: "Bounce screen", price: 26, shape: ["##"],
+  capacity: 3, restoreSeconds: 3, energyPerPoint: 3, bounce: 1,
+};

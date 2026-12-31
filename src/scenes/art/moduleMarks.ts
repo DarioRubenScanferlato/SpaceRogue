@@ -13,6 +13,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "deep-well-core": ["purple", "****/*..*/*++*/.**."],
   "overdrive-core": ["orange", "*.*./+*+*/.+.+/#.#."],
   "welding-plant": ["cyan", "*..*/.+#./.#+./*..*"],
+  "cowards-core": ["red", "..../.++./*++*/####"],
 
   // Weapons
   "pulse-laser": ["red", ".**./*++*/*++*/.**."],
@@ -81,6 +82,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "repair-gantry": ["yellow", "####/.*../.*../+++."],
   "ammo-fabricator": ["yellow", "+..+/*..*/####/.##."],
   "sensor-mast": ["green", "+++./..#./.##./.##."],
+  "jumper-cables": ["red", "+..#/*..*/*..*/.**."],
   "opportunist-targeter": ["purple", "..+./.+../.++*/..*."],
 
   // Shields
@@ -94,6 +96,7 @@ export const moduleMarks: Record<string, [Ramp, string]> = {
   "ablative-shell": ["brown", "##.#/#.##/##.#/#.##"],
   "emergency-bubble": ["red", ".++./+..+/+**+/.++."],
   "mirror-veil": ["ice", "#..+/..+./.+../+..#"],
+  "bounce-screen": ["cyan", "*..+/.**+/.++./####"],
   "siphon-screen": ["green", "**../*++./.++*/..**"],
   "hardened-screen": ["hull", ".##./####/#++#/.##."],
   "damper-screen": ["purple", "*..*/*..*/*..*/++++"],
