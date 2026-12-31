@@ -5,7 +5,7 @@ import { actReport, compare, seedMargin } from "./campaignReport";
 
 it.each([
   [61, 0, "dealer"],
-  [31, 0, "blockade"],
+  [9, 0, "blockade"],
   [209, 0, "smugglers"],
 ] as const)("finishes all three acts on seed %i with pick %i via %s", (seed, pick, lane) => {
   const result = campaign(seed, pick, "Cautious", lane);

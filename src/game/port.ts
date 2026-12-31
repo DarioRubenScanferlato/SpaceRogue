@@ -1,7 +1,8 @@
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { RunState } from "./run";
-import { attachPerk, attachPods, attachReward, podFit } from "./refit";
+import { heldPart, takePart, typeOf } from "./parts";
+import { attachPods, podFit } from "./refit";
 import {
   ammoSize,
   droneUnitSize,
@@ -193,16 +194,21 @@ export function salePrice(ship: Ship, pays: number): number {
 /** An enemy a bounty can name. */
 type Target = { id: string; name: string };
 
-/** Every route into a new act offers three permanent extensions: station modules, or upgrades
- * to the ship that it doesn't have yet (D61). */
+/** Every route into a new act offers ship parts: one each of up to three types, never one the ship
+ * has (D61, D64). */
 export function dockAfterBoss(config: PortConfig, ship: Ship, rng: Rng, repaired: number): PortStage {
   const shop = stockShop(config, rng, ship);
-  const modules: Bonus[] = config.stationModules.filter(module => !vowedOut(ship, undefined, module))
-    .map(module => ({ kind: "module", module, edge: true }));
-  const perks: Bonus[] = (config.perks ?? []).filter(perk => !ship.perks?.some(held => held.id === perk.id))
-    .map(perk => ({ kind: "perk", perk }));
+  const modules = config.stationModules.filter(module => !vowedOut(ship, undefined, module))
+    .map(module => ({ kind: "module" as const, module, edge: true }));
+  const perks = (config.perks ?? []).map(perk => ({ kind: "perk" as const, perk }));
+  const parts = [...modules, ...perks].filter(part => {
+    const id = "perk" in part ? part.perk.id : part.module.id;
+    return heldPart(ship, typeOf(part), config.stationModules)?.id !== id;
+  });
   // Forked, so the draw moves nothing later in the run.
-  const bonuses = perks.length ? draw([...modules, ...perks], modules.length, new Rng(rng.state ^ 0x262)) : modules;
+  const rolls = new Rng(rng.state ^ 0x262);
+  const bonuses: Bonus[] = draw([...new Set(parts.map(typeOf))], config.bonus.choices, rolls)
+    .map(type => drawOne(parts.filter(part => typeOf(part) === type), rolls));
   return { name: "bonus", ship: { ...ship, hull: ship.hull + repaired }, repaired, shop, bonuses };
 }
 
@@ -321,7 +327,7 @@ function transact(state: RunState, config: PortConfig, action: PortAction): RunS
     const { cells = 0, upgrades = 0 } = stage.gift ?? {};
     return deliverCrates({ ...state, stage: { name: "port", shop: stage.shop, ship: stage.ship, freeCells: cells, freeUpgrades: upgrades, bought: {} } });
   }
-  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, action.index, config.maxUpgrades, action.upgrade));
+  if (action.type === "takeBonus") return deliverCrates(takeBonus(state, config, action.index, action.upgrade));
   // Cargo and items can be thrown away on the way too (D48).
   const dropping = action.type === "dump" || action.type === "dumpItem" || action.type === "abandonModule";
   if (stage.name === "bonus" && !dropping) throw new Rejected("Take your free bonus first");
@@ -582,8 +588,9 @@ function sold(state: RunState): RunState {
   return state;
 }
 
-function takeBonus(state: RunState, index: number, limit: number, upgrade?: number): RunState {
+function takeBonus(state: RunState, config: PortConfig, index: number, upgrade?: number): RunState {
   const { stage } = state;
+  const limit = config.maxUpgrades;
   if (stage.name !== "bonus") throw new Rejected("There is no bonus to take");
   const bonus = stage.bonuses[index];
   if (!bonus) throw new Rejected("That bonus isn't on offer");
@@ -600,10 +607,10 @@ function takeBonus(state: RunState, index: number, limit: number, upgrade?: numb
   };
   switch (bonus.kind) {
     case "module":
-      if (bonus.edge) return withShip(docked, attachReward(stage.ship, bonus.module));
+      if (bonus.edge) return withShip(docked, takePart(stage.ship, bonus, state, config.stationModules));
       return withShip(docked, claimModule(stage.ship, bonus.module, limit, upgrade).ship);
     case "perk":
-      return withShip(docked, attachPerk(stage.ship, bonus.perk));
+      return withShip(docked, takePart(stage.ship, bonus, state, config.stationModules));
     case "item":
       return sold(withShip(docked, claimItem(stage.ship, bonus.item, state)));
     case "upgrade":

@@ -3,7 +3,8 @@ import { drawRunSummary } from "./runSummary";
 import { purchaseDestination } from "../game/port";
 import { claimCopy, copyNote } from "./copies";
 import type { EventTerms } from "../game/encounters";
-import { canLift, cellsOf, graftRepair, moduleOnShip, moveSpots, upgradedModule, type Cell } from "../game/ship";
+import { canLift, cellsOf, graftRepair, moduleOnShip, moveSpots, upgradedModule, type Cell, type Perk, type Ship } from "../game/ship";
+import { Rejected } from "../game/rejected";
 import { deckPosition, drawGrid } from "./shipView";
 import { shopModule } from "./shopModule";
 import { describeEffect, moduleStats } from "./stats";
@@ -12,7 +13,7 @@ import { runConfig } from "./runConfig";
 import { escortEvent, upgradeEvent } from "../content/events";
 import { vow, weldPairs } from "../game/deckEvents";
 import { fusablePairs, fusedGun } from "../game/fuse";
-import { attachPerk } from "../game/refit";
+import { partNames, planPart } from "../game/parts";
 import {
   eventById,
   tradePrice,
@@ -72,7 +73,7 @@ export class EventScene extends Scene {
     if (event.id === upgradeEvent.id) {
       // Until then it shows your ship: with the upgrade while it is on offer, and as it is after.
       const { ship, terms, result } = stage;
-      this.add.image(middle, 190, hullTexture(this, !result && terms?.perk ? attachPerk(ship, terms.perk) : ship)).setScale(5);
+      this.add.image(middle, 190, hullTexture(this, !result && terms?.perk ? this.partPlan(ship, terms.perk)?.ship ?? ship : ship)).setScale(5);
     } else if (event.id !== escortEvent.id) {
       const picture = this.add.image(middle, 184, eventTexture(this, event.id));
       picture.setScale(400 / picture.width);
@@ -80,7 +81,11 @@ export class EventScene extends Scene {
     addText(this, middle, 322, event.name, 28).setOrigin(0.5);
     addDescription(this, middle, 358, event.situation, 17, colors.mutedText).setOrigin(0.5);
     const offered = !stage.result && stage.terms?.perk;
-    if (offered) addText(this, middle, 388, `${offered.name}, shown on your ship: ${offered.description}`, 15, gain).setOrigin(0.5);
+    if (offered) {
+      const replaced = this.partPlan(stage.ship, offered)?.replaced;
+      const name = `${partNames[offered.fitting]} part ${offered.name}${replaced ? ` (replaces ${replaced.name})` : ""}`;
+      addText(this, middle, 388, `${name}: ${offered.description}`, 15, gain).setOrigin(0.5);
+    }
     const lent = !stage.result && stage.terms?.loan;
     if (lent) addText(this, middle, 388, `${lent.name}: ${moduleStats(lent).map((s) => `${s.label} ${s.text}`).join(" · ")}`, 15, gain).setOrigin(0.5);
     if (stage.result) this.drawResult(stage, stage.result);
@@ -88,6 +93,14 @@ export class EventScene extends Scene {
     else if (this.fusing !== undefined) this.drawFuse(stage, this.fusing);
     else if (this.arming !== undefined) this.drawArm(stage, event, this.arming);
     else this.drawChoices(stage, event);
+  }
+
+  private partPlan(ship: Ship, perk: Perk) {
+    try {
+      return planPart(ship, { perk }, this.run, runConfig.port.stationModules);
+    } catch (error) {
+      if (!(error instanceof Rejected)) throw error;
+    }
   }
 
   private stage(): EventStage {

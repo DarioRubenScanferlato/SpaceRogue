@@ -5,6 +5,7 @@ import { moduleInspection, onDeck, outlineLinks } from "./moduleInspection";
 import type { GameObjects, Scene } from "phaser";
 import { sellPrice } from "../game/port";
 import { Rejected } from "../game/rejected";
+import { heldPart, partNames, type PartType } from "../game/parts";
 import { drawPowerPanel, powerGlass } from "./powerPanel";
 import { applyAction, currentNode, type RunAction, type RunState } from "../game/run";
 import { swapSpots, baseModule, canPlace, cellsAt, maxHull, cellsOf, coveredCells, type Rotation } from "../game/ship";
@@ -213,10 +214,16 @@ export function openShipPanel(
         () => act({ type: "dump", what, units: amount }, { page: view.page }), true, true);
     });
   }
-  if (ship.perks?.length) heading("Ship upgrades    /    Permanent");
-  for (const perk of ship.perks ?? []) entries.push(line => {
-    addText(scene, 690, line - 4, perk.name, 15);
-    addText(scene, 690, line + 15, perk.description, 12, colors.mutedText).setWordWrapWidth(480);
+  const fittedParts = (Object.keys(partNames) as PartType[]).flatMap(type => {
+    const held = heldPart(ship, type, runConfig.port.stationModules);
+    const perk = ship.perks?.find(entry => entry.id === held?.id);
+    return held ? [{ title: `${partNames[type]}  ·  ${held.name}`,
+      detail: perk?.description ?? "Its module moves and sells like any other. Another part of this type takes both." }] : [];
+  });
+  if (fittedParts.length) heading("Ship parts    /    One of each type");
+  for (const part of fittedParts) entries.push(line => {
+    addText(scene, 690, line - 4, part.title, 15);
+    addText(scene, 690, line + 15, part.detail, 12, colors.mutedText).setWordWrapWidth(480);
   });
   const tips: GameObjects.Container[] = [];
   heading(ship.items.length ? "Ship mods    /    Hover an icon for details" : "Ship mods    /    None");

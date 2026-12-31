@@ -4,14 +4,14 @@ import { createBattle } from "./battle";
 import { joinFaction } from "./factions";
 import { canCarry, carry, type EventTerms } from "./encounters";
 import { newAlly, newEscort } from "./ally";
-import { attachPerk } from "./refit";
+import { planPart, takePart } from "./parts";
 import { deckRefusal, vow, weldPairs, type Weld } from "./deckEvents";
 import { fuseGuns } from "./fuse";
 import { addModule, changeGoods, claimModule, draw, placeModule, purchaseDestination, upgradeShip, upgradeTargets, usable } from "./port";
 import { Rejected } from "./rejected";
 import { Rng } from "./rng";
 import type { NonEmpty, RunConfig, RunState } from "./run";
-import { ammoSize, maxHull, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell, firstPlacement, sealCells, type Graft, type OwnedModule } from "./ship";
+import { ammoSize, maxHull, cargoOverflow, cargoRoom, upgradedModule, type ReactorTuning, type Hold, type Item, type Module, type Ship, type TradeGood, moveCell, type Cell, firstPlacement, sealCells, type Graft, type OwnedModule } from "./ship";
 
 /** Something a beaten enemy leaves, to take or leave. */
 export type Prize = { kind: "module"; module: Module } | { kind: "item"; item: Item }
@@ -161,7 +161,13 @@ export function whyNot(state: RunState, ship: Ship, choice: EventChoice, terms: 
       if (state.escort) return `${state.escort.name} already flies with you`;
       if (!terms.enemyId) return "Nobody to fight";
     }
-    if (effect.kind === "perk" && !terms.perk) return "You have every upgrade";
+    if (effect.kind === "perk") {
+      if (!terms.perk) return "You have every upgrade";
+      const plan = config && planPart(ship, { perk: terms.perk }, state, config.port.stationModules);
+      if (plan?.refusal) return plan.refusal;
+      // A part that takes a cargo bay with it can't leave the hold fuller than it may be.
+      if (plan && cargoOverflow(plan.ship, state) > cargoOverflow(ship, state)) return "Make cargo room first";
+    }
     if (effect.kind === "cabins") {
       if (!terms.mods?.length) return "You carry every ship mod";
       if (!canCarry(ship, state, terms.mods)) return `No room for what ${terms.mods[0]!.name} takes`;
@@ -378,10 +384,12 @@ function choose(state: RunState, stage: EventStage, config: RunConfig, index: nu
         result.gained = `${owned.module.name} upgraded`;
         break;
       }
-      case "perk":
-        ship = attachPerk(ship, terms.perk!);
+      case "perk": {
+        const fitted = takePart(ship, { perk: terms.perk! }, after, config.port.stationModules);
+        ship = { ...fitted, hull: ship.hull + maxHull(fitted) - maxHull(ship) };
         result.gained = `${terms.perk!.name} fitted`;
         break;
+      }
       case "tuning":
         ship = { ...ship, buffs: [...ship.buffs, effect] };
         result.tuning = effect;

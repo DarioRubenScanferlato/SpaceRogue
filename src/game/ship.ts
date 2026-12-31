@@ -1108,6 +1108,32 @@ export function sealCells(ship: Ship, cells: readonly Cell[], by: Sealing): Ship
   }, ship);
 }
 
+/** Takes a ship part's cells off the grid, and trims what that leaves empty round the edge. Nothing
+ * may stand on them. The deck moves with the trim, so every other cell keeps its place on the hull. */
+export function removeDeckCells(ship: Ship, gone: readonly Cell[]): Ship {
+  if (!gone.length) return ship;
+  const off = new Set(gone.map(key));
+  const stays = <T extends Cell>(list: readonly T[]) => list.filter(cell => !off.has(key(cell)));
+  const cells = stays(cellsOf(ship.design.grid)), sealed = stays(ship.design.sealed ?? []);
+  const all = [...cells, ...sealed];
+  const dx = Math.min(...all.map(c => c.x)), dy = Math.min(...all.map(c => c.y));
+  const move = <T extends Cell>(list: readonly T[]) => list.map(c => ({ ...c, x: c.x - dx, y: c.y - dy }));
+  const kept = new Set(move(cells).map(key));
+  const width = Math.max(...move(all).map(c => c.x)) + 1;
+  const grid = Array.from({ length: Math.max(...move(all).map(c => c.y)) + 1 }, (_, y) =>
+    Array.from({ length: width }, (_, x) => (kept.has(key({ x, y })) ? "#" : ".")).join(""));
+  const { design } = ship;
+  return {
+    ...ship,
+    design: { ...design, grid,
+      ...(design.reserved && { reserved: move(stays(design.reserved)) }),
+      ...(design.sealed && { sealed: move(sealed) }),
+      ...(design.deck && { deck: { ...design.deck, x: design.deck.x + dx * design.deck.pitch, y: design.deck.y + dy * design.deck.pitch } }),
+    },
+    installed: move(ship.installed),
+  };
+}
+
 /** Adds cells anywhere around the grid. Callers check that they are legal. */
 export function addDeckCells(ship: Ship, extra: Cell[]): Ship {
   const all = [...cellsOf(ship.design.grid), ...extra];

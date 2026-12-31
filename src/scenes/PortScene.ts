@@ -33,6 +33,8 @@ import { type InstalledModule, coveredCells, swapSpots,
   type Ship,
 } from "../game/ship";
 import { drawShipStatus } from "./shipStatus";
+import { partNames, planPart, typeOf, type PartOffer, type PartPlan } from "../game/parts";
+import { replacement } from "./partText";
 import { rewardTexture, drawBackground, hullTexture, goodTexture, instrumentTexture, itemTexture } from "./art/textures";
 import { deckPosition, drawGrid, reservationLabel } from "./shipView";
 import { claimCopy, copyNote, copyTargets } from "./copies";
@@ -277,9 +279,8 @@ export class PortScene extends Scene {
 
   /** The ship as it would be after the chosen bonus, its new cells lit. */
   private drawFitting(ship: Ship, index: number): void {
-    const next = applyAction(runConfig, this.view.run, { type: "takeBonus", index }).stage;
-    if (next.name !== "port") return;
-    const after = next.ship;
+    const after = this.fitted(ship, index);
+    if (!after) return;
     this.grid = deckPosition(after, 66, 62, 6);
     const { x, y, cell } = this.grid;
     drawGrid(this, after, x, y, cell, reactorTags(after));
@@ -291,6 +292,24 @@ export class PortScene extends Scene {
       const left = x + at.x * cell, top = y + at.y * cell;
       outline.fillStyle(0x43e8ac, 0.3).fillRect(left, top, cell, cell);
       outline.lineStyle(2, colors.good).strokeRect(left + 1, top + 1, cell - 2, cell - 2);
+    }
+  }
+
+  /** The ship as a reward would leave it. A part that can't be taken still shows where it would go. */
+  private fitted(ship: Ship, index: number): Ship | undefined {
+    const { stage } = this.view.run;
+    const part = stage.name === "bonus" ? partOf(stage.bonuses[index]!) : undefined;
+    if (part) return planPart(ship, part, this.view.run, runConfig.port.stationModules).ship;
+    const next = applyAction(runConfig, this.view.run, { type: "takeBonus", index }).stage;
+    return next.name === "port" ? next.ship : undefined;
+  }
+
+  /** What a part on offer would do, or nothing if this hull has no room to grow it. */
+  private plan(ship: Ship, part: PartOffer): PartPlan | undefined {
+    try {
+      return planPart(ship, part, this.view.run, runConfig.port.stationModules);
+    } catch (error) {
+      if (!(error instanceof Rejected)) throw error;
     }
   }
 
@@ -480,19 +499,24 @@ export class PortScene extends Scene {
       const bonus = bonuses[fitting]!;
       const reward = bonus.kind === "module";
       const perk = bonus.kind === "perk" ? bonus.perk : undefined;
+      const part = partOf(bonus);
+      const plan = part && this.plan(ship, part);
       addText(this, shopLeft, 148, reward ? bonus.module.name : perk?.name ?? "Hull refit", 24);
       addDescription(this, shopLeft, 192, reward
-        ? "The hull grows a component for it, and the module sits on the green cells. The cells and the component stay if you sell it."
-        : perk ? `${perk.description}\n\nThe hull grows a component for it. The upgrade takes no deck space and stays for the run.`
+        ? "The hull grows a component for it, and the module sits on the green cells. The part stays if you sell the module."
+        : perk ? `${perk.description}\n\nThe hull grows a component for it. The part takes no deck space.`
         : "The hull grows a pair of blisters. Their green cells are free deck space for the rest of the run.", 17)
         .setWordWrapWidth(620);
       if (reward) this.drawModule(shopLeft, 262, bonus.module, 500, ship);
+      const change = plan && replacement(plan);
+      if (change) addText(this, shopLeft, 588, change, 16, "#ffda88").setWordWrapWidth(660);
+      if (plan?.refusal) addText(this, shopLeft, 640, `Can’t fit it: ${plan.refusal}.`, 16, "#ffb4b4").setWordWrapWidth(660);
       addButton(this, { x: 580, y: 530, width: 140, height: 40 }, "Cancel", () => this.show({ fitting: undefined }));
       addButton(this, { x: 730, y: 530, width: 200, height: 40 }, reward || perk ? "Confirm refit" : "Take the refit", () =>
-        this.act({ type: "takeBonus", index: fitting }, { fitting: undefined }), true, true);
+        this.act({ type: "takeBonus", index: fitting }, { fitting: undefined }), !plan?.refusal, true);
       return;
     }
-    if (act > 1) addText(this, shopLeft, 466, "Each reward grows a new component on the hull. A module can be sold, and its new cells stay. An upgrade is permanent.", 16, "#9be8b0")
+    if (act > 1) addText(this, shopLeft, 466, "Each reward is a ship part. A ship holds one part of each type, and another of that type replaces it with its cells and bonus.", 16, "#9be8b0")
       .setWordWrapWidth(660);
     bonuses.forEach((bonus, index) => {
       const x = columns[index] ?? shopLeft;
@@ -507,7 +531,8 @@ export class PortScene extends Scene {
           addText(this, x + 12, 129, "BLUEPRINT", 13, "#8bdcff");
           addText(this, x + 12, 378, cost!, 14, "#ffda88");
         }
-        const preview = this.drawModule(x, blueprint ? 150 : 130, module, blueprint ? 372 : 396, ship);
+        const labelled = blueprint || (bonus.kind === "module" && bonus.edge);
+        const preview = this.drawModule(x, labelled ? 150 : 130, module, blueprint ? 372 : 396, ship);
         const copy = blueprint ? undefined : copyNote(ship, module);
         this.modules.bind(frame.setInteractive(), { ...preview, note: cost ?? copy });
         if (copy) {
@@ -525,10 +550,14 @@ export class PortScene extends Scene {
         const heading = addText(this, x + 12, 244, title, 19).setWordWrapWidth(columnWidth - 24);
         addDescription(this, x + 12, heading.y + heading.height + 10, detail, 15, colors.mutedText).setWordWrapWidth(columnWidth - 24);
       }
-      if (bonus.kind === "perk") addText(this, x + 12, 129, "SHIP UPGRADE", 13, "#8bdcff");
-      const station = (bonus.kind === "module" && bonus.edge) || bonus.kind === "perk";
-      if (station || (bonus.kind === "gridExtension" && bonus.refit)) {
-        const room = !this.refusal(take);
+      const part = partOf(bonus);
+      const plan = part && this.plan(ship, part);
+      if (part) {
+        addText(this, x + 12, 129, `SHIP PART · ${partNames[typeOf(part)].toUpperCase()}`, 13, "#8bdcff");
+        if (plan?.replaced) addText(this, x + 12, 392, `Replaces ${plan.replaced.name}`, 13, "#ffda88").setOrigin(0, 1);
+      }
+      if (part || (bonus.kind === "gridExtension" && bonus.refit)) {
+        const room = part ? !!plan : !this.refusal(take);
         addButton(this, { x: x + 12, y: 404, width: columnWidth - 24, height: 34 },
           room ? "Preview on the ship" : "No room on this hull", () => this.show({ fitting: index }), room);
         return;
@@ -1067,6 +1096,11 @@ function reactorTags(ship: Ship): Map<number, string> {
       .filter((module) => !("energyPerShot" in module) || module.energyPerShot > 0)
       .map(({ uid, reactorUid }) => [uid, ` ${number(reactorUid)}`] as const),
   ]);
+}
+
+/** The ship part a bonus is, if it is one. */
+function partOf(bonus: Bonus): PartOffer | undefined {
+  return bonus.kind === "perk" || (bonus.kind === "module" && bonus.edge) ? bonus : undefined;
 }
 
 function priceLabel(offer: Offer<unknown>): string {

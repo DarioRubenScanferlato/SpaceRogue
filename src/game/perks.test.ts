@@ -50,12 +50,14 @@ describe("station rewards", () => {
     expect([...seen].sort()).toEqual([...betaRun.port.stationModules.map(m => m.id), ...perks.map(p => p.id)].sort());
   });
 
-  it("never offer an upgrade the ship has, and offer the modules again", () => {
-    const full = with_(starter(), ...perks.map(p => p.id));
-    for (let seed = 0; seed < 20; seed++) {
-      expect(offer(seed, full).sort()).toEqual(betaRun.port.stationModules.map(m => m.id).sort());
-    }
-    expect(() => attachPerk(full, perks[0]!)).toThrow(/upgrade/);
+  it("never offer a part the ship already has, and still offer others of its type", () => {
+    const held = ["trim-fins", "exhaust-feed", "long-barrels"];
+    const ship = with_(starter(), ...held);
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) for (const id of offer(seed, ship)) seen.add(id);
+    expect([...seen].sort()).toEqual([...betaRun.port.stationModules.map(m => m.id), ...perks.map(p => p.id)]
+      .filter(id => !held.includes(id)).sort());
+    expect(() => attachPerk(ship, perk("trim-fins"))).toThrow(/upgrade/);
   });
 
   it("grow a component with no deck cells, and keep the upgrade when a station module is sold", () => {

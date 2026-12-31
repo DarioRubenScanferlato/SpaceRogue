@@ -3,7 +3,7 @@ id: T302
 title: Stop painting the hull after station rewards
 epic: E10
 kind: build
-status: in_review
+status: done
 depends_on: []
 version: beta
 ---

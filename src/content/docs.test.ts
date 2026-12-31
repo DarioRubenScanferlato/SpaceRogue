@@ -192,7 +192,7 @@ it("keeps docs/content/ship-upgrades.md in step with src/content/perks.ts", asyn
   const markdown = [
     "# Station upgrades",
     generatedNote("src/content/perks.ts"),
-    "Offered beside the three station modules before Acts 2 and 3. Three of them are drawn, and an upgrade the ship has is not offered again. Each takes no deck space and stays for the run.",
+    "Ship parts, offered with the three station modules before Acts 2 and 3: one part each of three types, never one the ship has. Each takes no deck space, and stays until another part of its type replaces it.",
     table(["Upgrade", "What it does", "Component"], perks.map(perk => [perk.name, perk.description, hardware[perk.fitting]])),
   ].join("\n\n");
   await expect(`${markdown}\n`).toMatchFileSnapshot("../../docs/content/ship-upgrades.md");
