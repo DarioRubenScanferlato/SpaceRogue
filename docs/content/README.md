@@ -8,6 +8,7 @@ These files hold the game's content: what is in the game and what is proposed.
 | [starting-modules.md](starting-modules.md) | Starting modules in the game | `npm run docs` |
 | [upgrades.md](upgrades.md) | Names and stats at both ranks of every upgradeable stock module | `npm run docs` |
 | [ship-upgrades.md](ship-upgrades.md) | Station upgrades in the game | `npm run docs` |
+| [ship-parts.md](ship-parts.md) | Proposed ship parts and the events that give them (T304) | Hand |
 | [modules/](modules/README.md) | Proposed modules, one file per module type | Hand |
 | [Ship mods](items.md) | Proposed ship mods and consumables | Hand |
 | [Bonuses](bonuses.md) | Starting bonuses, fight rewards and act rewards (T246) | Hand |

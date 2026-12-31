@@ -1,6 +1,6 @@
 import { closesOnEscape } from "./escape";
 import { Scene } from "phaser";
-import { setPart, setTempo, settings, startMusic } from "./audio/music";
+import { setMusic, setPart, setTempo, settings, startMusic } from "./audio/music";
 import { parts, tempo } from "./audio/song";
 import { colors, renderScale, viewport } from "./theme";
 import { addButton, addText } from "./ui";
@@ -29,7 +29,10 @@ export class OptionsScene extends Scene {
     const back = () => (this.under ? this.scene.start("menu", { under: this.under }) : this.scene.start("home"));
     closesOnEscape(cover, back);
     addText(this, 640, 80, "Options", 34).setOrigin(0.5);
-    addText(this, 640, 128, "Music", 20, colors.mutedText).setOrigin(0.5);
+    addButton(this, { x: 540, y: 108, width: 200, height: 40 }, settings.on ? "Music on" : "Music off", () => {
+      setMusic(!settings.on);
+      this.scene.restart({ under: this.under });
+    }, true, settings.on);
     parts.forEach((part, index) => {
       const y = 186 + index * 68;
       addText(this, 220, y, names[part], 22).setOrigin(0, 0.5);
